@@ -151,10 +151,34 @@ export class IndexedDbClient {
     }
 
     this.openPromise = new Promise<IDBDatabase>((resolve, reject) => {
+      let settled = false;
+      const openTimeoutId =
+        typeof window !== 'undefined'
+          ? window.setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              this.openPromise = null;
+              reject(
+                new IndexedDbStorageError(
+                  'TRANSACTION_FAILED',
+                  'Yerel veritabanı bağlantısı zaman aşımına uğradı.'
+                )
+              );
+            }, 5000)
+          : null;
+
+      const clearOpenTimer = () => {
+        if (openTimeoutId !== null && typeof window !== 'undefined') {
+          window.clearTimeout(openTimeoutId);
+        }
+      };
+
       let request: IDBOpenDBRequest;
       try {
         request = this.idbFactory!.open(this.dbName, this.dbVersion);
       } catch (err) {
+        settled = true;
+        clearOpenTimer();
         this.openPromise = null;
         reject(normalizeIndexedDbError(err, 'IndexedDB açılamadı'));
         return;
@@ -166,6 +190,12 @@ export class IndexedDbClient {
 
       request.onsuccess = () => {
         const db = request.result;
+        if (settled) {
+          db.close();
+          return;
+        }
+        settled = true;
+        clearOpenTimer();
         this.dbInstance = db;
         db.onversionchange = () => {
           db.close();
@@ -178,12 +208,15 @@ export class IndexedDbClient {
       };
 
       request.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearOpenTimer();
         this.openPromise = null;
         reject(normalizeIndexedDbError(request.error, 'IndexedDB bağlantısı başarısız oldu'));
       };
 
       request.onblocked = () => {
-        // Other open tabs may hold an older connection; wait for onsuccess/onerror.
+        // Handled by openTimeoutId if another tab never releases the lock.
       };
     });
 

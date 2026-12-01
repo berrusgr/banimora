@@ -134,7 +134,29 @@ import {
   type WorkspaceMode,
 } from './utils/workspaceLayoutStorage';
 
-export function App() {
+export function withOperationTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage: string
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timerId = window.setTimeout(() => {
+      reject(new Error(timeoutMessage));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timerId);
+        resolve(value);
+      },
+      (err) => {
+        window.clearTimeout(timerId);
+        reject(err);
+      }
+    );
+  });
+}
+
+function App() {
   const [projectName, setProjectName] = useState('Yeni Proje');
   const [history, setHistory] = useState<Scene[][]>([INITIAL_SCENES]);
   const [historyIndex, setHistoryIndex] = useState(0);
@@ -2086,9 +2108,6 @@ export function App() {
 
     return () => {
       unsubscribe();
-      repo.close();
-      projectRepoRef.current = null;
-      syncCoordinatorRef.current = null;
     };
   }, [entryState.canAccessStudio, getProjectRepository, isDemoMode]);
 
@@ -2229,7 +2248,17 @@ export function App() {
     setProjectModalError(null);
     try {
       const coordinator = getSyncCoordinator();
-      let result = await coordinator.listCombinedProjects();
+      const result = await withOperationTimeout(
+        coordinator.listCombinedProjects(),
+        12000,
+        'Proje listesi yüklenirken zaman aşımı oluştu.'
+      );
+
+      setCombinedProjects(result.projects);
+      setCloudAvailable(result.cloudAvailable);
+      if (result.cloudError && isAuthenticated && result.cloudError.code !== 'AUTH_REQUIRED') {
+        setProjectModalError(formatCloudRepositoryErrorMessage(result.cloudError));
+      }
 
       if (isAuthenticated && result.cloudAvailable) {
         const unsyncedEntries = result.projects.filter(
@@ -2239,28 +2268,34 @@ export function App() {
             entry.syncState === 'dirty'
         );
         if (unsyncedEntries.length > 0) {
-          for (const unsyncedEntry of unsyncedEntries) {
-            try {
-              if (unsyncedEntry.syncState === 'conflict') {
-                await coordinator.resolveConflictKeepLocal(unsyncedEntry.projectId);
-              } else {
-                const saveRes = await coordinator.saveToCloud(unsyncedEntry.projectId);
-                if (saveRes.status === 'conflict') {
+          void (async () => {
+            let anySynced = false;
+            for (const unsyncedEntry of unsyncedEntries) {
+              try {
+                if (unsyncedEntry.syncState === 'conflict') {
                   await coordinator.resolveConflictKeepLocal(unsyncedEntry.projectId);
+                } else {
+                  const saveRes = await coordinator.saveToCloud(unsyncedEntry.projectId);
+                  if (saveRes.status === 'conflict') {
+                    await coordinator.resolveConflictKeepLocal(unsyncedEntry.projectId);
+                  }
                 }
+                anySynced = true;
+              } catch {
+                // Bireysel proje kaydı başarısız olursa diğerlerini kaydetmeye devam et
               }
-            } catch {
-              // Bireysel proje kaydı başarısız olursa diğerlerini kaydetmeye devam et
             }
-          }
-          result = await coordinator.listCombinedProjects();
+            if (anySynced) {
+              try {
+                const updated = await coordinator.listCombinedProjects();
+                setCombinedProjects(updated.projects);
+                setCloudAvailable(updated.cloudAvailable);
+              } catch {
+                // Arka plan yenileme hatası kullanıcıyı engellemez
+              }
+            }
+          })();
         }
-      }
-
-      setCombinedProjects(result.projects);
-      setCloudAvailable(result.cloudAvailable);
-      if (result.cloudError && isAuthenticated && result.cloudError.code !== 'AUTH_REQUIRED') {
-        setProjectModalError(formatCloudRepositoryErrorMessage(result.cloudError));
       }
     } catch (err) {
       setProjectModalError(formatCloudRepositoryErrorMessage(err));
@@ -2594,7 +2629,11 @@ export function App() {
 
         if (entry.source === 'local' || entry.source === 'both') {
           try {
-            openedDoc = await getProjectRepository().loadProject(entry.projectId);
+            openedDoc = await withOperationTimeout(
+              getProjectRepository().loadProject(entry.projectId),
+              8000,
+              'Yerel proje okuma zaman aşımına uğradı.'
+            );
           } catch {
             openedDoc = null;
           }
@@ -2602,10 +2641,18 @@ export function App() {
 
         if (!openedDoc) {
           try {
-            const openRes = await getSyncCoordinator().openFromCloud(entry.projectId);
+            const openRes = await withOperationTimeout(
+              getSyncCoordinator().openFromCloud(entry.projectId),
+              15000,
+              'Proje yüklenirken zaman aşımı oluştu.'
+            );
             openedDoc = openRes.project;
           } catch {
-            openedDoc = await getCloudRepository().loadProject(entry.projectId);
+            openedDoc = await withOperationTimeout(
+              getCloudRepository().loadProject(entry.projectId),
+              15000,
+              'Proje sunucudan yüklenirken zaman aşımı oluştu.'
+            );
           }
         }
 
@@ -2613,7 +2660,11 @@ export function App() {
           throw new Error('Proje verisi yüklenemedi.');
         }
 
-        await openV2ProjectInStudio(openedDoc);
+        await withOperationTimeout(
+          openV2ProjectInStudio(openedDoc),
+          10000,
+          'Proje medyaları hazırlanırken zaman aşımı oluştu.'
+        );
         studioUrlHydratedRef.current = entry.projectId;
         setIsProjectsModalOpen(false);
         navigateEntryIntent('studio', entry.projectId);
@@ -2899,14 +2950,36 @@ export function App() {
       setProjectModalError(null);
       try {
         if (isAuthenticated && (entry.source === 'cloud' || entry.source === 'both')) {
-          await getSyncCoordinator().deleteCloudProject(entry.projectId);
+          await withOperationTimeout(
+            getSyncCoordinator().deleteCloudProject(
+              entry.projectId,
+              entry.cloudRevision ?? undefined
+            ),
+            12000,
+            'Proje silinirken sunucu yanıt vermedi. Lütfen tekrar deneyin.'
+          );
         } else if (isAuthenticated) {
-          await getSyncCoordinator().deleteCloudProject(entry.projectId).catch(() => {});
+          await withOperationTimeout(
+            getSyncCoordinator().deleteCloudProject(
+              entry.projectId,
+              entry.cloudRevision ?? undefined
+            ),
+            8000,
+            'Proje silme zaman aşımına uğradı.'
+          ).catch(() => {});
         }
         if (entry.source === 'local' || entry.source === 'both') {
-          await getProjectRepository().deleteProject(entry.projectId);
+          await withOperationTimeout(
+            getProjectRepository().deleteProject(entry.projectId),
+            5000,
+            'Yerel proje silinemedi.'
+          );
         } else {
-          await getProjectRepository().deleteProject(entry.projectId).catch(() => {});
+          await withOperationTimeout(
+            getProjectRepository().deleteProject(entry.projectId),
+            5000,
+            'Yerel proje silinemedi.'
+          ).catch(() => {});
         }
         if (entry.projectId === currentProjectIdRef.current) {
           currentProjectIdRef.current = null;
@@ -2916,11 +2989,14 @@ export function App() {
           setActiveProjectId(null);
           setActiveSyncState('local-only');
         }
-        await refreshCombinedProjects();
+        setCombinedProjects((prev) =>
+          prev.filter((item) => item.projectId !== entry.projectId)
+        );
         showProjectNotice(
           'success',
           `"${entry.projectName}" projesi silindi.`
         );
+        void refreshCombinedProjects();
       } catch (err) {
         setProjectModalError(formatCloudRepositoryErrorMessage(err));
       } finally {

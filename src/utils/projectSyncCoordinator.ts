@@ -613,11 +613,17 @@ export class ProjectSyncCoordinator {
    * Projeyi yalnızca buluttan (soft delete) siler; yerel IndexedDB kopyasını korur
    * ve yerel kopyanın durumunu `local-only` olarak sıfırlar.
    */
-  async deleteCloudProject(projectId: string): Promise<DeleteCloudProjectResult> {
+  async deleteCloudProject(
+    projectId: string,
+    knownCloudRevision?: number
+  ): Promise<DeleteCloudProjectResult> {
     const localProject = await this.localRepo.loadProject(projectId);
     const localRevision = await this.localRepo.getLocalRevision(projectId);
 
-    let cloudRevision = localProject?.cloudMeta?.revision ?? 0;
+    let cloudRevision =
+      typeof knownCloudRevision === 'number' && knownCloudRevision > 0
+        ? knownCloudRevision
+        : (localProject?.cloudMeta?.revision ?? 0);
     if (cloudRevision <= 0) {
       const cloudDoc = await this.cloudRepo.loadProject(projectId);
       if (!cloudDoc || !cloudDoc.cloudMeta || cloudDoc.cloudMeta.revision <= 0) {

@@ -2156,27 +2156,34 @@ function App() {
         currentProjectIdRef.current = generateNewProjectId();
       }
       const targetId = currentProjectIdRef.current;
-      const expectedRev = currentProjectRevisionRef.current ?? 0;
       const v2Snapshot = buildV2ProjectFromStudioState(studioState, {
         projectId: targetId,
         createdAt: currentProjectCreatedAtRef.current,
         existingManifest: currentAssetManifestRef.current,
       });
 
-      void repo
-        .saveProject(v2Snapshot, expectedRev)
-        .then(({ project: savedProject, localRevision }) => {
+      void (async () => {
+        try {
+          const expectedRev =
+            currentProjectRevisionRef.current ??
+            (await repo.getLocalRevision(targetId)) ??
+            0;
+          const { project: savedProject, localRevision } = await repo.saveProject(
+            v2Snapshot,
+            expectedRev
+          );
+          if (savedProject.projectId === currentProjectIdRef.current) {
+            currentProjectIdRef.current = savedProject.projectId;
+            currentProjectRevisionRef.current = localRevision;
+            currentProjectCreatedAtRef.current = savedProject.savedAt;
+            currentAssetManifestRef.current = savedProject.assetManifest;
+          }
           if (cancelled) return;
-          currentProjectIdRef.current = savedProject.projectId;
-          currentProjectRevisionRef.current = localRevision;
-          currentProjectCreatedAtRef.current = savedProject.savedAt;
-          currentAssetManifestRef.current = savedProject.assetManifest;
           setActiveProjectId(savedProject.projectId);
           setActiveSyncState(savedProject.cloudMeta?.syncState ?? 'local-only');
           hasUnsavedChangesRef.current = false;
           setAutoSaveError(null);
-        })
-        .catch((err) => {
+        } catch (err) {
           if (cancelled) return;
           if (err instanceof IndexedDbStorageError && err.code === 'INDEXEDDB_UNAVAILABLE') {
             const fallback = saveAutoSaveProject(studioState);
@@ -2188,7 +2195,8 @@ function App() {
           }
           const message = err instanceof Error ? err.message : 'Otomatik kayıt başarısız oldu.';
           setAutoSaveError(message);
-        });
+        }
+      })();
     }, 2500);
 
     return () => {
@@ -2377,16 +2385,27 @@ function App() {
         fps: projectFps,
         educationalMetadata,
       };
-      const expectedRev = currentProjectRevisionRef.current ?? 0;
+      const expectedRev =
+        currentProjectRevisionRef.current ??
+        (await repo.getLocalRevision(targetId)) ??
+        0;
       const v2Snapshot = buildV2ProjectFromStudioState(studioState, {
         projectId: targetId,
         createdAt: currentProjectCreatedAtRef.current,
         existingManifest: currentAssetManifestRef.current,
       });
-      const { project: savedProject, localRevision } = await repo.saveProject(
-        v2Snapshot,
-        expectedRev
-      );
+      let saveResult: Awaited<ReturnType<typeof repo.saveProject>>;
+      try {
+        saveResult = await repo.saveProject(v2Snapshot, expectedRev);
+      } catch (err) {
+        if (err instanceof IndexedDbStorageError && err.code === 'REVISION_CONFLICT') {
+          const latestRev = (await repo.getLocalRevision(targetId)) ?? 0;
+          saveResult = await repo.saveProject(v2Snapshot, latestRev);
+        } else {
+          throw err;
+        }
+      }
+      const { project: savedProject, localRevision } = saveResult;
       currentProjectIdRef.current = savedProject.projectId;
       currentProjectRevisionRef.current = localRevision;
       currentProjectCreatedAtRef.current = savedProject.savedAt;

@@ -2767,20 +2767,47 @@ function App() {
 
   const handleReturnToDashboard = useCallback(async () => {
     setIsPlaying(false);
+    let savedId: string | null = currentProjectIdRef.current;
     if (!isDemoMode && isAuthenticated) {
       try {
-        const savedId = await ensureActiveProjectSavedLocally();
-        let cloudRes = await getSyncCoordinator().saveToCloud(savedId);
-        if (cloudRes.status === 'conflict') {
-          cloudRes = await getSyncCoordinator().resolveConflictKeepLocal(savedId);
-        }
-        setActiveSyncState('synced');
+        savedId = await withOperationTimeout(
+          ensureActiveProjectSavedLocally(),
+          3000,
+          'Yerel kayıt zaman aşımına uğradı.'
+        );
       } catch {
-        // Auto-save error banner already surfaces local persistence errors if any
+        // Yerel kayıt zaman aşımına uğrasa bile Dashboard'a geçiş engellenmez
       }
     }
+
     navigateEntryIntent('dashboard');
     void refreshCombinedProjects();
+
+    if (!isDemoMode && isAuthenticated && savedId) {
+      const targetSyncId = savedId;
+      void (async () => {
+        try {
+          let cloudRes = await withOperationTimeout(
+            getSyncCoordinator().saveToCloud(targetSyncId),
+            20000,
+            'Arka plan bulut kaydı zaman aşımına uğradı.'
+          );
+          if (cloudRes.status === 'conflict') {
+            cloudRes = await withOperationTimeout(
+              getSyncCoordinator().resolveConflictKeepLocal(targetSyncId),
+              20000,
+              'Arka plan çakışma kaydı zaman aşımına uğradı.'
+            );
+          }
+          if (currentProjectIdRef.current === targetSyncId) {
+            setActiveSyncState('synced');
+          }
+          void refreshCombinedProjects();
+        } catch {
+          // Arka plan bulut senkronizasyonu başarısız olsa bile yerel kopya korunur
+        }
+      })();
+    }
   }, [
     ensureActiveProjectSavedLocally,
     getSyncCoordinator,

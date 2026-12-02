@@ -2370,7 +2370,20 @@ function App() {
     }
     const targetId = currentProjectIdRef.current;
 
-    if (hasUnsavedChangesRef.current || currentProjectRevisionRef.current === undefined) {
+    let needsLocalSave =
+      hasUnsavedChangesRef.current || currentProjectRevisionRef.current === undefined;
+    if (!needsLocalSave) {
+      try {
+        const existingRev = await repo.getLocalRevision(targetId);
+        if (existingRev === null) {
+          needsLocalSave = true;
+        }
+      } catch {
+        needsLocalSave = true;
+      }
+    }
+
+    if (needsLocalSave) {
       const studioState = {
         projectName,
         activeSceneId,
@@ -2458,9 +2471,17 @@ function App() {
       setIsHeaderCloudSaving(true);
       setProjectModalError(null);
       try {
-        let result = await getSyncCoordinator().saveToCloud(projectId);
+        let result = await withOperationTimeout(
+          getSyncCoordinator().saveToCloud(projectId),
+          25000,
+          'Proje kaydedilirken sunucu yanıt vermedi. Lütfen tekrar deneyin.'
+        );
         if (result.status === 'conflict') {
-          result = await getSyncCoordinator().resolveConflictKeepLocal(projectId);
+          result = await withOperationTimeout(
+            getSyncCoordinator().resolveConflictKeepLocal(projectId),
+            25000,
+            'Proje güncellenirken sunucu yanıt vermedi. Lütfen tekrar deneyin.'
+          );
         }
 
         const repo = getProjectRepository();

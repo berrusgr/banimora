@@ -4,6 +4,7 @@ import {
   mapSupabaseErrorToCloudError,
 } from './cloudRepositoryError.ts';
 import { blobToDataUrl, type LocalProjectRepository } from './localProjectRepository.ts';
+import { IndexedDbStorageError } from './indexedDbStorage.ts';
 import type { R2MediaClient } from './r2MediaClient.ts';
 import type {
   CloudProjectMode,
@@ -384,7 +385,7 @@ export class ProjectSyncCoordinator {
 
       let updatedLocal: Awaited<ReturnType<LocalProjectRepository['updateCloudSyncMeta']>>;
       try {
-        updatedLocal = await this.localRepo.updateCloudSyncMeta(
+        updatedLocal = await this.updateCloudMetaResilient(
           projectId,
           {
             ownerId: cloudSaved.project.cloudMeta?.ownerId,
@@ -741,7 +742,7 @@ export class ProjectSyncCoordinator {
       throw error;
     }
 
-    const updatedLocal = await this.localRepo.updateCloudSyncMeta(
+    const updatedLocal = await this.updateCloudMetaResilient(
       projectId,
       {
         ownerId: cloudSaved.project.cloudMeta?.ownerId,
@@ -759,6 +760,32 @@ export class ProjectSyncCoordinator {
       payloadBytes: cloudSaved.payloadBytes,
       payloadWarning: cloudSaved.payloadWarning,
     };
+  }
+
+  private async updateCloudMetaResilient(
+    projectId: string,
+    patch: Parameters<LocalProjectRepository['updateCloudSyncMeta']>[1],
+    expectedLocalRevision: number
+  ): Promise<Awaited<ReturnType<LocalProjectRepository['updateCloudSyncMeta']>>> {
+    try {
+      return await this.localRepo.updateCloudSyncMeta(
+        projectId,
+        patch,
+        expectedLocalRevision
+      );
+    } catch (err) {
+      if (err instanceof IndexedDbStorageError && err.code === 'REVISION_CONFLICT') {
+        const latestRev = await this.localRepo.getLocalRevision(projectId);
+        if (latestRev !== null) {
+          return await this.localRepo.updateCloudSyncMeta(
+            projectId,
+            patch,
+            latestRev
+          );
+        }
+      }
+      throw err;
+    }
   }
 
   /**

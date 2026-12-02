@@ -19,6 +19,11 @@ import {
   FileCode2,
   Package,
   LayoutGrid,
+  ShieldCheck,
+  HardDrive,
+  AlertTriangle,
+  Cloud,
+  CloudOff,
 } from 'lucide-react';
 import type { ProjectMode } from '../types/studio';
 import { BanimoraLogo } from './BanimoraLogo';
@@ -46,6 +51,9 @@ interface TopHeaderProps {
   onOpenProjects?: () => void;
   onBackToDashboard?: () => void;
   activeSyncState?: CombinedSyncStatus;
+  localSaveStatus?: 'idle' | 'saving' | 'saved' | 'error';
+  lastLocalSavedAt?: number | null;
+  localSaveError?: string | null;
   isAuthenticated?: boolean;
   isCloudSaving?: boolean;
   onSaveActiveToCloud?: () => void;
@@ -74,6 +82,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   projectMode = 'classic',
   onBackToDashboard,
   activeSyncState = 'local-only',
+  localSaveStatus = 'idle',
+  lastLocalSavedAt = null,
+  localSaveError = null,
   isCloudSaving = false,
   onSaveActiveToCloud,
   onOpenAddieInfo,
@@ -171,15 +182,85 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             className="bg-slate-100 hover:bg-slate-200/70 focus:bg-white text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none transition-colors w-28 xl:w-36"
             aria-label="Proje Adı"
           />
-          {(() => {
+          {!isDemoMode && (() => {
             const syncDisplay = getProjectSyncStatusDisplay(activeSyncState);
+            const formattedLocalTime =
+              typeof lastLocalSavedAt === 'number' && Number.isFinite(lastLocalSavedAt)
+                ? new Date(lastLocalSavedAt).toLocaleTimeString('tr-TR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : null;
+            const formattedLocalDateTime =
+              typeof lastLocalSavedAt === 'number' && Number.isFinite(lastLocalSavedAt)
+                ? new Date(lastLocalSavedAt).toLocaleTimeString('tr-TR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })
+                : null;
+
+            const localBadge =
+              localSaveStatus === 'saving'
+                ? {
+                    className: 'bg-sky-50 text-sky-700 border-sky-200',
+                    icon: <Loader2 className="w-3 h-3 animate-spin shrink-0" />,
+                    text: 'Yerelde kaydediliyor...',
+                    title:
+                      'Değişiklikleriniz bilgisayarınızdaki tarayıcı belleğine otomatik kaydediliyor...',
+                  }
+                : localSaveStatus === 'error'
+                  ? {
+                      className: 'bg-rose-50 text-rose-700 border-rose-200',
+                      icon: <AlertTriangle className="w-3 h-3 shrink-0" />,
+                      text: 'Yerel kayıt hatası',
+                      title:
+                        localSaveError ||
+                        'Yerel otomatik kayıt sırasında bir hata oluştu.',
+                    }
+                  : localSaveStatus === 'saved'
+                    ? {
+                        className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        icon: <ShieldCheck className="w-3 h-3 shrink-0" />,
+                        text: formattedLocalTime
+                          ? `Cihazda güvende · ${formattedLocalTime}`
+                          : 'Cihazda güvende',
+                        title: formattedLocalDateTime
+                          ? `Son yerel otomatik kayıt: ${formattedLocalDateTime}. Projeniz bu cihazda (tarayıcı belleğinde) güvenle saklanıyor.`
+                          : 'Projeniz bu cihazda (tarayıcı belleğinde) otomatik olarak güvenle saklanıyor.',
+                      }
+                    : {
+                        className: 'bg-slate-50 text-slate-600 border-slate-200',
+                        icon: <HardDrive className="w-3 h-3 shrink-0" />,
+                        text: 'Yerel oto-kayıt açık',
+                        title:
+                          'Yaptığınız değişiklikler otomatik olarak bilgisayarınızdaki tarayıcı belleğine kaydedilir.',
+                      };
+
+            const isCloudSynced =
+              activeSyncState === 'synced' || activeSyncState === 'cloud-only';
+
             return (
-              <div className="hidden xl:flex items-center gap-1 shrink-0">
+              <div className="hidden lg:flex items-center gap-1 shrink-0">
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${syncDisplay.badgeClassName}`}
-                  title={syncDisplay.label}
+                  data-testid="local-autosave-status-badge"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${localBadge.className}`}
+                  title={localBadge.title}
                 >
-                  {syncDisplay.shortLabel}
+                  {localBadge.icon}
+                  <span>{localBadge.text}</span>
+                </span>
+                <span
+                  data-testid="cloud-sync-status-badge"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${syncDisplay.badgeClassName}`}
+                  title={syncDisplay.description || syncDisplay.label}
+                >
+                  {isCloudSynced ? (
+                    <Cloud className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <CloudOff className="w-3 h-3 shrink-0" />
+                  )}
+                  <span>Bulut: {syncDisplay.shortLabel}</span>
                 </span>
               </div>
             );

@@ -320,6 +320,10 @@ function App() {
   const educationalMetadataRef = useRef(educationalMetadata);
   educationalMetadataRef.current = educationalMetadata;
   const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+  const [localSaveStatus, setLocalSaveStatus] = useState<
+    'idle' | 'saving' | 'saved' | 'error'
+  >('idle');
+  const [lastLocalSavedAt, setLastLocalSavedAt] = useState<number | null>(null);
   const isInitialAutoSaveMountRef = useRef(true);
   const projectRepoRef = useRef<LocalProjectRepository | null>(null);
   const cloudRepoRef = useRef<SupabaseProjectRepository | null>(null);
@@ -2076,6 +2080,11 @@ function App() {
     if (typeof loaded.loopPlayback === 'boolean') setLoopPlayback(loaded.loopPlayback);
     if (loaded.fps === 24 || loaded.fps === 30 || loaded.fps === 60) setProjectFps(loaded.fps);
     hasUnsavedChangesRef.current = false;
+    const parsedSavedAt =
+      typeof loaded.savedAt === 'string' ? Date.parse(loaded.savedAt) : Number.NaN;
+    setLastLocalSavedAt(Number.isFinite(parsedSavedAt) ? parsedSavedAt : Date.now());
+    setLocalSaveStatus('saved');
+    setAutoSaveError(null);
   }, []);
 
   useEffect(() => {
@@ -2103,6 +2112,7 @@ function App() {
         setAutoSaveError(
           'Bu proje başka bir sekmede güncellendi. Veri çakışmasını önlemek için sayfayı yenileyin veya projeyi dışa aktarın.'
         );
+        setLocalSaveStatus('error');
       }
     });
 
@@ -2121,6 +2131,7 @@ function App() {
     setActiveSyncState((prev) => (prev === 'synced' ? 'dirty' : prev));
     // Keep existing recovery snapshot intact until user either restores or discards it.
     if (recoveredAutoSave) return;
+    setLocalSaveStatus('saving');
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
@@ -2145,9 +2156,12 @@ function App() {
         if (cancelled) return;
         if (!result.ok) {
           setAutoSaveError(result.error || 'Otomatik kayıt başarısız oldu.');
+          setLocalSaveStatus('error');
         } else {
           hasUnsavedChangesRef.current = false;
           setAutoSaveError(null);
+          setLocalSaveStatus('saved');
+          setLastLocalSavedAt(Date.now());
         }
         return;
       }
@@ -2183,6 +2197,8 @@ function App() {
           setActiveSyncState(savedProject.cloudMeta?.syncState ?? 'local-only');
           hasUnsavedChangesRef.current = false;
           setAutoSaveError(null);
+          setLocalSaveStatus('saved');
+          setLastLocalSavedAt(Date.now());
         } catch (err) {
           if (cancelled) return;
           if (err instanceof IndexedDbStorageError && err.code === 'INDEXEDDB_UNAVAILABLE') {
@@ -2190,11 +2206,14 @@ function App() {
             if (fallback.ok) {
               hasUnsavedChangesRef.current = false;
               setAutoSaveError(null);
+              setLocalSaveStatus('saved');
+              setLastLocalSavedAt(Date.now());
               return;
             }
           }
           const message = err instanceof Error ? err.message : 'Otomatik kayıt başarısız oldu.';
           setAutoSaveError(message);
+          setLocalSaveStatus('error');
         }
       })();
     }, 2500);
@@ -2444,6 +2463,9 @@ function App() {
       setActiveProjectId(savedProject.projectId);
       setActiveSyncState(savedProject.cloudMeta?.syncState ?? 'local-only');
       hasUnsavedChangesRef.current = false;
+      setAutoSaveError(null);
+      setLocalSaveStatus('saved');
+      setLastLocalSavedAt(Date.now());
     }
 
     return currentProjectIdRef.current;
@@ -3788,6 +3810,9 @@ function App() {
               }
         }
         activeSyncState={activeSyncState}
+        localSaveStatus={localSaveStatus}
+        lastLocalSavedAt={lastLocalSavedAt}
+        localSaveError={autoSaveError}
         isAuthenticated={isDemoMode ? false : isAuthenticated}
         isCloudSaving={isHeaderCloudSaving}
         onSaveActiveToCloud={isDemoMode ? undefined : handleSaveActiveToCloud}

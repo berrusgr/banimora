@@ -2307,10 +2307,28 @@ function App() {
       }
     } catch (err) {
       setProjectModalError(formatCloudRepositoryErrorMessage(err));
+      try {
+        const localOnly = await getProjectRepository().listProjects();
+        setCombinedProjects(
+          localOnly.map((local) => ({
+            projectId: local.projectId,
+            projectName: local.projectName,
+            updatedAt: local.updatedAt,
+            sceneCount: local.sceneCount,
+            syncState: local.syncState,
+            source: 'local',
+            localRevision: local.revision,
+            cloudRevision: null,
+          }))
+        );
+        setCloudAvailable(false);
+      } catch {
+        // Ignore fallback failure
+      }
     } finally {
       setIsProjectsLoading(false);
     }
-  }, [getSyncCoordinator, isAuthenticated, isDemoMode]);
+  }, [getProjectRepository, getSyncCoordinator, isAuthenticated, isDemoMode]);
 
   const openV2ProjectInStudio = useCallback(
     async (v2Project: BanimoraProjectFileV2, localRevisionOverride?: number) => {
@@ -2519,6 +2537,7 @@ function App() {
     },
     [
       busyProjectId,
+      entryState.view,
       getProjectRepository,
       getSyncCoordinator,
       isHeaderCloudSaving,

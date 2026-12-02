@@ -524,7 +524,28 @@ export class ProjectSyncCoordinator {
     let cloudError: CloudRepositoryError | undefined;
 
     try {
-      cloudSummaries = await this.cloudRepo.listProjects();
+      cloudSummaries = await new Promise<
+        Awaited<ReturnType<SupabaseProjectRepository['listProjects']>>
+      >((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(
+            new CloudRepositoryError(
+              'NETWORK_ERROR',
+              'Sunucu proje listesi zaman aşımına uğradı.'
+            )
+          );
+        }, 8000);
+        this.cloudRepo.listProjects().then(
+          (rows) => {
+            clearTimeout(timer);
+            resolve(rows);
+          },
+          (err) => {
+            clearTimeout(timer);
+            reject(err);
+          }
+        );
+      });
     } catch (error) {
       cloudAvailable = false;
       cloudError = mapSupabaseErrorToCloudError(

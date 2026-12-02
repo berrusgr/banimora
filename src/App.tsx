@@ -2491,13 +2491,13 @@ function App() {
       try {
         let result = await withOperationTimeout(
           getSyncCoordinator().saveToCloud(projectId),
-          25000,
+          60000,
           'Proje kaydedilirken sunucu yanıt vermedi. Lütfen tekrar deneyin.'
         );
         if (result.status === 'conflict') {
           result = await withOperationTimeout(
             getSyncCoordinator().resolveConflictKeepLocal(projectId),
-            25000,
+            60000,
             'Proje güncellenirken sunucu yanıt vermedi. Lütfen tekrar deneyin.'
           );
         }

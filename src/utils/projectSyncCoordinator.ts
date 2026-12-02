@@ -203,7 +203,12 @@ export class ProjectSyncCoordinator {
       { assetId: string; objectKey: string; mimeType: string; byteSize: number }
     >();
 
-    for (const [assetKey, entry] of Object.entries(entries)) {
+    const inFlightByBlobKey = new Map<
+      string,
+      Promise<{ assetId: string; objectKey: string; mimeType: string; byteSize: number } | null>
+    >();
+
+    const processEntry = async ([assetKey, entry]: [string, AssetManifestEntry]) => {
       let registeredRow: { id: string; object_key: string; mime_type: string; byte_size: number } | null =
         null;
 
@@ -226,7 +231,8 @@ export class ProjectSyncCoordinator {
           throw staged;
         }
       } else if (entry.localBlobKey) {
-        const cached = uploadedKeyByBlobKey.get(entry.localBlobKey);
+        const blobKey = entry.localBlobKey;
+        const cached = uploadedKeyByBlobKey.get(blobKey);
         if (cached) {
           registeredRow = {
             id: cached.assetId,
@@ -235,59 +241,76 @@ export class ProjectSyncCoordinator {
             byte_size: cached.byteSize,
           };
         } else {
-          let blob: Blob | null = null;
-          try {
-            blob = await this.localRepo.getAssetBlob(entry.localBlobKey);
-          } catch (error) {
-            const staged = attachCloudSaveStage(
-              error,
-              'read_local_project',
-              'Yerel medya verisi okunamadı.'
-            );
-            logCloudSaveStageError('read_local_project', staged);
-            throw staged;
+          let taskPromise = inFlightByBlobKey.get(blobKey);
+          if (!taskPromise) {
+            taskPromise = (async () => {
+              let blob: Blob | null = null;
+              try {
+                blob = await this.localRepo.getAssetBlob(blobKey);
+              } catch (error) {
+                const staged = attachCloudSaveStage(
+                  error,
+                  'read_local_project',
+                  'Yerel medya verisi okunamadı.'
+                );
+                logCloudSaveStageError('read_local_project', staged);
+                throw staged;
+              }
+
+              if (!blob) return null;
+
+              let uploaded: Awaited<ReturnType<R2MediaClient['uploadBlob']>>;
+              try {
+                uploaded = await r2Client.uploadBlob(blob, {
+                  mimeType: entry.mimeType,
+                });
+              } catch (error) {
+                const staged = attachCloudSaveStage(
+                  error,
+                  'r2_upload',
+                  'Medya dosyası R2 deposuna yüklenemedi.'
+                );
+                logCloudSaveStageError('r2_upload', staged);
+                throw staged;
+              }
+
+              let reg: Awaited<ReturnType<SupabaseProjectRepository['registerMediaAsset']>>;
+              try {
+                reg = await this.cloudRepo.registerMediaAsset({
+                  sha256: uploaded.sha256,
+                  mimeType: uploaded.mimeType,
+                  byteSize: uploaded.sizeBytes,
+                });
+              } catch (error) {
+                const staged = attachCloudSaveStage(
+                  error,
+                  'register_media_asset',
+                  'Yüklenen medya kaydı Supabase üzerinde tamamlanamadı.'
+                );
+                logCloudSaveStageError('register_media_asset', staged);
+                throw staged;
+              }
+
+              const meta = {
+                assetId: reg.id,
+                objectKey: reg.object_key,
+                mimeType: reg.mime_type,
+                byteSize: reg.byte_size,
+              };
+              uploadedKeyByBlobKey.set(blobKey, meta);
+              return meta;
+            })();
+            inFlightByBlobKey.set(blobKey, taskPromise);
           }
 
-          if (blob) {
-            let uploaded: Awaited<ReturnType<R2MediaClient['uploadBlob']>>;
-            try {
-              uploaded = await r2Client.uploadBlob(blob, {
-                mimeType: entry.mimeType,
-              });
-            } catch (error) {
-              const staged = attachCloudSaveStage(
-                error,
-                'r2_upload',
-                'Medya dosyası R2 deposuna yüklenemedi.'
-              );
-              logCloudSaveStageError('r2_upload', staged);
-              throw staged;
-            }
-
-            let reg: Awaited<ReturnType<SupabaseProjectRepository['registerMediaAsset']>>;
-            try {
-              reg = await this.cloudRepo.registerMediaAsset({
-                sha256: uploaded.sha256,
-                mimeType: uploaded.mimeType,
-                byteSize: uploaded.sizeBytes,
-              });
-            } catch (error) {
-              const staged = attachCloudSaveStage(
-                error,
-                'register_media_asset',
-                'Yüklenen medya kaydı Supabase üzerinde tamamlanamadı.'
-              );
-              logCloudSaveStageError('register_media_asset', staged);
-              throw staged;
-            }
-
-            uploadedKeyByBlobKey.set(entry.localBlobKey, {
-              assetId: reg.id,
-              objectKey: reg.object_key,
-              mimeType: reg.mime_type,
-              byteSize: reg.byte_size,
-            });
-            registeredRow = reg;
+          const resolved = await taskPromise;
+          if (resolved) {
+            registeredRow = {
+              id: resolved.assetId,
+              object_key: resolved.objectKey,
+              mime_type: resolved.mimeType,
+              byte_size: resolved.byteSize,
+            };
           }
         }
       }
@@ -303,6 +326,14 @@ export class ProjectSyncCoordinator {
         };
         entries[assetKey] = nextEntry;
       }
+    };
+
+    const entryList = Object.entries(entries);
+    const UPLOAD_CONCURRENCY = 4;
+    for (let i = 0; i < entryList.length; i += UPLOAD_CONCURRENCY) {
+      await Promise.all(
+        entryList.slice(i, i + UPLOAD_CONCURRENCY).map((pair) => processEntry(pair))
+      );
     }
 
     let cloudSaved: CloudSaveProjectResult;

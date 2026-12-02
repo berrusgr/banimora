@@ -155,6 +155,11 @@ export class R2MediaClient {
     const sha256 = await computeBlobSha256Hex(blob);
 
     let response: Response;
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? setTimeout(() => controller.abort(), 20_000)
+      : null;
     try {
       response = await this.fetchFn(`${this.workerUrl}/assets/upload`, {
         method: 'POST',
@@ -164,12 +169,17 @@ export class R2MediaClient {
           'x-asset-sha256': sha256,
         },
         body: blob,
+        ...(controller ? { signal: controller.signal } : {}),
       });
     } catch (error) {
       throw mapSupabaseErrorToCloudError(
         error,
         'R2 medya sunucusuna bağlanılamadı.'
       );
+    } finally {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
     }
 
     const body = (await response.json().catch(() => ({}))) as Record<

@@ -207,6 +207,23 @@ export class ProjectSyncCoordinator {
       string,
       Promise<{ assetId: string; objectKey: string; mimeType: string; byteSize: number } | null>
     >();
+    const registeredBySha256 = new Map<
+      string,
+      ReturnType<SupabaseProjectRepository['registerMediaAsset']>
+    >();
+
+    const registerMediaDeduped = (params: {
+      sha256: string;
+      mimeType: string;
+      byteSize: number;
+    }) => {
+      let existing = registeredBySha256.get(params.sha256);
+      if (!existing) {
+        existing = this.cloudRepo.registerMediaAsset(params);
+        registeredBySha256.set(params.sha256, existing);
+      }
+      return existing;
+    };
 
     const processEntry = async ([assetKey, entry]: [string, AssetManifestEntry]) => {
       let registeredRow: { id: string; object_key: string; mime_type: string; byte_size: number } | null =
@@ -215,7 +232,7 @@ export class ProjectSyncCoordinator {
       const hashMatch = entry.cloudObjectKey?.match(/^users\/[^/]+\/assets\/([a-f0-9]{64})$/);
       if (entry.storageType === 'cloud-r2' && hashMatch && entry.byteSize) {
         try {
-          const reg = await this.cloudRepo.registerMediaAsset({
+          const reg = await registerMediaDeduped({
             sha256: hashMatch[1],
             mimeType: entry.mimeType,
             byteSize: entry.byteSize,
@@ -276,7 +293,7 @@ export class ProjectSyncCoordinator {
 
               let reg: Awaited<ReturnType<SupabaseProjectRepository['registerMediaAsset']>>;
               try {
-                reg = await this.cloudRepo.registerMediaAsset({
+                reg = await registerMediaDeduped({
                   sha256: uploaded.sha256,
                   mimeType: uploaded.mimeType,
                   byteSize: uploaded.sizeBytes,
@@ -329,7 +346,7 @@ export class ProjectSyncCoordinator {
     };
 
     const entryList = Object.entries(entries);
-    const UPLOAD_CONCURRENCY = 4;
+    const UPLOAD_CONCURRENCY = 2;
     for (let i = 0; i < entryList.length; i += UPLOAD_CONCURRENCY) {
       await Promise.all(
         entryList.slice(i, i + UPLOAD_CONCURRENCY).map((pair) => processEntry(pair))

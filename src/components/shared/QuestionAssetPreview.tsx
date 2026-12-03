@@ -6,6 +6,7 @@ import type {
   QuestionImageFit,
 } from '../../types/studio';
 import { LIBRARY_ITEMS, VectorAssetRenderer } from '../../data/libraryAssets';
+import { isVideoMediaUrl } from '../../utils/uploadedMediaHelpers';
 
 export function resolveQuestionAssetItem(
   ref: QuestionAssetRef | undefined,
@@ -52,6 +53,20 @@ export const QuestionAssetPreview: React.FC<QuestionAssetPreviewProps> = ({
   }
 
   if (item.imageUrl) {
+    if (isVideoMediaUrl(item.imageUrl, item.mediaKind)) {
+      return (
+        <video
+          src={item.imageUrl}
+          muted
+          loop
+          autoPlay
+          playsInline
+          className={`${className} rounded-lg bg-slate-50 ${
+            fit === 'cover' ? 'object-cover' : 'object-contain'
+          }`}
+        />
+      );
+    }
     return (
       <img
         src={item.imageUrl}

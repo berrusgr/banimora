@@ -32,6 +32,7 @@ import type {
   QuestionOption,
 } from '../types/studio';
 import { LIBRARY_ITEMS, VectorAssetRenderer } from '../data/libraryAssets';
+import { isVideoMediaUrl } from '../utils/uploadedMediaHelpers';
 import { QuestionAssetPreview } from './shared/QuestionAssetPreview';
 import {
   createDefaultQuestion,
@@ -177,13 +178,23 @@ const QuestionAssetPickerPopover: React.FC<AssetPickerModalProps> = ({
                       }}
                       className="p-2 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 flex flex-col items-center gap-1 text-center cursor-pointer"
                     >
-                      {item.imageUrl && (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          className="w-14 h-14 object-contain rounded"
-                        />
-                      )}
+                      {item.imageUrl &&
+                        (isVideoMediaUrl(item.imageUrl, item.mediaKind) ? (
+                          <video
+                            src={item.imageUrl}
+                            muted
+                            loop
+                            autoPlay
+                            playsInline
+                            className="w-14 h-14 object-contain rounded"
+                          />
+                        ) : (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="w-14 h-14 object-contain rounded"
+                          />
+                        ))}
                       <span className="text-[10px] font-medium text-slate-700 truncate w-full">
                         {item.name}
                       </span>

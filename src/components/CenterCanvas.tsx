@@ -831,7 +831,11 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
     // 1. Check if user dropped an external image file from their computer
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
-      if (file.type.startsWith('image/')) {
+      if (
+        file.type.startsWith('image/') ||
+        file.type.startsWith('video/') ||
+        /\.(mp4|webm|mov|ogv|gif|apng|webp|svg)$/i.test(file.name)
+      ) {
         const dropX = (e.clientX - rect.left) / interactionScale - 90;
         const dropY = (e.clientY - rect.top) / interactionScale - 90;
         onDropExternalFile(file, {
@@ -1780,6 +1784,11 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                     characterConfig={effectiveCharConfig}
                     timelineRig={timelineRig}
                     imageUrl={obj.imageUrl}
+                    mediaKind={obj.mediaKind}
+                    objectStartTime={obj.startTime}
+                    isPlaying={isPlaying}
+                    videoLoop={obj.videoLoop ?? true}
+                    videoMuted={Boolean(obj.videoMuted)}
                     animTime={currentTime}
                     chartData={obj.chartData}
                     chartPalette={obj.chartPalette}

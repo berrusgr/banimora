@@ -13,6 +13,7 @@ import type {
   SmartActionSceneRequirement,
 } from '../data/smartActionPackages.ts';
 import { buildCharacterRigProfile } from '../rig/rigProfiles.ts';
+import { RIG_BODY_MASK_BONES } from '../rig/rigEvaluator.ts';
 import { validateObjectAttachment } from '../rig/rigKinematics.ts';
 import { DEFAULT_CAPTURE_CHARACTER_CONFIG } from './timelineRigBridge.ts';
 
@@ -291,9 +292,6 @@ export function applySmartActionToScene(
   const existingClips: CharacterMotionClip[] = existingTimeline.motionClips ?? [];
   const existingClipIds = new Set(existingClips.map((c) => c.id));
   const newChannels = new Set(actionPackage.clips.map((c) => c.channelId));
-  const preservedClips = existingClips.filter(
-    (c) => !newChannels.has(c.channelId) && c.presetId !== actionPackage.sourcePresetId
-  );
 
   const appliedClipIds: string[] = [];
   const createdClips: CharacterMotionClip[] = [];
@@ -332,11 +330,52 @@ export function applySmartActionToScene(
     });
   }
 
+  const preservedClips = existingClips.filter((c) => {
+    if (newChannels.has(c.channelId) || c.presetId === actionPackage.sourcePresetId) {
+      return false;
+    }
+    const cEnd = c.startTime + Math.max(0, c.duration);
+    const cMaskBones = RIG_BODY_MASK_BONES[c.mask ?? 'upper-body'] ?? [];
+    for (const newClip of createdClips) {
+      const newEnd = newClip.startTime + Math.max(0, newClip.duration);
+      const overlapsTime = c.startTime < newEnd - 0.001 && cEnd > newClip.startTime + 0.001;
+      if (!overlapsTime) continue;
+      if (c.stage !== newClip.stage && newClip.mask !== 'full') continue;
+      const newMaskBones = RIG_BODY_MASK_BONES[newClip.mask ?? 'upper-body'] ?? [];
+      if (cMaskBones.some((bone) => newMaskBones.includes(bone))) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  const isLocomotionAction =
+    actionPackage.pose === 'walk' ||
+    actionPackage.pose === 'run' ||
+    actionPackage.clips.some((c) => {
+      const p = getMotionPresetById(c.presetId);
+      return Boolean(p && p.category === 'locomotion' && p.id !== 'walk-side');
+    });
+  const hasEnvironmentFurniture =
+    mode === 'prepare-scene' &&
+    actionPackage.sceneRequirements.some((r) => r.role !== 'held');
+  const nextHeadDirection =
+    charConfig && isLocomotionAction && !hasEnvironmentFurniture
+      ? charConfig.headDirection ?? 'center'
+      : actionPackage.headDirection ?? charConfig?.headDirection ?? 'center';
+
   const nextCharConfig: CharacterConfig | undefined = charConfig
     ? {
         ...charConfig,
-        pose: actionPackage.pose,
-        headDirection: actionPackage.headDirection ?? charConfig.headDirection ?? 'center',
+        pose:
+          createdClips.length > 0 &&
+          actionPackage.pose !== 'sit' &&
+          actionPackage.pose !== 'typing'
+            ? 'idle'
+            : actionPackage.pose,
+        leftHandGesture: undefined,
+        rightHandGesture: undefined,
+        headDirection: nextHeadDirection,
         flipHorizontal: nextFlipH,
         // Preserve user's chosen expression (independent emotional layer)
         expression: charConfig.expression,
@@ -351,7 +390,7 @@ export function applySmartActionToScene(
     characterConfig: nextCharConfig,
     timelineData: {
       ...existingTimeline,
-      motionClips: [...preservedClips, ...createdClips],
+      motionClips: [...createdClips, ...preservedClips],
     },
   };
 

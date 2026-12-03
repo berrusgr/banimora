@@ -40,7 +40,9 @@ import {
   ChevronRight,
   Link2,
   Unlink,
+  Film,
 } from 'lucide-react';
+import { isVideoMediaUrl } from '../utils/uploadedMediaHelpers';
 import { CHART_PALETTES } from './ChartsAndTablesRenderer';
 import {
   CanvasObject,
@@ -1498,6 +1500,11 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                             characterConfig: {
                               ...resolvedCharConfig,
                               pose: 'idle',
+                              leftHandGesture: undefined,
+                              rightHandGesture: undefined,
+                              rigMode: 'preset',
+                              customJointAngles: undefined,
+                              targetJointAngles: undefined,
                             },
                           })
                         }
@@ -1527,6 +1534,8 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                               characterConfig: {
                                 ...resolvedCharConfig,
                                 pose: poseOpt.id,
+                                leftHandGesture: undefined,
+                                rightHandGesture: undefined,
                               },
                             })
                           }
@@ -3041,6 +3050,89 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               </DesignAccordionSection>
             )}
 
+            {/* Uploaded Video Controls */}
+            {isVideoMediaUrl(selectedObject.imageUrl, selectedObject.mediaKind) && (
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-amber-950 flex items-center gap-1.5">
+                    <Film className="w-3.5 h-3.5 text-amber-600" />
+                    Video & Animasyon Ayarları
+                  </span>
+                  {typeof selectedObject.mediaDuration === 'number' &&
+                    selectedObject.mediaDuration > 0 && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-amber-200 text-amber-800">
+                        {selectedObject.mediaDuration.toFixed(1)} sn
+                      </span>
+                    )}
+                </div>
+
+                <label className="flex items-center justify-between text-[11px] font-medium text-slate-800 cursor-pointer">
+                  <span>Döngüde Oynat (Loop)</span>
+                  <input
+                    type="checkbox"
+                    checked={selectedObject.videoLoop !== false}
+                    onChange={(e) =>
+                      onUpdateObject(selectedObject.id, {
+                        videoLoop: e.target.checked,
+                      })
+                    }
+                    className="accent-amber-600 cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between text-[11px] font-medium text-slate-800 cursor-pointer">
+                  <span>Videonun Sesini Kapat</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selectedObject.videoMuted)}
+                    onChange={(e) =>
+                      onUpdateObject(selectedObject.id, {
+                        videoMuted: e.target.checked,
+                      })
+                    }
+                    className="accent-amber-600 cursor-pointer"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 gap-1.5 pt-1">
+                  {typeof selectedObject.mediaDuration === 'number' &&
+                    selectedObject.mediaDuration > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const maxDur = Math.max(
+                            0.5,
+                            scene.duration - selectedObject.startTime
+                          );
+                          onUpdateObject(selectedObject.id, {
+                            duration: Number(
+                              Math.min(maxDur, selectedObject.mediaDuration!).toFixed(1)
+                            ),
+                          });
+                        }}
+                        className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-amber-100/70 border border-amber-200 text-[10.5px] font-semibold text-amber-950 transition-colors cursor-pointer"
+                      >
+                        Süreyi Videoya Eşitle ({selectedObject.mediaDuration.toFixed(1)} sn)
+                      </button>
+                    )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateObject(selectedObject.id, {
+                        x: 0,
+                        y: 0,
+                        width: 960,
+                        height: 540,
+                      })
+                    }
+                    className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-amber-100/70 border border-amber-200 text-[10.5px] font-semibold text-amber-950 transition-colors cursor-pointer"
+                  >
+                    Tam Sahneye Sığdır (16:9)
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Color Pickers & Swatches */}
             {!selectedObject.imageUrl && (
               <DesignAccordionSection
@@ -3365,6 +3457,15 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                               characterConfig: {
                                 ...resolvedCharConfig,
                                 pose: act.id,
+                                leftHandGesture: undefined,
+                                rightHandGesture: undefined,
+                                ...(act.id === 'idle'
+                                  ? {
+                                      rigMode: 'preset' as const,
+                                      customJointAngles: undefined,
+                                      targetJointAngles: undefined,
+                                    }
+                                  : {}),
                               },
                             })
                           }
@@ -3446,7 +3547,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     Kafa & Bakış Yönü
                   </span>
                   <span className="text-[10px] text-indigo-600 font-medium">
-                    Animasyon Sırasında
+                    Varsayılan Bakış
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -3474,6 +3575,9 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     );
                   })}
                 </div>
+                <p className="text-[10px] text-indigo-700/80 leading-snug">
+                  Yürüme sırasında karakter otomatik olarak gidiş yönüne döner; yürüyüş bitince bu bakış yönüne geri döner.
+                </p>
               </div>
             )}
 
@@ -3837,7 +3941,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                             selectedObject.motionPath?.duration ??
                             Math.max(1.5, scene.duration - 0.5),
                           curve: selectedObject.motionPath?.curve ?? 'linear',
-                          autoFlipX: true,
+                          autoFlipX: selectedObject.category === 'characters' ? false : true,
                           walkAlongPath: selectedObject.category === 'characters',
                         },
                         ...(isArticulatedCharacter && resolvedCharConfig
@@ -3845,10 +3949,8 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                             characterConfig: {
                               ...resolvedCharConfig,
                               pose: 'idle',
-                              headDirection:
-                                preset.label === 'Masaya / Merkeze'
-                                  ? 'center'
-                                  : 'right',
+                              leftHandGesture: undefined,
+                              rightHandGesture: undefined,
                             },
                           }
                           : {}),

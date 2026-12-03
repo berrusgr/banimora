@@ -13,6 +13,7 @@ import type {
 import type {
   CanonicalBoneId,
   CharacterRigProfile,
+  ExtendedHandGestureType,
   RigAnimationLayerInput,
   TwoBoneArmIKSolution,
 } from '../types/rigStandard.ts';
@@ -254,6 +255,35 @@ function filterBonesByProfile(
   return filtered;
 }
 
+function inferPoseClipHandGestures(poseId: string | undefined): {
+  leftHandGesture: ExtendedHandGestureType;
+  rightHandGesture: ExtendedHandGestureType;
+} {
+  switch (poseId) {
+    case 'pose-greet-wave-right':
+      return { leftHandGesture: 'open', rightHandGesture: 'wave' };
+    case 'pose-greet-wave-left':
+      return { leftHandGesture: 'wave', rightHandGesture: 'open' };
+    case 'pose-board-point-right':
+    case 'pose-point-up-idea':
+      return { leftHandGesture: 'open', rightHandGesture: 'point' };
+    case 'pose-board-point-left':
+      return { leftHandGesture: 'point', rightHandGesture: 'open' };
+    case 'pose-hold-card-right':
+      return { leftHandGesture: 'open', rightHandGesture: 'hold' };
+    case 'pose-hold-card-left':
+      return { leftHandGesture: 'hold', rightHandGesture: 'open' };
+    case 'pose-hold-both-tray':
+      return { leftHandGesture: 'hold', rightHandGesture: 'hold' };
+    case 'pose-teach-explain-right':
+      return { leftHandGesture: 'open', rightHandGesture: 'wave' };
+    case 'pose-teach-both-open':
+      return { leftHandGesture: 'wave', rightHandGesture: 'wave' };
+    default:
+      return { leftHandGesture: 'open', rightHandGesture: 'open' };
+  }
+}
+
 /**
  * Zaman çizelgesindeki hazır hareket kliplerini mevcut L0–L5 `RigAnimationLayerInput[]`
  * katmanlarına dönüştürür. Partial rig profillerde desteklenmeyen kemikler filtrelenir.
@@ -316,6 +346,7 @@ export function evaluateMotionClipsToRigLayers(
       ? {
           boneAngles: clip.poseBones ?? {},
           bodyBobY: clip.poseBodyBobY,
+          ...inferPoseClipHandGestures(clip.poseId ?? clip.presetId),
         }
       : preset!.sample(
           computeClipPhase01(clip, localTime, preset!.cyclesPerSec, preset!.oneShot),
@@ -424,7 +455,12 @@ export function computeMotionPathWalkSpeed(
 }
 
 export function buildMotionPathWalkClip(
-  obj: Partial<Pick<CanvasObject, 'x' | 'y' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'>>
+  obj: Partial<
+    Pick<
+      CanvasObject,
+      'x' | 'y' | 'flipX' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'
+    >
+  >
 ): CharacterMotionClip | null {
   if (obj.category && obj.category !== 'characters') return null;
   const mp = obj.motionPath;
@@ -435,9 +471,13 @@ export function buildMotionPathWalkClip(
   const mpDur = Math.max(0.2, mp.duration || 3.0);
   const blend = Math.min(0.15, mpDur * 0.1);
 
-  const isWalkingLeft =
-    !mp.autoFlipX &&
-    (mp.endX < (obj.x ?? 0) - 5 || obj.characterConfig?.headDirection === 'left');
+  const dx = mp.endX - (obj.x ?? 0);
+  const baseMirrored = Boolean(obj.flipX) !== Boolean(obj.characterConfig?.flipHorizontal);
+  const autoFlipActive = Boolean(mp.autoFlipX && dx < -10);
+  const effectiveMirrored = baseMirrored !== autoFlipActive;
+  const wantsScreenLeft =
+    dx < -5 ? true : dx > 5 ? false : obj.characterConfig?.headDirection === 'left';
+  const isWalkingLeft = effectiveMirrored ? !wantsScreenLeft : wantsScreenLeft;
 
   return {
     id: 'motion-path-walk',
@@ -512,15 +552,24 @@ export function detectObjectMotionConflicts(
 export function evaluateCharacterTimelineForRig(
   obj:
     | (Pick<CanvasObject, 'timelineData'> &
-        Partial<Pick<CanvasObject, 'x' | 'y' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'>>)
+        Partial<
+          Pick<
+            CanvasObject,
+            'x' | 'y' | 'flipX' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'
+          >
+        >)
     | { timelineData?: CharacterTimelineData },
   currentTime: number,
   profile: CharacterRigProfile
 ): TimelineRigBridgeResult {
   const td = obj.timelineData;
-  const pathWalkClip = buildMotionPathWalkClip(
-    obj as Partial<Pick<CanvasObject, 'x' | 'y' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'>>
-  );
+  const fullObj = obj as Partial<
+    Pick<
+      CanvasObject,
+      'x' | 'y' | 'flipX' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'
+    >
+  >;
+  const pathWalkClip = buildMotionPathWalkClip(fullObj);
 
   if (!td && !pathWalkClip) {
     return {
@@ -530,9 +579,33 @@ export function evaluateCharacterTimelineForRig(
     };
   }
 
+  const mp = fullObj.motionPath;
+  const objStart = fullObj.startTime ?? 0;
+  const mpStart = mp ? objStart + Math.max(0, mp.startTime || 0) : 0;
+  const mpEnd = mp ? mpStart + Math.max(0.2, mp.duration || 3.0) : 0;
+  const isPathActiveNow = Boolean(
+    mp?.enabled && currentTime >= mpStart && currentTime < mpEnd
+  );
+  const dx = isPathActiveNow && mp ? mp.endX - (fullObj.x ?? 0) : 0;
+  const baseMirrored =
+    Boolean(fullObj.flipX) !== Boolean(fullObj.characterConfig?.flipHorizontal);
+  const autoFlipActive = Boolean(isPathActiveNow && mp?.autoFlipX && dx < -10);
+  const effectiveMirrored = baseMirrored !== autoFlipActive;
+
+  const adjustedUserClips = td?.motionClips?.map((clip) => {
+    if (clip.mirrored !== undefined || !isPathActiveNow || !(dx < -5 && !mp?.autoFlipX)) {
+      return clip;
+    }
+    const preset = getMotionPresetById(clip.presetId);
+    if (preset && preset.category === 'locomotion' && preset.id !== 'walk-side') {
+      return { ...clip, mirrored: effectiveMirrored ? false : true };
+    }
+    return clip;
+  });
+
   const combinedClips = pathWalkClip
-    ? [...(td?.motionClips ?? []), pathWalkClip]
-    : td?.motionClips;
+    ? [...(adjustedUserClips ?? []), pathWalkClip]
+    : adjustedUserClips;
 
   const layers = evaluateMotionClipsToRigLayers(combinedClips, currentTime, profile);
   const userCanonicalBoneOverrides: Partial<Record<CanonicalBoneId, number>> = {};
@@ -546,9 +619,34 @@ export function evaluateCharacterTimelineForRig(
   let leftArmIKWeight: number | undefined;
   let rightArmIKWeight: number | undefined;
 
+  const activeLayerIds = new Set(layers.map((l) => l.id));
+  const areLegsOverriddenByNonLocomotion = layers.some(
+    (l) =>
+      l.stage !== 'L1_LOCOMOTION' &&
+      l.stage !== 'L3_PROCEDURAL' &&
+      (l.mask === 'full' || l.mask === 'lower-body')
+  );
+  const activeLocomotionClip = !areLegsOverriddenByNonLocomotion
+    ? (combinedClips ?? []).find((clip) => {
+        if (!activeLayerIds.has(`timeline-clip:${clip.id}`)) return false;
+        if (clip.id === 'motion-path-walk') return true;
+        const preset = getMotionPresetById(clip.presetId);
+        return Boolean(preset && preset.category === 'locomotion' && preset.id !== 'walk-side');
+      })
+    : undefined;
+
+  if (activeLocomotionClip) {
+    const localFaceLeft =
+      isPathActiveNow && Math.abs(dx) > 5
+        ? effectiveMirrored
+          ? !(dx < -5)
+          : dx < -5
+        : Boolean(activeLocomotionClip.mirrored);
+    lookDirectionOverride = localFaceLeft ? 'left' : 'right';
+  }
+
   // Aktif (bastırılmamış) duygu/ifade ipucu olan kliplerden ifade override'ı (keyframe daha yüksek öncelikli)
   if (td?.motionClips) {
-    const activeLayerIds = new Set(layers.map((l) => l.id));
     const activeExprClip = td.motionClips.find((clip) => {
       if (!activeLayerIds.has(`timeline-clip:${clip.id}`)) return false;
       if (clip.poseExpression) return true;

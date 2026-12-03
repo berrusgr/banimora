@@ -133,6 +133,11 @@ import {
   type WorkspaceLayoutState,
   type WorkspaceMode,
 } from './utils/workspaceLayoutStorage';
+import {
+  computeDefaultUploadedMediaDimensions,
+  detectUploadedFileMediaKind,
+  MAX_VIDEO_UPLOAD_BYTES,
+} from './utils/uploadedMediaHelpers';
 
 export function withOperationTimeout<T>(
   promise: Promise<T>,
@@ -884,6 +889,27 @@ function App() {
 
     const mathDef = getMathAssetDefinition(item.id);
 
+    const computedStart = Number(
+      Math.max(0, Math.min(Math.max(0, activeScene.duration - 1), currentTime)).toFixed(1)
+    );
+    const defaultDuration =
+      typeof item.mediaDuration === 'number' &&
+      Number.isFinite(item.mediaDuration) &&
+      item.mediaDuration > 0
+        ? Number(
+            Math.max(
+              1,
+              Math.min(Math.max(1, activeScene.duration - computedStart), item.mediaDuration)
+            ).toFixed(1)
+          )
+        : Math.max(
+            1,
+            Math.min(
+              Math.max(4, Number((activeScene.duration - 0.4).toFixed(1))),
+              Number(Math.max(1, activeScene.duration - currentTime).toFixed(1))
+            )
+          );
+
     const newObj: CanvasObject = {
       id: `obj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: item.name,
@@ -901,6 +927,10 @@ function App() {
       text: item.defaultText,
       fontSize: item.defaultFontSize,
       imageUrl: item.imageUrl,
+      mediaKind: item.mediaKind,
+      mediaDuration: item.mediaDuration,
+      videoLoop: item.videoLoop,
+      videoMuted: item.videoMuted,
       chartData: item.chartData ? item.chartData.map((d) => ({ ...d })) : undefined,
       chartPalette: item.chartPalette,
       tableData: item.tableData
@@ -916,14 +946,8 @@ function App() {
           : undefined,
       partStates: createDefaultPartStates(mathDef),
       specificAnimations: mathDef ? [] : undefined,
-      startTime: Number(Math.max(0, Math.min(Math.max(0, activeScene.duration - 1), currentTime)).toFixed(1)),
-      duration: Math.max(
-        1,
-        Math.min(
-          Math.max(4, Number((activeScene.duration - 0.4).toFixed(1))),
-          Number(Math.max(1, activeScene.duration - currentTime).toFixed(1))
-        )
-      ),
+      startTime: computedStart,
+      duration: defaultDuration,
       trackColor: item.trackColor,
       animations: defaultAnimations,
     };
@@ -940,25 +964,93 @@ function App() {
     setSelectedObjectId(newObj.id);
   };
 
-  // Upload External Object Image from User's Computer (PNG, SVG, JPG, WEBP, GIF)
+  // Upload External Object Image, Animation (GIF/APNG/WebP/SVG) or Video (MP4/WebM/MOV/OGV)
   const handleUploadObjectFile = (
     file: File,
     customPos?: { x: number; y: number }
   ) => {
+    const kind = detectUploadedFileMediaKind(file);
+    if (kind === 'video' && file.size > MAX_VIDEO_UPLOAD_BYTES) {
+      showProjectNotice(
+        'error',
+        'Video dosyası en fazla 50 MB olabilir. Lütfen daha küçük veya sıkıştırılmış bir video seçin.'
+      );
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result as string;
-      ensureAudioLipSyncAnalyzed(dataUrl);
       const cleanName =
-        file.name.replace(/\.[^/.]+$/, '').slice(0, 28) || 'Özel Nesne';
+        file.name.replace(/\.[^/.]+$/, '').slice(0, 28) ||
+        (kind === 'video' ? 'Özel Video' : 'Özel Nesne');
+      const noDefaultAnim: ObjectAnimations = {
+        enter: { type: 'none', duration: 0, delay: 0, easing: 'linear' },
+        emphasis: {
+          type: 'none',
+          duration: 2.0,
+          delay: 0,
+          easing: 'ease-in-out',
+        },
+        exit: { type: 'none', duration: 0, delay: 0, easing: 'linear' },
+      };
 
+      if (kind === 'video') {
+        const vid = document.createElement('video');
+        vid.preload = 'metadata';
+        vid.muted = true;
+        vid.playsInline = true;
+        let settled = false;
+
+        const finalizeVideoUpload = (w: number, h: number, rawDur: number) => {
+          if (settled) return;
+          settled = true;
+          const dims = computeDefaultUploadedMediaDimensions(w, h, 'video');
+          const mediaDuration =
+            Number.isFinite(rawDur) && rawDur > 0 ? Number(rawDur.toFixed(1)) : undefined;
+          const uploadedItem: LibraryAssetItem = {
+            id: 'obj-uploaded-image',
+            customKey: `upload-obj-${Date.now()}-${Math.random()
+              .toString(36)
+              .slice(2, 6)}`,
+            name: cleanName,
+            subtitle: mediaDuration ? `Yüklenen Video (${mediaDuration} sn)` : 'Yüklenen Video',
+            category: 'objects',
+            defaultWidth: dims.width,
+            defaultHeight: dims.height,
+            defaultColor: '#6366f1',
+            defaultSecondaryColor: '#8b5cf6',
+            trackColor: '#f59e0b',
+            imageUrl: dataUrl,
+            mediaKind: 'video',
+            mediaDuration,
+            videoLoop: true,
+            videoMuted: false,
+            defaultAnimations: noDefaultAnim,
+          };
+          vid.removeAttribute('src');
+          vid.load();
+          setUploadedObjects((prev) => [uploadedItem, ...prev]);
+          handleAddAsset(uploadedItem, customPos);
+        };
+
+        vid.onloadedmetadata = () => {
+          finalizeVideoUpload(vid.videoWidth || 320, vid.videoHeight || 180, vid.duration);
+        };
+        vid.onerror = () => {
+          finalizeVideoUpload(280, 158, 0);
+        };
+        vid.src = dataUrl;
+        return;
+      }
+
+      ensureAudioLipSyncAnalyzed(dataUrl);
       const img = new Image();
       img.onload = () => {
-        const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
-        const baseW = Math.min(280, Math.max(130, Math.round(190 * aspect)));
-        const baseH = Math.min(
-          280,
-          Math.max(110, Math.round(baseW / Math.max(0.25, aspect)))
+        const dims = computeDefaultUploadedMediaDimensions(
+          img.naturalWidth,
+          img.naturalHeight,
+          kind
         );
 
         const uploadedItem: LibraryAssetItem = {
@@ -967,24 +1059,16 @@ function App() {
             .toString(36)
             .slice(2, 6)}`,
           name: cleanName,
-          subtitle: 'Yüklenen Özel Görsel',
+          subtitle: kind === 'animation' ? 'Yüklenen Animasyon' : 'Yüklenen Özel Görsel',
           category: 'objects',
-          defaultWidth: baseW,
-          defaultHeight: baseH,
+          defaultWidth: dims.width,
+          defaultHeight: dims.height,
           defaultColor: '#6366f1',
           defaultSecondaryColor: '#8b5cf6',
           trackColor: '#6366f1',
           imageUrl: dataUrl,
-          defaultAnimations: {
-            enter: { type: 'none', duration: 0, delay: 0, easing: 'linear' },
-            emphasis: {
-              type: 'none',
-              duration: 2.0,
-              delay: 0,
-              easing: 'ease-in-out',
-            },
-            exit: { type: 'none', duration: 0, delay: 0, easing: 'linear' },
-          },
+          mediaKind: kind,
+          defaultAnimations: noDefaultAnim,
         };
 
         setUploadedObjects((prev) => [uploadedItem, ...prev]);
@@ -997,13 +1081,14 @@ function App() {
             .toString(36)
             .slice(2, 6)}`,
           name: cleanName,
-          subtitle: 'Yüklenen Özel Görsel',
+          subtitle: kind === 'animation' ? 'Yüklenen Animasyon' : 'Yüklenen Özel Görsel',
           category: 'objects',
           defaultWidth: 180,
           defaultHeight: 180,
           defaultColor: '#6366f1',
           trackColor: '#6366f1',
           imageUrl: dataUrl,
+          mediaKind: kind,
         };
         setUploadedObjects((prev) => [fallbackItem, ...prev]);
         handleAddAsset(fallbackItem, customPos);

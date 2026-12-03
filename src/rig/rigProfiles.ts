@@ -876,6 +876,8 @@ function resolveLegacyHandGesture(
   switch (config.pose) {
     case 'wave':
       return side === 'right' ? 'wave' : 'open';
+    case 'explain':
+      return 'wave';
     case 'point':
     case 'presentation':
     case 'idea-bulb':

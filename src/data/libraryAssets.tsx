@@ -14,8 +14,13 @@ import {
   Scene,
   SceneBackground,
   TableDataConfig,
+  UploadedMediaKind,
   VectorAssetId,
 } from '../types/studio';
+import {
+  computeVideoPlaybackTargetTime,
+  isVideoMediaUrl,
+} from '../utils/uploadedMediaHelpers';
 import {
   ArticulatedCharacterRig,
   DEFAULT_CHARACTER_CONFIGS,
@@ -1442,6 +1447,11 @@ interface VectorRendererProps {
   drawProgress?: number;
   characterConfig?: CharacterConfig;
   imageUrl?: string;
+  mediaKind?: UploadedMediaKind;
+  objectStartTime?: number;
+  isPlaying?: boolean;
+  videoLoop?: boolean;
+  videoMuted?: boolean;
   animTime?: number;
   showJointPins?: boolean;
   activeRigPoseSlot?: 'start' | 'target';
@@ -1460,6 +1470,61 @@ interface VectorRendererProps {
   timelineRig?: TimelineRigBridgeResult;
 }
 
+const SyncedStageVideo: React.FC<{
+  src?: string;
+  animTime: number;
+  objectStartTime: number;
+  isPlaying: boolean;
+  loop: boolean;
+  muted: boolean;
+}> = ({ src, animTime, objectStartTime, isPlaying, loop, muted }) => {
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+
+  const syncPlayback = React.useCallback(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    const elapsed = Math.max(0, animTime - objectStartTime);
+    const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
+    const target = dur > 0 ? computeVideoPlaybackTargetTime(elapsed, dur, loop) : 0;
+
+    if (isPlaying) {
+      if (!loop && dur > 0 && elapsed >= dur - 0.02) {
+        if (!el.paused) el.pause();
+        if (Math.abs(el.currentTime - target) > 0.04) el.currentTime = target;
+      } else {
+        if (dur > 0 && Math.abs(el.currentTime - target) > 0.35) {
+          el.currentTime = target;
+        }
+        if (el.paused) {
+          void el.play().catch(() => {});
+        }
+      }
+    } else {
+      if (!el.paused) el.pause();
+      if (dur > 0 && Math.abs(el.currentTime - target) > 0.04) {
+        el.currentTime = target;
+      }
+    }
+  }, [animTime, objectStartTime, isPlaying, loop]);
+
+  React.useEffect(() => {
+    syncPlayback();
+  }, [syncPlayback, muted, src]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      playsInline
+      preload="auto"
+      loop={loop}
+      muted={!isPlaying || muted}
+      onLoadedMetadata={syncPlayback}
+      className="w-full h-full object-contain pointer-events-none select-none rounded-md"
+    />
+  );
+};
+
 export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
   assetId,
   color,
@@ -1472,6 +1537,11 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
   drawProgress = 1,
   characterConfig,
   imageUrl,
+  mediaKind,
+  objectStartTime = 0,
+  isPlaying = false,
+  videoLoop = true,
+  videoMuted = false,
   animTime = 0,
   showJointPins = false,
   activeRigPoseSlot = 'start',
@@ -1505,6 +1575,18 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
 
   const renderContent = () => {
     if (imageUrl || assetId === 'obj-uploaded-image') {
+      if (isVideoMediaUrl(imageUrl, mediaKind)) {
+        return (
+          <SyncedStageVideo
+            src={imageUrl}
+            animTime={animTime}
+            objectStartTime={objectStartTime}
+            isPlaying={isPlaying}
+            loop={videoLoop}
+            muted={videoMuted}
+          />
+        );
+      }
       return (
         <img
           src={imageUrl}
@@ -1526,15 +1608,27 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
     }
 
     if (resolvedCharConfig && assetId !== 'char-robot-mira') {
+      const effectivePose =
+        timelineRig?.hasMotionClips &&
+        (!timelineRig.hasActiveMotionClip ||
+          !['sit', 'typing', 'clipboard', 'phone-call', 'surgery', 'idea-bulb'].includes(
+            resolvedCharConfig.pose
+          ))
+          ? 'idle'
+          : resolvedCharConfig.pose;
+      const effectiveHeadDirection =
+        timelineRig?.lookDirectionOverride ??
+        ((effectivePose === 'walk' || effectivePose === 'run') &&
+        (!resolvedCharConfig.headDirection || resolvedCharConfig.headDirection === 'center')
+          ? 'right'
+          : resolvedCharConfig.headDirection);
+
       const syncedConfig: CharacterConfig = {
         ...resolvedCharConfig,
         topColor: color || resolvedCharConfig.topColor,
-        pose:
-          timelineRig?.hasMotionClips && !timelineRig.hasActiveMotionClip
-            ? 'idle'
-            : resolvedCharConfig.pose,
+        pose: effectivePose,
         expression: timelineRig?.expressionOverride ?? resolvedCharConfig.expression,
-        headDirection: timelineRig?.lookDirectionOverride ?? resolvedCharConfig.headDirection,
+        headDirection: effectiveHeadDirection,
         lipSyncEnabled:
           timelineRig?.lipSyncTalkingOverride !== undefined
             ? Boolean(resolvedCharConfig.lipSyncEnabled || timelineRig.lipSyncTalkingOverride)

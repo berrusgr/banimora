@@ -22,7 +22,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Star,
+  Film,
 } from 'lucide-react';
+import {
+  BACKGROUND_MEDIA_ACCEPT,
+  isAnimationMediaItem,
+  isVideoMediaUrl,
+  OBJECT_MEDIA_ACCEPT,
+  VIDEO_AND_ANIMATION_ACCEPT,
+} from '../utils/uploadedMediaHelpers';
 import {
   CHART_TABLE_LIBRARY_ITEMS,
   ChartTableGroup,
@@ -165,6 +173,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
   const [micError, setMicError] = useState<string | null>(null);
 
   const objectFileInputRef = useRef<HTMLInputElement>(null);
+  const videoAnimFileInputRef = useRef<HTMLInputElement>(null);
   const bgFileInputRef = useRef<HTMLInputElement>(null);
   const audioFileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -424,12 +433,20 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
         collapsed ? 'w-14' : ''
       } border-r border-slate-200 flex shrink-0 select-none z-20 bg-white relative transition-[width] duration-150`}
     >
-      {/* Hidden File Inputs for Custom Object, Background & Audio Uploads */}
+      {/* Hidden File Inputs for Custom Object, Video/Animation, Background & Audio Uploads */}
       <input
         ref={objectFileInputRef}
         type="file"
         multiple
-        accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+        accept={OBJECT_MEDIA_ACCEPT}
+        onChange={handleObjectInputChange}
+        className="hidden"
+      />
+      <input
+        ref={videoAnimFileInputRef}
+        type="file"
+        multiple
+        accept={VIDEO_AND_ANIMATION_ACCEPT}
         onChange={handleObjectInputChange}
         className="hidden"
       />
@@ -437,7 +454,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
         ref={bgFileInputRef}
         type="file"
         multiple
-        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        accept={BACKGROUND_MEDIA_ACCEPT}
         onChange={handleBgInputChange}
         className="hidden"
       />
@@ -492,7 +509,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
               {activeCategory === 'objects' && 'Eğitim & Bilim Nesneleri'}
               {activeCategory === 'elements' && 'Eğitim Nesneleri ve Şekiller'}
               {activeCategory === 'charts' && 'Grafik & Tablo'}
-              {activeCategory === 'uploads' && 'Dışarıdan Görsel Yükle'}
+              {activeCategory === 'uploads' && 'Dışarıdan Medya Yükle'}
               {activeCategory === 'text' && 'Metin & Bilgi Kartları'}
               {activeCategory === 'backgrounds' && 'Sahne Arka Planları'}
               {activeCategory === 'presets' && 'Hazır Animasyon Setleri'}
@@ -800,6 +817,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
                           }
                           animTime={0}
                           imageUrl={item.imageUrl}
+                          mediaKind={item.mediaKind}
                           chartData={item.chartData}
                           chartPalette={item.chartPalette}
                           tableData={item.tableData}
@@ -884,6 +902,23 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
                 </button>
 
                 <button
+                  type="button"
+                  data-testid="upload-video-animation-btn"
+                  onClick={() => videoAnimFileInputRef.current?.click()}
+                  className="p-4 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-50 flex flex-col items-center justify-center gap-1.5 text-center transition-colors cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-full bg-amber-600 text-white flex items-center justify-center shadow-xs">
+                    <Film className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-900">
+                    Dışarıdan Video & Animasyon Yükle
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    MP4, WebM, MOV, GIF, WebP, APNG — Sahneye hareketli katman olarak eklenir
+                  </span>
+                </button>
+
+                <button
                   onClick={() => bgFileInputRef.current?.click()}
                   className="p-4 rounded-xl border-2 border-dashed border-violet-300 bg-violet-50/50 hover:bg-violet-50 flex flex-col items-center justify-center gap-1.5 text-center transition-colors cursor-pointer"
                 >
@@ -917,29 +952,66 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
               {uploadedObjects.length > 0 && (
                 <div>
                   <h3 className="text-xs font-bold text-slate-700 mb-2">
-                    Yüklenen Nesneler ({uploadedObjects.length})
+                    Yüklenen Nesneler & Medyalar ({uploadedObjects.length})
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
-                    {uploadedObjects.map((item) => (
-                      <div
-                        key={item.customKey}
-                        draggable
-                        onDragStart={(e) => handleDragStart(e, item)}
-                        onClick={() => onAddAsset(item)}
-                        className="group bg-slate-50 hover:bg-indigo-50/40 border border-slate-200 rounded-xl p-2 flex flex-col items-center cursor-pointer"
-                      >
-                        <div className="w-full h-20 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1 mb-1 overflow-hidden">
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            className="max-h-full max-w-full object-contain"
-                          />
+                    {uploadedObjects.map((item) => {
+                      const isVideo = isVideoMediaUrl(item.imageUrl, item.mediaKind);
+                      const isAnim = !isVideo && isAnimationMediaItem(item.imageUrl, item.mediaKind);
+                      return (
+                        <div
+                          key={item.customKey}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, item)}
+                          onClick={() => onAddAsset(item)}
+                          className="group bg-slate-50 hover:bg-indigo-50/40 border border-slate-200 rounded-xl p-2 flex flex-col items-center cursor-pointer relative"
+                        >
+                          <div className="w-full h-20 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1 mb-1 overflow-hidden relative">
+                            {isVideo ? (
+                              <video
+                                src={item.imageUrl}
+                                muted
+                                loop
+                                playsInline
+                                preload="metadata"
+                                onMouseEnter={(e) => {
+                                  void e.currentTarget.play().catch(() => {});
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.pause();
+                                  e.currentTarget.currentTime = 0;
+                                }}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            ) : (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            )}
+                            {(isVideo || isAnim) && (
+                              <span
+                                className={`absolute top-1 right-1 px-1 py-0.5 rounded text-[8.5px] font-extrabold leading-none ${
+                                  isVideo
+                                    ? 'bg-amber-600 text-white'
+                                    : 'bg-indigo-600 text-white'
+                                }`}
+                              >
+                                {isVideo
+                                  ? item.mediaDuration
+                                    ? `VİDEO ${item.mediaDuration.toFixed(0)}s`
+                                    : 'VİDEO'
+                                  : 'ANİM'}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] font-semibold text-slate-800 truncate w-full text-center">
+                            {item.name}
+                          </span>
                         </div>
-                        <span className="text-[11px] font-semibold text-slate-800 truncate w-full text-center">
-                          {item.name}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

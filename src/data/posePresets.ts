@@ -77,14 +77,14 @@ export const BUILT_IN_POSES: readonly SavedCharacterPose[] = [
   }, { expression: 'neutral' }),
 
   makeBuiltInPose('pose-teach-explain-right', 'Sağ Elle Anlatma', 'teaching', 'Sağ el açık, öğrencilere konuyu açıklarken.', {
-    chest: 4, head: -3, leftShoulder: 10, leftElbow: -14,
-    rightShoulder: -58, rightElbow: -42, rightWrist: 12,
+    chest: 3, head: -2, leftShoulder: 8, leftElbow: -12,
+    rightShoulder: -18, rightElbow: -118, rightWrist: -14,
   }, { expression: 'happy' }),
 
   makeBuiltInPose('pose-teach-both-open', 'İki Kolla Vurgulu Anlatım', 'teaching', 'İki el açık şekilde önemli bir kavramı vurgulama.', {
-    chest: 5, head: -2,
-    leftShoulder: 52, leftElbow: 36, leftWrist: -10,
-    rightShoulder: -52, rightElbow: -36, rightWrist: 10,
+    chest: 4, head: -2,
+    leftShoulder: 18, leftElbow: 116, leftWrist: 14,
+    rightShoulder: -18, rightElbow: -116, rightWrist: -14,
   }, { expression: 'happy' }),
 
   makeBuiltInPose('pose-teach-clasp', 'Eller Önde Sakin Duruş', 'teaching', 'Ders dinlerken veya sakin açıklama yaparken.', {

@@ -1,13 +1,18 @@
 import { WorkerHttpError } from './auth.ts';
 
-export const DEFAULT_MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
+export const DEFAULT_MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 
 const ALLOWED_MIME_TYPES = new Set<string>([
   'image/png',
   'image/jpeg',
   'image/webp',
   'image/gif',
+  'image/apng',
   'image/svg+xml',
+  'video/mp4',
+  'video/webm',
+  'video/ogg',
+  'video/quicktime',
   'audio/mpeg',
   'audio/mp3',
   'audio/wav',

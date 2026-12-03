@@ -1,4 +1,5 @@
 import { Scene } from '../types/studio';
+import { isVideoMediaUrl } from './uploadedMediaHelpers';
 
 export interface MixedExportAudio {
   buffer: AudioBuffer;
@@ -19,7 +20,9 @@ export function scenesHaveAnyAudio(scenes: Scene[]): boolean {
     (s) =>
       s.audioClips.some((c) => Boolean(c.audioUrl) || (c.freqPattern && c.freqPattern.length > 0)) ||
       s.objects.some(
-        (o) => Boolean(o.characterConfig?.lipSyncEnabled && o.characterConfig?.lipSyncAudioUrl)
+        (o) =>
+          Boolean(o.characterConfig?.lipSyncEnabled && o.characterConfig?.lipSyncAudioUrl) ||
+          (!o.hidden && !o.videoMuted && Boolean(o.imageUrl) && isVideoMediaUrl(o.imageUrl, o.mediaKind))
       )
   );
 }
@@ -92,6 +95,9 @@ export async function renderScenesAudioTrack(
     s.objects.forEach((o) => {
       if (o.characterConfig?.lipSyncEnabled && o.characterConfig?.lipSyncAudioUrl) {
         uniqueUrls.add(o.characterConfig.lipSyncAudioUrl);
+      }
+      if (!o.hidden && !o.videoMuted && o.imageUrl && isVideoMediaUrl(o.imageUrl, o.mediaKind)) {
+        uniqueUrls.add(o.imageUrl);
       }
     });
   });
@@ -167,6 +173,30 @@ export async function renderScenesAudioTrack(
         src.buffer = buf;
         src.connect(offlineCtx.destination);
         src.start(startAt, 0, Math.min(buf.duration, maxPlayDur));
+        scheduledAnything = true;
+      }
+    }
+
+    // 3. Uploaded video objects audio tracks
+    for (const obj of scene.objects) {
+      if (obj.hidden || obj.videoMuted || !obj.imageUrl) continue;
+      if (!isVideoMediaUrl(obj.imageUrl, obj.mediaKind)) continue;
+      const startInScene = Math.max(0, obj.startTime);
+      const startAt = sceneOffset + startInScene;
+      const maxPlayDur = Math.max(0, Math.min(obj.duration, scene.duration - startInScene));
+      if (maxPlayDur <= 0.01) continue;
+
+      const buf = decodedBuffers.get(obj.imageUrl);
+      if (buf) {
+        const src = offlineCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = obj.videoLoop !== false;
+        src.connect(offlineCtx.destination);
+        src.start(
+          startAt,
+          0,
+          obj.videoLoop !== false ? maxPlayDur : Math.min(buf.duration, maxPlayDur)
+        );
         scheduledAnything = true;
       }
     }

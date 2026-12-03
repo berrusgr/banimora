@@ -942,6 +942,8 @@ export interface TableDataConfig {
   rows: string[][];
 }
 
+export type UploadedMediaKind = 'image' | 'video' | 'animation';
+
 export interface CanvasObject {
   id: string;
   /** Sahneler arası aynı karakter kimliğini korumak için opsiyonel ortak kimlik */
@@ -977,8 +979,12 @@ export interface CanvasObject {
   smartActionOwnerId?: string;
   /** Adaptive Timeline (Faz T1): Karakter hareket klipleri ve kanal keyframe verileri */
   timelineData?: CharacterTimelineData;
-  // Uploaded external image URL / DataURL
+  // Uploaded external image / video / animation URL or DataURL
   imageUrl?: string;
+  mediaKind?: UploadedMediaKind;
+  mediaDuration?: number;
+  videoLoop?: boolean;
+  videoMuted?: boolean;
   // Chart & Table live data
   chartData?: ChartDataPoint[];
   chartPalette?: ChartPaletteId;
@@ -1236,6 +1242,10 @@ export interface LibraryAssetItem {
   defaultFontSize?: number;
   trackColor: string;
   imageUrl?: string;
+  mediaKind?: UploadedMediaKind;
+  mediaDuration?: number;
+  videoLoop?: boolean;
+  videoMuted?: boolean;
   characterConfig?: CharacterConfig;
   chartData?: ChartDataPoint[];
   chartPalette?: ChartPaletteId;

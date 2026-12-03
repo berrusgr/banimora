@@ -37,6 +37,10 @@ import {
 import { DEFAULT_CHARACTER_CONFIGS } from './ArticulatedCharacterRig';
 import { buildCharacterRigProfile } from '../rig/rigProfiles';
 import { evaluateCharacterTimelineForRig } from '../utils/timelineRigBridge';
+import {
+  computeVideoPlaybackTargetTime,
+  isVideoMediaUrl,
+} from '../utils/uploadedMediaHelpers';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -52,6 +56,7 @@ interface RasterizedCache {
   bgImages: Map<string, HTMLImageElement>;
   staticObjectImages: Map<string, HTMLImageElement>;
   liveFrameImages: Map<string, HTMLImageElement>;
+  videoElements: Map<string, HTMLVideoElement>;
 }
 
 const LOGICAL_W = 960;
@@ -64,6 +69,73 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.onload = () => resolve(img);
     img.onerror = (err) => reject(err);
     img.src = src;
+  });
+}
+
+function loadVideoForExport(src: string): Promise<HTMLVideoElement | null> {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(video.readyState >= 2 ? video : null);
+      }
+    }, 4000);
+    video.onloadeddata = () => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(video);
+      }
+    };
+    video.onerror = () => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(null);
+      }
+    };
+    video.src = src;
+  });
+}
+
+function seekVideoElement(video: HTMLVideoElement, timeSec: number): Promise<void> {
+  if (!Number.isFinite(timeSec) || video.readyState < 1) {
+    return Promise.resolve();
+  }
+  const safeTarget = Math.max(0, timeSec);
+  if (Math.abs(video.currentTime - safeTarget) <= 0.01) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        video.removeEventListener('seeked', finish);
+        resolve();
+      }
+    };
+    const timer = window.setTimeout(finish, 400);
+    video.addEventListener(
+      'seeked',
+      () => {
+        window.clearTimeout(timer);
+        finish();
+      },
+      { once: true }
+    );
+    try {
+      video.currentTime = safeTarget;
+    } catch {
+      window.clearTimeout(timer);
+      finish();
+    }
   });
 }
 
@@ -93,6 +165,7 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
   const bgImages = new Map<string, HTMLImageElement>();
   const staticObjectImages = new Map<string, HTMLImageElement>();
   const liveFrameImages = new Map<string, HTMLImageElement>();
+  const videoElements = new Map<string, HTMLVideoElement>();
 
   const lipSyncPromises: Promise<void>[] = [];
   const queuedLipSyncUrls = new Set<string>();
@@ -125,6 +198,15 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
       }
 
       if (obj.imageUrl) {
+        if (isVideoMediaUrl(obj.imageUrl, obj.mediaKind)) {
+          if (!videoElements.has(obj.id)) {
+            const vid = await loadVideoForExport(obj.imageUrl);
+            if (vid) {
+              videoElements.set(obj.id, vid);
+            }
+          }
+          continue;
+        }
         if (!staticObjectImages.has(obj.id)) {
           try {
             const img = await loadImage(obj.imageUrl);
@@ -185,7 +267,7 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
     await Promise.all(lipSyncPromises);
   }
 
-  return { bgImages, staticObjectImages, liveFrameImages };
+  return { bgImages, staticObjectImages, liveFrameImages, videoElements };
 }
 
 async function prepareSceneDynamicRasters(
@@ -197,7 +279,21 @@ async function prepareSceneDynamicRasters(
   const boundSocketsByChar = buildBoundHandSocketsMap(scene.objects);
 
   for (const obj of scene.objects) {
-    if (obj.imageUrl) continue;
+    if (obj.imageUrl) {
+      const vid = cache.videoElements.get(obj.id);
+      if (vid) {
+        const anim = computeObjectAnimation(obj, localTime, true);
+        if (anim.isVisible && anim.opacity > 0.01) {
+          const targetSec = computeVideoPlaybackTargetTime(
+            localTime - obj.startTime,
+            vid.duration,
+            obj.videoLoop !== false
+          );
+          tasks.push(seekVideoElement(vid, targetSec));
+        }
+      }
+      continue;
+    }
 
     const isCharacter = obj.category === 'characters';
     const isDynamicMath =
@@ -627,9 +723,19 @@ function renderSingleSceneToCanvas(
     }
 
     const liveImg = cache.liveFrameImages.get(`${scene.id}:${obj.id}`);
+    const videoEl = cache.videoElements.get(obj.id);
     const staticImg = cache.staticObjectImages.get(obj.id);
 
-    if (liveImg) {
+    if (videoEl && videoEl.readyState >= 2) {
+      const vidW = videoEl.videoWidth || obj.width;
+      const vidH = videoEl.videoHeight || obj.height;
+      const fitScale = Math.min(obj.width / Math.max(1, vidW), obj.height / Math.max(1, vidH));
+      const drawW = vidW * fitScale;
+      const drawH = vidH * fitScale;
+      const drawX = -drawW / 2;
+      const drawY = -drawH / 2;
+      ctx.drawImage(videoEl, drawX, drawY, drawW, drawH);
+    } else if (liveImg) {
       ctx.drawImage(
         liveImg,
         -obj.width / 2,
@@ -1123,6 +1229,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         cacheRef.bgImages.clear();
         cacheRef.staticObjectImages.clear();
         cacheRef.liveFrameImages.clear();
+        for (const vid of cacheRef.videoElements.values()) {
+          vid.pause();
+          vid.removeAttribute('src');
+          vid.load();
+        }
+        cacheRef.videoElements.clear();
         cacheRef = null;
       }
     }

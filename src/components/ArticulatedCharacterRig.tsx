@@ -932,21 +932,24 @@ export function computePoseJointAngles(
           bodyBobY: Math.abs(clapWave) * -2,
         };
       }
-      case 'explain':
+      case 'explain': {
+        const aR = 0.5 + 0.5 * s;
+        const aL = 0.5 - 0.5 * s;
         return {
-          headTilt: s * 3,
-          leftShoulder: 32 + s * 8,
-          leftElbow: 36 + c * 10,
-          leftWrist: s * 10,
-          rightShoulder: -32 - s * 8,
-          rightElbow: -36 - c * 10,
-          rightWrist: -s * 10,
+          headTilt: s * 2.5,
+          leftShoulder: 14 + aL * 6,
+          leftElbow: 110 + aL * 20,
+          leftWrist: 14 + c * 6,
+          rightShoulder: -14 - aR * 6,
+          rightElbow: -110 - aR * 22,
+          rightWrist: -14 - c * 6,
           leftHip: 0,
           leftKnee: 0,
           rightHip: 0,
           rightKnee: 0,
-          bodyBobY: s * -1.5,
+          bodyBobY: Math.abs(s) * -1.2,
         };
+      }
       case 'point':
         return {
           headTilt: -3 + s * 2,
@@ -4566,6 +4569,8 @@ export function resolveHandGesture(
   switch (config.pose) {
     case 'wave':
       return side === 'right' ? 'wave' : 'open';
+    case 'explain':
+      return 'wave';
     case 'point':
     case 'presentation':
     case 'idea-bulb':
@@ -4642,12 +4647,13 @@ export function renderArticulatedHand(
       case 'wave':
         return (
           <g>
-            {/* Clean lineless open wave silhouette (palm forward -> thumb points inward toward head/body when raised) */}
+            {/* Clean lineless open wave silhouette with open extended thumb (+X inward toward head/body when raised) */}
             <path
-              d="M3.6 0 L-3.8 0 C-5.0 2.8, -5.6 5.8, -5.4 8.2 L-6.4 15.2 C-6.6 16.5, -4.8 16.8, -4.4 15.6 L-3.0 10.0 L-2.6 17.4 C-2.5 18.8, -0.5 18.8, -0.4 17.4 L-0.2 10.2 L0.4 17.0 C0.5 18.3, 2.4 18.2, 2.4 16.8 L2.4 10.0 L3.8 15.0 C4.2 16.2, 5.8 15.6, 5.5 14.3 L4.4 8.2 C6.6 7.4, 7.8 5.2, 6.6 3.6 C5.6 2.2, 4.4 1.6, 3.6 0 Z"
+              d="M3.6 0 L-3.6 0 C-4.8 2.6, -5.4 5.4, -5.2 8.0 L-6.4 14.4 C-6.7 15.7, -4.9 16.1, -4.5 14.8 L-3.1 9.6 L-2.7 16.8 C-2.6 18.2, -0.7 18.2, -0.6 16.8 L-0.3 9.9 L0.3 17.8 C0.4 19.2, 2.3 19.1, 2.3 17.7 L2.1 9.8 L3.2 16.4 C3.5 17.8, 5.3 17.4, 5.0 16.0 L3.9 8.6 C4.1 7.6, 4.9 7.3, 5.6 8.0 L8.8 11.4 C9.8 12.4, 11.1 11.1, 10.1 9.9 L6.8 5.6 C5.8 4.2, 4.6 2.2, 3.6 0 Z"
               fill={skinTone}
             />
-            <path d="M2.2 5.4 Q-0.4 6.8 -3.0 5.2" fill="none" stroke={palmShadow} strokeWidth="0.9" strokeLinecap="round" opacity="0.55" />
+            <path d="M2.2 5.8 Q-0.4 7.0 -3.0 5.4" fill="none" stroke={palmShadow} strokeWidth="0.9" strokeLinecap="round" opacity="0.55" />
+            <path d="M3.4 7.4 Q4.4 5.6 3.4 3.8" fill="none" stroke={palmShadow} strokeWidth="0.85" strokeLinecap="round" opacity="0.45" />
           </g>
         );
 
@@ -5462,83 +5468,83 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
           : undefined;
       const renderCenterShoe = () => {
         switch (sStyle) {
-        case 'sneakers':
-          return (
-            <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-              <path
-                d="M-1 3 C0 -1, 20 -1, 21 3 L22.5 10.5 C22.5 13, -2 13, -2 10.5 Z"
-                fill={config.shoeColor}
-                stroke={deriveMaterialTones(config.shoeColor).stroke}
-                strokeWidth="1.2"
-              />
-              {/* Toe cap & tongue depth */}
-              <path d="M1 8.8 C4 5.2, 16 5.2, 19 8.8 L21.5 11.5 L-1.5 11.5 Z" fill="#f8fafc" />
-              <path d="M4 3.5 Q10 1.5 16 3.5" fill="none" stroke={shoeHighlight} strokeWidth="1.2" opacity="0.7" />
-              <line x1="6" y1="3.8" x2="14" y2="3.8" stroke="#f8fafc" strokeWidth="1.6" />
-              <line x1="5.5" y1="6.1" x2="14.5" y2="6.1" stroke="#f8fafc" strokeWidth="1.6" />
-              {/* Contoured outsole */}
-              <rect x="-2.5" y="11" width="25" height="3.8" rx="1.8" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.9" />
-              <line x1="-1" y1="13.2" x2="21" y2="13.2" stroke="#e2e8f0" strokeWidth="1" />
-            </g>
-          );
-        case 'boots':
-          return (
-            <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-              <path
-                d="M0 -8 Q10 -10 20 -8 L21.5 10 C21.5 13, -1.5 13, -1.5 10 Z"
-                fill={config.shoeColor}
-                stroke={deriveMaterialTones(config.shoeColor).stroke}
-                strokeWidth="1.2"
-              />
-              <path d="M2 -3 Q10 -1 18 -3" fill="none" stroke={shoeHighlight} strokeWidth="1.4" />
-              <path d="M4 7 Q10 5 16 7" fill="none" stroke={shoeHighlight} strokeWidth="1.2" opacity="0.75" />
-              <rect x="-2.2" y="10.8" width="24.4" height="4" rx="1.4" fill="#1e293b" />
-            </g>
-          );
-        case 'loafers':
-          return (
-            <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-              <path
-                d="M0 3 C3 0.5, 17 0.5, 20 3 L21.5 10 C21.5 13, -1.5 13, -1.5 10 Z"
-                fill={config.shoeColor}
-                stroke={deriveMaterialTones(config.shoeColor).stroke}
-                strokeWidth="1.2"
-              />
-              <path d="M4 4.5 Q10 3 16 4.5" fill="none" stroke={shoeHighlight} strokeWidth="1.1" opacity="0.65" />
-              <rect x="6" y="4.5" width="8" height="2.6" rx="1.2" fill="#fbbf24" stroke="#b45309" strokeWidth="0.6" />
-              <rect x="-1.5" y="11.4" width="23" height="2.8" rx="1.2" fill="#334155" />
-            </g>
-          );
-        case 'heels':
-          return (
-            <g transform={`rotate(${splay} 12.5 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-              <path
-                d="M7.2 1.8 L17.8 1.8 L18.8 10 C18.8 12.8, 6.2 12.8, 6.2 10 Z"
-                fill={config.shoeColor}
-                stroke={deriveMaterialTones(config.shoeColor).stroke}
-                strokeWidth="1"
-              />
-              <path d="M8.5 1.8 Q12.5 7.5 16.5 1.8" fill={config.skinTone} />
-              <rect x="10.8" y="12.2" width="3.4" height="2.8" rx="0.8" fill={config.shoeColor} />
-              <rect x="6.8" y="11.5" width="11.4" height="1.4" rx="0.7" fill="#1e293b" />
-            </g>
-          );
-        case 'dress':
-        default:
-          return (
-            <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-              <path
-                d="M0 1 C3 -1.2, 17 -1.2, 20 1 L21.5 10 C21.5 13, -1.5 13, -1.5 10 Z"
-                fill={config.shoeColor}
-                stroke={deriveMaterialTones(config.shoeColor).stroke}
-                strokeWidth="1.2"
-              />
-              <path d="M4 8.5 Q10 6.8 16 8.5" fill="none" stroke={shoeHighlight} strokeWidth="1.1" opacity="0.6" />
-              <line x1="6" y1="3.5" x2="14" y2="3.5" stroke={shoeHighlight} strokeWidth="1.3" />
-              <line x1="5.5" y1="6" x2="14.5" y2="6" stroke={shoeHighlight} strokeWidth="1.3" />
-              <rect x="-2" y="11.5" width="24" height="3" rx="1.2" fill="#e2e8f0" />
-            </g>
-          );
+          case 'sneakers':
+            return (
+              <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                <path
+                  d="M-1 3 C0 -1, 20 -1, 21 3 L22.5 10.5 C22.5 13, -2 13, -2 10.5 Z"
+                  fill={config.shoeColor}
+                  stroke={deriveMaterialTones(config.shoeColor).stroke}
+                  strokeWidth="1.2"
+                />
+                {/* Toe cap & tongue depth */}
+                <path d="M1 8.8 C4 5.2, 16 5.2, 19 8.8 L21.5 11.5 L-1.5 11.5 Z" fill="#f8fafc" />
+                <path d="M4 3.5 Q10 1.5 16 3.5" fill="none" stroke={shoeHighlight} strokeWidth="1.2" opacity="0.7" />
+                <line x1="6" y1="3.8" x2="14" y2="3.8" stroke="#f8fafc" strokeWidth="1.6" />
+                <line x1="5.5" y1="6.1" x2="14.5" y2="6.1" stroke="#f8fafc" strokeWidth="1.6" />
+                {/* Contoured outsole */}
+                <rect x="-2.5" y="11" width="25" height="3.8" rx="1.8" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.9" />
+                <line x1="-1" y1="13.2" x2="21" y2="13.2" stroke="#e2e8f0" strokeWidth="1" />
+              </g>
+            );
+          case 'boots':
+            return (
+              <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                <path
+                  d="M0 -8 Q10 -10 20 -8 L21.5 10 C21.5 13, -1.5 13, -1.5 10 Z"
+                  fill={config.shoeColor}
+                  stroke={deriveMaterialTones(config.shoeColor).stroke}
+                  strokeWidth="1.2"
+                />
+                <path d="M2 -3 Q10 -1 18 -3" fill="none" stroke={shoeHighlight} strokeWidth="1.4" />
+                <path d="M4 7 Q10 5 16 7" fill="none" stroke={shoeHighlight} strokeWidth="1.2" opacity="0.75" />
+                <rect x="-2.2" y="10.8" width="24.4" height="4" rx="1.4" fill="#1e293b" />
+              </g>
+            );
+          case 'loafers':
+            return (
+              <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                <path
+                  d="M0 3 C3 0.5, 17 0.5, 20 3 L21.5 10 C21.5 13, -1.5 13, -1.5 10 Z"
+                  fill={config.shoeColor}
+                  stroke={deriveMaterialTones(config.shoeColor).stroke}
+                  strokeWidth="1.2"
+                />
+                <path d="M4 4.5 Q10 3 16 4.5" fill="none" stroke={shoeHighlight} strokeWidth="1.1" opacity="0.65" />
+                <rect x="6" y="4.5" width="8" height="2.6" rx="1.2" fill="#fbbf24" stroke="#b45309" strokeWidth="0.6" />
+                <rect x="-1.5" y="11.4" width="23" height="2.8" rx="1.2" fill="#334155" />
+              </g>
+            );
+          case 'heels':
+            return (
+              <g transform={`rotate(${splay} 12.5 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                <path
+                  d="M7.2 1.8 L17.8 1.8 L18.8 10 C18.8 12.8, 6.2 12.8, 6.2 10 Z"
+                  fill={config.shoeColor}
+                  stroke={deriveMaterialTones(config.shoeColor).stroke}
+                  strokeWidth="1"
+                />
+                <path d="M8.5 1.8 Q12.5 7.5 16.5 1.8" fill={config.skinTone} />
+                <rect x="10.8" y="12.2" width="3.4" height="2.8" rx="0.8" fill={config.shoeColor} />
+                <rect x="6.8" y="11.5" width="11.4" height="1.4" rx="0.7" fill="#1e293b" />
+              </g>
+            );
+          case 'dress':
+          default:
+            return (
+              <g transform={`rotate(${splay} 10 4)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                <path
+                  d="M0 1 C3 -1.2, 17 -1.2, 20 1 L21.5 10 C21.5 13, -1.5 13, -1.5 10 Z"
+                  fill={config.shoeColor}
+                  stroke={deriveMaterialTones(config.shoeColor).stroke}
+                  strokeWidth="1.2"
+                />
+                <path d="M4 8.5 Q10 6.8 16 8.5" fill="none" stroke={shoeHighlight} strokeWidth="1.1" opacity="0.6" />
+                <line x1="6" y1="3.5" x2="14" y2="3.5" stroke={shoeHighlight} strokeWidth="1.3" />
+                <line x1="5.5" y1="6" x2="14.5" y2="6" stroke={shoeHighlight} strokeWidth="1.3" />
+                <rect x="-2" y="11.5" width="24" height="3" rx="1.2" fill="#e2e8f0" />
+              </g>
+            );
         }
       };
       return femaleCenterNarrow ? (
@@ -5638,9 +5644,9 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
 
   // Head direction horizontal shift (left / center / right look)
   const headLookShiftX =
-    config.headDirection === 'left'
+    headDirection === 'left'
       ? -6
-      : config.headDirection === 'right'
+      : headDirection === 'right'
         ? 6
         : 0;
 
@@ -6536,310 +6542,310 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
               {(() => {
                 const leftLegNode = (
                   /* LEFT LEG */
-              <g key="left-leg" transform={`rotate(${leftHipAngle} 89 168)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                <circle cx="89" cy="168" r={bStyle === 'skirt' ? 12.5 : isFeminineTrousers ? 13.5 : 14.5} fill={bStyle === 'skirt' ? config.skinTone : config.bottomColor} />
-                {bStyle === 'shorts' ? (
-                  <>
-                    <path
-                      d="M74 168 C72 188, 73 204, 75 216 L102 216 C103 204, 105 188, 104 168 Z"
-                      fill={config.bottomColor}
-                      stroke={deriveMaterialTones(config.bottomColor).stroke}
-                      strokeWidth="1.4"
-                    />
-                    <rect x="74.5" y="213" width="28" height="4" rx="1.5" fill={pantsShade} />
-                    <path
-                      d="M76 216 C75 228, 76 238, 77 246 L100 246 C101 238, 102 228, 101 216 Z"
-                      fill={config.skinTone}
-                      stroke={deriveMaterialTones(config.skinTone).stroke}
-                      strokeWidth="1.2"
-                    />
-                  </>
-                ) : bStyle === 'skirt' ? (
-                  <>
-                    <path
-                      d="M76 168 C75 192, 77 222, 80 246 L97 246 C99 222, 101 192, 102 168 Z"
-                      fill={config.skinTone}
-                    />
-                    {/* Soft feminine inner-thigh cel shadow */}
-                    <path
-                      d="M93 170 C95 194, 94 222, 93 245 L96.5 245 C98.5 222, 100 194, 100.5 170 Z"
-                      fill={deriveMaterialTones(config.skinTone).shadow}
-                      opacity="0.35"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <path
-                      d={
-                        isFeminineTrousers
-                          ? 'M75 168 C73.5 190, 76 220, 79.5 246 L98 246 C100.5 220, 102.5 190, 103 168 Z'
-                          : 'M74 168 C71 190, 72 220, 76 246 L101 246 C104 220, 105 190, 104 168 Z'
-                      }
-                      fill={config.bottomColor}
-                    />
-                    {/* Inner-thigh cel shadow */}
-                    <path
-                      d={
-                        isFeminineTrousers
-                          ? 'M94 170 C96 192, 95 220, 93.5 245 L97.5 245 C100 220, 101.5 192, 101.5 170 Z'
-                          : 'M95 170 C97 192, 97 220, 95 245 L100 245 C103 220, 104 192, 103 170 Z'
-                      }
-                      fill={deriveMaterialTones(config.bottomColor).shadow}
-                      opacity="0.45"
-                    />
-                  </>
-                )}
-                {bStyle === 'joggers' && (
-                  <line
-                    x1={isFeminineTrousers ? 76.5 : 75.5}
-                    y1="168"
-                    x2={isFeminineTrousers ? 80 : 77.5}
-                    y2="246"
-                    stroke={secondaryTop}
-                    strokeWidth="2.4"
-                  />
-                )}
-                {renderBoneOverlay('leftHip', 89, 168, 89, 240, 0, 'Sol Kalça (Üst Bacak)')}
-                <g transform={`rotate(${leftKneeAngle} 89 246)`}>
-                  <circle cx="88.5" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
-                  {bStyle === 'skirt' ? (
-                    <>
-                      <path
-                        d="M80 246 C78 260, 78.5 272, 81 288 C82.5 298, 83.5 307, 83.5 314 L93.5 314 C94 306, 95 297, 96.5 287 C98.5 272, 99 260, 97 246 Z"
-                        fill={calfColor}
+                  <g key="left-leg" transform={`rotate(${leftHipAngle} 89 168)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                    <circle cx="89" cy="168" r={bStyle === 'skirt' ? 12.5 : isFeminineTrousers ? 13.5 : 14.5} fill={bStyle === 'skirt' ? config.skinTone : config.bottomColor} />
+                    {bStyle === 'shorts' ? (
+                      <>
+                        <path
+                          d="M74 168 C72 188, 73 204, 75 216 L102 216 C103 204, 105 188, 104 168 Z"
+                          fill={config.bottomColor}
+                          stroke={deriveMaterialTones(config.bottomColor).stroke}
+                          strokeWidth="1.4"
+                        />
+                        <rect x="74.5" y="213" width="28" height="4" rx="1.5" fill={pantsShade} />
+                        <path
+                          d="M76 216 C75 228, 76 238, 77 246 L100 246 C101 238, 102 228, 101 216 Z"
+                          fill={config.skinTone}
+                          stroke={deriveMaterialTones(config.skinTone).stroke}
+                          strokeWidth="1.2"
+                        />
+                      </>
+                    ) : bStyle === 'skirt' ? (
+                      <>
+                        <path
+                          d="M76 168 C75 192, 77 222, 80 246 L97 246 C99 222, 101 192, 102 168 Z"
+                          fill={config.skinTone}
+                        />
+                        {/* Soft feminine inner-thigh cel shadow */}
+                        <path
+                          d="M93 170 C95 194, 94 222, 93 245 L96.5 245 C98.5 222, 100 194, 100.5 170 Z"
+                          fill={deriveMaterialTones(config.skinTone).shadow}
+                          opacity="0.35"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M75 168 C73.5 190, 76 220, 79.5 246 L98 246 C100.5 220, 102.5 190, 103 168 Z'
+                              : 'M74 168 C71 190, 72 220, 76 246 L101 246 C104 220, 105 190, 104 168 Z'
+                          }
+                          fill={config.bottomColor}
+                        />
+                        {/* Inner-thigh cel shadow */}
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M94 170 C96 192, 95 220, 93.5 245 L97.5 245 C100 220, 101.5 192, 101.5 170 Z'
+                              : 'M95 170 C97 192, 97 220, 95 245 L100 245 C103 220, 104 192, 103 170 Z'
+                          }
+                          fill={deriveMaterialTones(config.bottomColor).shadow}
+                          opacity="0.45"
+                        />
+                      </>
+                    )}
+                    {bStyle === 'joggers' && (
+                      <line
+                        x1={isFeminineTrousers ? 76.5 : 75.5}
+                        y1="168"
+                        x2={isFeminineTrousers ? 80 : 77.5}
+                        y2="246"
+                        stroke={secondaryTop}
+                        strokeWidth="2.4"
                       />
-                      <path
-                        d="M92.5 248 C94.5 262, 94.5 274, 92.5 289 C91.5 298, 91 306, 90.5 313 L93 313 C93.5 306, 94.5 297, 96 287 C98 272, 98.5 260, 96.5 248 Z"
-                        fill={deriveMaterialTones(calfColor).shadow}
-                        opacity="0.35"
-                      />
-                      <path d="M85 245 Q88.5 247.5 92 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
-                    </>
-                  ) : (
-                    <>
-                      <path
-                        d={
-                          isFeminineTrousers
-                            ? 'M79.5 246 C77.5 262, 78 278, 81 294 C82 302, 82.5 308, 82.5 314 L94.5 314 C95 307, 96 299, 97 290 C99 275, 100 262, 98 246 Z'
-                            : 'M76 246 C74 268, 75 292, 78 314 L97 314 C100 292, 102 268, 101 246 Z'
-                        }
-                        fill={calfColor}
-                      />
-                      {/* Knee fold & calf cel-shadow */}
-                      <path
-                        d={
-                          isFeminineTrousers
-                            ? 'M92.5 248 C94.5 264, 94 278, 92 293 C91.5 301, 91 307, 90.5 313 L94 313 C94.5 306, 95.5 298, 96.5 289 C98.5 274, 99.5 262, 97.5 248 Z'
-                            : 'M93 248 C95 270, 94 292, 91 313 L96 313 C99 292, 101 270, 100 248 Z'
-                        }
-                        fill={deriveMaterialTones(calfColor).shadow}
-                        opacity="0.45"
-                      />
-                      {/* Tailored trouser hem cuff & break fold (only for trousers) */}
-                      {!isBareCalf && (
+                    )}
+                    {renderBoneOverlay('leftHip', 89, 168, 89, 240, 0, 'Sol Kalça (Üst Bacak)')}
+                    <g transform={`rotate(${leftKneeAngle} 89 246)`}>
+                      <circle cx="88.5" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
+                      {bStyle === 'skirt' ? (
                         <>
-                          <rect
-                            x={isFeminineTrousers ? 81.5 : 77}
-                            y="307"
-                            width={isFeminineTrousers ? 14 : 21}
-                            height="6"
-                            rx="1.5"
-                            fill={pantsShade}
-                            opacity="0.72"
+                          <path
+                            d="M80 246 C78 260, 78.5 272, 81 288 C82.5 298, 83.5 307, 83.5 314 L93.5 314 C94 306, 95 297, 96.5 287 C98.5 272, 99 260, 97 246 Z"
+                            fill={calfColor}
                           />
                           <path
-                            d={isFeminineTrousers ? 'M82.5 309 Q88.5 311 94.5 309' : 'M78 309 Q87.5 311.5 97 309'}
-                            fill="none"
-                            stroke={deriveMaterialTones(calfColor).highlight}
-                            strokeWidth="0.9"
+                            d="M92.5 248 C94.5 262, 94.5 274, 92.5 289 C91.5 298, 91 306, 90.5 313 L93 313 C93.5 306, 94.5 297, 96 287 C98 272, 98.5 260, 96.5 248 Z"
+                            fill={deriveMaterialTones(calfColor).shadow}
                             opacity="0.35"
                           />
+                          <path d="M85 245 Q88.5 247.5 92 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
+                        </>
+                      ) : (
+                        <>
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M79.5 246 C77.5 262, 78 278, 81 294 C82 302, 82.5 308, 82.5 314 L94.5 314 C95 307, 96 299, 97 290 C99 275, 100 262, 98 246 Z'
+                                : 'M76 246 C74 268, 75 292, 78 314 L97 314 C100 292, 102 268, 101 246 Z'
+                            }
+                            fill={calfColor}
+                          />
+                          {/* Knee fold & calf cel-shadow */}
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M92.5 248 C94.5 264, 94 278, 92 293 C91.5 301, 91 307, 90.5 313 L94 313 C94.5 306, 95.5 298, 96.5 289 C98.5 274, 99.5 262, 97.5 248 Z'
+                                : 'M93 248 C95 270, 94 292, 91 313 L96 313 C99 292, 101 270, 100 248 Z'
+                            }
+                            fill={deriveMaterialTones(calfColor).shadow}
+                            opacity="0.45"
+                          />
+                          {/* Tailored trouser hem cuff & break fold (only for trousers) */}
+                          {!isBareCalf && (
+                            <>
+                              <rect
+                                x={isFeminineTrousers ? 81.5 : 77}
+                                y="307"
+                                width={isFeminineTrousers ? 14 : 21}
+                                height="6"
+                                rx="1.5"
+                                fill={pantsShade}
+                                opacity="0.72"
+                              />
+                              <path
+                                d={isFeminineTrousers ? 'M82.5 309 Q88.5 311 94.5 309' : 'M78 309 Q87.5 311.5 97 309'}
+                                fill="none"
+                                stroke={deriveMaterialTones(calfColor).highlight}
+                                strokeWidth="0.9"
+                                opacity="0.35"
+                              />
+                            </>
+                          )}
+                          <path d="M84 244 Q88.5 246 93 244.5 M85 250 Q88.5 251.5 92 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
                         </>
                       )}
-                      <path d="M84 244 Q88.5 246 93 244.5 M85 250 Q88.5 251.5 92 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
-                    </>
-                  )}
-                  {bStyle === 'joggers' && (
-                    <line
-                      x1={isFeminineTrousers ? 80 : 77.5}
-                      y1="246"
-                      x2={isFeminineTrousers ? 83 : 79}
-                      y2="310"
-                      stroke={secondaryTop}
-                      strokeWidth="2.4"
-                    />
-                  )}
-                  <g
-                    data-canonical-bone="leftAnkle"
-                    transform={leftAnkleAngle !== 0 ? `rotate(${leftAnkleAngle} 89 312)` : undefined}
-                  >
-                    <g transform="translate(76, 312)">
-                      {renderShoeShape('left')}
+                      {bStyle === 'joggers' && (
+                        <line
+                          x1={isFeminineTrousers ? 80 : 77.5}
+                          y1="246"
+                          x2={isFeminineTrousers ? 83 : 79}
+                          y2="310"
+                          stroke={secondaryTop}
+                          strokeWidth="2.4"
+                        />
+                      )}
+                      <g
+                        data-canonical-bone="leftAnkle"
+                        transform={leftAnkleAngle !== 0 ? `rotate(${leftAnkleAngle} 89 312)` : undefined}
+                      >
+                        <g transform="translate(76, 312)">
+                          {renderShoeShape('left')}
+                        </g>
+                      </g>
+                      {renderBoneOverlay(
+                        'leftKnee',
+                        89,
+                        246,
+                        89,
+                        312,
+                        leftHipAngle,
+                        'Sol Diz (Alt Bacak)'
+                      )}
                     </g>
                   </g>
-                  {renderBoneOverlay(
-                    'leftKnee',
-                    89,
-                    246,
-                    89,
-                    312,
-                    leftHipAngle,
-                    'Sol Diz (Alt Bacak)'
-                  )}
-                </g>
-              </g>
                 );
 
                 const rightLegNode = (
                   /* RIGHT LEG */
-              <g key="right-leg" transform={`rotate(${rightHipAngle} 119 168)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                <circle cx="119" cy="168" r={bStyle === 'skirt' ? 12.5 : isFeminineTrousers ? 13.5 : 14.5} fill={bStyle === 'skirt' ? config.skinTone : config.bottomColor} />
-                {bStyle === 'shorts' ? (
-                  <>
-                    <path
-                      d="M104 168 C103 188, 104 204, 105 216 L131 216 C133 204, 135 188, 134 168 Z"
-                      fill={config.bottomColor}
-                      stroke={deriveMaterialTones(config.bottomColor).stroke}
-                      strokeWidth="1.4"
-                    />
-                    <rect x="104.5" y="213" width="27" height="4" rx="1.5" fill={pantsShade} />
-                    <path
-                      d="M106 216 C105 228, 106 238, 106 246 L130 246 C130 238, 131 228, 130 216 Z"
-                      fill={config.skinTone}
-                      stroke={deriveMaterialTones(config.skinTone).stroke}
-                      strokeWidth="1.2"
-                    />
-                  </>
-                ) : bStyle === 'skirt' ? (
-                  <>
-                    <path
-                      d="M106 168 C106.5 192, 108 222, 109.5 246 L126.5 246 C128.5 222, 130.5 192, 132 168 Z"
-                      fill={config.skinTone}
-                    />
-                    <path
-                      d="M122.5 170 C124 194, 123.5 222, 122.5 245 L126 245 C128 222, 130 194, 131 170 Z"
-                      fill={deriveMaterialTones(config.skinTone).shadow}
-                      opacity="0.35"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <path
-                      d={
-                        isFeminineTrousers
-                          ? 'M105 168 C104.5 190, 106.5 220, 108.5 246 L127 246 C130 220, 132.5 190, 132.5 168 Z'
-                          : 'M104 168 C103 190, 104 220, 106 246 L130 246 C133 220, 135 190, 134 168 Z'
-                      }
-                      fill={config.bottomColor}
-                    />
-                    <path
-                      d={
-                        isFeminineTrousers
-                          ? 'M122.5 170 C124.5 192, 124 220, 122.5 245 L126.5 245 C129 220, 131.5 192, 131 170 Z'
-                          : 'M124 170 C126 192, 126 220, 124 245 L129 245 C132 220, 134 192, 133 170 Z'
-                      }
-                      fill={deriveMaterialTones(config.bottomColor).shadow}
-                      opacity="0.45"
-                    />
-                  </>
-                )}
-                {bStyle === 'joggers' && (
-                  <line
-                    x1={isFeminineTrousers ? 131 : 132}
-                    y1="168"
-                    x2={isFeminineTrousers ? 126.5 : 128.5}
-                    y2="246"
-                    stroke={secondaryTop}
-                    strokeWidth="2.4"
-                  />
-                )}
-                {renderBoneOverlay('rightHip', 119, 168, 118, 240, 0, 'Sağ Kalça (Üst Bacak)')}
-                <g transform={`rotate(${rightKneeAngle} 118 246)`}>
-                  <circle cx="118" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
-                  {bStyle === 'skirt' ? (
-                    <>
-                      <path
-                        d="M109.5 246 C108.5 260, 109 272, 111 287 C112.5 297, 113 306, 113 314 L123 314 C123.5 307, 124.5 298, 126 288 C128 272, 128.5 260, 126.5 246 Z"
-                        fill={calfColor}
+                  <g key="right-leg" transform={`rotate(${rightHipAngle} 119 168)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                    <circle cx="119" cy="168" r={bStyle === 'skirt' ? 12.5 : isFeminineTrousers ? 13.5 : 14.5} fill={bStyle === 'skirt' ? config.skinTone : config.bottomColor} />
+                    {bStyle === 'shorts' ? (
+                      <>
+                        <path
+                          d="M104 168 C103 188, 104 204, 105 216 L131 216 C133 204, 135 188, 134 168 Z"
+                          fill={config.bottomColor}
+                          stroke={deriveMaterialTones(config.bottomColor).stroke}
+                          strokeWidth="1.4"
+                        />
+                        <rect x="104.5" y="213" width="27" height="4" rx="1.5" fill={pantsShade} />
+                        <path
+                          d="M106 216 C105 228, 106 238, 106 246 L130 246 C130 238, 131 228, 130 216 Z"
+                          fill={config.skinTone}
+                          stroke={deriveMaterialTones(config.skinTone).stroke}
+                          strokeWidth="1.2"
+                        />
+                      </>
+                    ) : bStyle === 'skirt' ? (
+                      <>
+                        <path
+                          d="M106 168 C106.5 192, 108 222, 109.5 246 L126.5 246 C128.5 222, 130.5 192, 132 168 Z"
+                          fill={config.skinTone}
+                        />
+                        <path
+                          d="M122.5 170 C124 194, 123.5 222, 122.5 245 L126 245 C128 222, 130 194, 131 170 Z"
+                          fill={deriveMaterialTones(config.skinTone).shadow}
+                          opacity="0.35"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M105 168 C104.5 190, 106.5 220, 108.5 246 L127 246 C130 220, 132.5 190, 132.5 168 Z'
+                              : 'M104 168 C103 190, 104 220, 106 246 L130 246 C133 220, 135 190, 134 168 Z'
+                          }
+                          fill={config.bottomColor}
+                        />
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M122.5 170 C124.5 192, 124 220, 122.5 245 L126.5 245 C129 220, 131.5 192, 131 170 Z'
+                              : 'M124 170 C126 192, 126 220, 124 245 L129 245 C132 220, 134 192, 133 170 Z'
+                          }
+                          fill={deriveMaterialTones(config.bottomColor).shadow}
+                          opacity="0.45"
+                        />
+                      </>
+                    )}
+                    {bStyle === 'joggers' && (
+                      <line
+                        x1={isFeminineTrousers ? 131 : 132}
+                        y1="168"
+                        x2={isFeminineTrousers ? 126.5 : 128.5}
+                        y2="246"
+                        stroke={secondaryTop}
+                        strokeWidth="2.4"
                       />
-                      <path
-                        d="M122 248 C124 262, 123.5 274, 121.5 289 C120.5 298, 120 306, 119.5 313 L122.5 313 C123 306, 124 297, 125.5 287 C127.5 272, 128 260, 126 248 Z"
-                        fill={deriveMaterialTones(calfColor).shadow}
-                        opacity="0.35"
-                      />
-                      <path d="M114.5 245 Q118 247.5 121.5 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
-                    </>
-                  ) : (
-                    <>
-                      <path
-                        d={
-                          isFeminineTrousers
-                            ? 'M108.5 246 C107.5 262, 108 278, 110.5 294 C111.5 302, 112 308, 112 314 L124 314 C124.5 307, 125.5 299, 126.5 290 C128.5 275, 129 262, 127 246 Z'
-                            : 'M106 246 C104 268, 105 292, 106 314 L124 314 C128 292, 131 268, 130 246 Z'
-                        }
-                        fill={calfColor}
-                      />
-                      <path
-                        d={
-                          isFeminineTrousers
-                            ? 'M121 248 C123 264, 122 278, 120 293 C119.5 301, 119 307, 118.5 313 L123 313 C124 306, 125 298, 126 289 C128 274, 128.5 262, 126.5 248 Z'
-                            : 'M121 248 C123 270, 121 292, 119 313 L123 313 C127 292, 129 270, 129 248 Z'
-                        }
-                        fill={deriveMaterialTones(calfColor).shadow}
-                        opacity="0.45"
-                      />
-                      {!isBareCalf && (
+                    )}
+                    {renderBoneOverlay('rightHip', 119, 168, 118, 240, 0, 'Sağ Kalça (Üst Bacak)')}
+                    <g transform={`rotate(${rightKneeAngle} 118 246)`}>
+                      <circle cx="118" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
+                      {bStyle === 'skirt' ? (
                         <>
-                          <rect
-                            x={isFeminineTrousers ? 111 : 105.5}
-                            y="307"
-                            width={isFeminineTrousers ? 14 : 19.5}
-                            height="6"
-                            rx="1.5"
-                            fill={pantsShade}
-                            opacity="0.72"
+                          <path
+                            d="M109.5 246 C108.5 260, 109 272, 111 287 C112.5 297, 113 306, 113 314 L123 314 C123.5 307, 124.5 298, 126 288 C128 272, 128.5 260, 126.5 246 Z"
+                            fill={calfColor}
                           />
                           <path
-                            d={isFeminineTrousers ? 'M112 309 Q118 311 124 309' : 'M106.5 309 Q115 311.5 124 309'}
-                            fill="none"
-                            stroke={deriveMaterialTones(calfColor).highlight}
-                            strokeWidth="0.9"
+                            d="M122 248 C124 262, 123.5 274, 121.5 289 C120.5 298, 120 306, 119.5 313 L122.5 313 C123 306, 124 297, 125.5 287 C127.5 272, 128 260, 126 248 Z"
+                            fill={deriveMaterialTones(calfColor).shadow}
                             opacity="0.35"
                           />
+                          <path d="M114.5 245 Q118 247.5 121.5 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
+                        </>
+                      ) : (
+                        <>
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M108.5 246 C107.5 262, 108 278, 110.5 294 C111.5 302, 112 308, 112 314 L124 314 C124.5 307, 125.5 299, 126.5 290 C128.5 275, 129 262, 127 246 Z'
+                                : 'M106 246 C104 268, 105 292, 106 314 L124 314 C128 292, 131 268, 130 246 Z'
+                            }
+                            fill={calfColor}
+                          />
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M121 248 C123 264, 122 278, 120 293 C119.5 301, 119 307, 118.5 313 L123 313 C124 306, 125 298, 126 289 C128 274, 128.5 262, 126.5 248 Z'
+                                : 'M121 248 C123 270, 121 292, 119 313 L123 313 C127 292, 129 270, 129 248 Z'
+                            }
+                            fill={deriveMaterialTones(calfColor).shadow}
+                            opacity="0.45"
+                          />
+                          {!isBareCalf && (
+                            <>
+                              <rect
+                                x={isFeminineTrousers ? 111 : 105.5}
+                                y="307"
+                                width={isFeminineTrousers ? 14 : 19.5}
+                                height="6"
+                                rx="1.5"
+                                fill={pantsShade}
+                                opacity="0.72"
+                              />
+                              <path
+                                d={isFeminineTrousers ? 'M112 309 Q118 311 124 309' : 'M106.5 309 Q115 311.5 124 309'}
+                                fill="none"
+                                stroke={deriveMaterialTones(calfColor).highlight}
+                                strokeWidth="0.9"
+                                opacity="0.35"
+                              />
+                            </>
+                          )}
+                          <path d="M112 244 Q117.5 246 122 244.5 M113 250 Q117.5 251.5 121 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
                         </>
                       )}
-                      <path d="M112 244 Q117.5 246 122 244.5 M113 250 Q117.5 251.5 121 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
-                    </>
-                  )}
-                  {bStyle === 'joggers' && (
-                    <line
-                      x1={isFeminineTrousers ? 126.5 : 128.5}
-                      y1="246"
-                      x2={isFeminineTrousers ? 123.5 : 123}
-                      y2="310"
-                      stroke={secondaryTop}
-                      strokeWidth="2.4"
-                    />
-                  )}
-                  <g
-                    data-canonical-bone="rightAnkle"
-                    transform={rightAnkleAngle !== 0 ? `rotate(${rightAnkleAngle} 118 312)` : undefined}
-                  >
-                    <g transform="translate(105, 312)">
-                      {renderShoeShape('right')}
+                      {bStyle === 'joggers' && (
+                        <line
+                          x1={isFeminineTrousers ? 126.5 : 128.5}
+                          y1="246"
+                          x2={isFeminineTrousers ? 123.5 : 123}
+                          y2="310"
+                          stroke={secondaryTop}
+                          strokeWidth="2.4"
+                        />
+                      )}
+                      <g
+                        data-canonical-bone="rightAnkle"
+                        transform={rightAnkleAngle !== 0 ? `rotate(${rightAnkleAngle} 118 312)` : undefined}
+                      >
+                        <g transform="translate(105, 312)">
+                          {renderShoeShape('right')}
+                        </g>
+                      </g>
+                      {renderBoneOverlay(
+                        'rightKnee',
+                        118,
+                        246,
+                        118,
+                        312,
+                        rightHipAngle,
+                        'Sağ Diz (Alt Bacak)'
+                      )}
                     </g>
                   </g>
-                  {renderBoneOverlay(
-                    'rightKnee',
-                    118,
-                    246,
-                    118,
-                    312,
-                    rightHipAngle,
-                    'Sağ Diz (Alt Bacak)'
-                  )}
-                </g>
-              </g>
                 );
 
                 return headDirection === 'right' ? (
@@ -6981,573 +6987,573 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                     const torsoBodyNode = (
                       <g key="slender-torso-body">
                         {/* TORSO BODY (Anatomical 2D Vector Contour + Directional Volume Shading) */}
-                  <defs>
-                    <linearGradient id={`${patternUid}-slender-torso-vol`} x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.10" />
-                      <stop offset="50%" stopColor="#ffffff" stopOpacity="0" />
-                      <stop offset="100%" stopColor="#0f172a" stopOpacity="0.10" />
-                    </linearGradient>
-                  </defs>
-                  {(() => {
-                    const slenderTorsoD =
-                      config.genderAge === 'female'
-                        ? 'M92 67 C85 68, 79 70.5, 75 72.5 A7.5 7.5 0 0 0 67.5 80 A7.5 7.5 0 0 0 75 87.5 C76 98, 79 108, 79 116 C80 127, 76 136, 76 142 Q104 144 132 142 C132 136, 128 127, 129 116 C129 108, 130 98, 131 87.5 A7.5 7.5 0 0 0 138.5 80 A7.5 7.5 0 0 0 131 72.5 C127 70.5, 121 68, 116 67 Q104 66 92 67 Z'
-                        : 'M92 67 C85 68, 79 70.5, 75 72.5 A7.5 7.5 0 0 0 67.5 80 A7.5 7.5 0 0 0 75 87.5 C75 104, 74 124, 75 142 Q104 144 133 142 C134 124, 132 104, 131 87.5 A7.5 7.5 0 0 0 138.5 80 A7.5 7.5 0 0 0 131 72.5 C127 70.5, 121 68, 116 67 Q104 66 92 67 Z';
-                    return (
-                      <>
-                        <path
-                          d={slenderTorsoD}
-                          fill={
-                            effectiveOutfitStyle === 'lab-coat'
-                              ? '#f8fafc'
-                              : config.topColor
-                          }
-                        />
-                        {/* Cel-shaded right shadow (kept below shoulder socket so arm rotation stays seamless) */}
-                        <path
-                          d={
+                        <defs>
+                          <linearGradient id={`${patternUid}-slender-torso-vol`} x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.10" />
+                            <stop offset="50%" stopColor="#ffffff" stopOpacity="0" />
+                            <stop offset="100%" stopColor="#0f172a" stopOpacity="0.10" />
+                          </linearGradient>
+                        </defs>
+                        {(() => {
+                          const slenderTorsoD =
                             config.genderAge === 'female'
-                              ? 'M122 90 L130.5 90 C130 100, 129 108, 129 116 C128 127, 132 136, 132 142 L118 143 C121 124, 122 106, 122 90 Z'
-                              : 'M123 90 L131 90 C132 105, 133 125, 132 142 L119 143 C122 124, 123 106, 123 90 Z'
-                          }
-                          fill={deriveMaterialTones(effectiveOutfitStyle === 'lab-coat' ? '#f8fafc' : config.topColor).shadow}
-                          opacity="0.18"
+                              ? 'M92 67 C85 68, 79 70.5, 75 72.5 A7.5 7.5 0 0 0 67.5 80 A7.5 7.5 0 0 0 75 87.5 C76 98, 79 108, 79 116 C80 127, 76 136, 76 142 Q104 144 132 142 C132 136, 128 127, 129 116 C129 108, 130 98, 131 87.5 A7.5 7.5 0 0 0 138.5 80 A7.5 7.5 0 0 0 131 72.5 C127 70.5, 121 68, 116 67 Q104 66 92 67 Z'
+                              : 'M92 67 C85 68, 79 70.5, 75 72.5 A7.5 7.5 0 0 0 67.5 80 A7.5 7.5 0 0 0 75 87.5 C75 104, 74 124, 75 142 Q104 144 133 142 C134 124, 132 104, 131 87.5 A7.5 7.5 0 0 0 138.5 80 A7.5 7.5 0 0 0 131 72.5 C127 70.5, 121 68, 116 67 Q104 66 92 67 Z';
+                          return (
+                            <>
+                              <path
+                                d={slenderTorsoD}
+                                fill={
+                                  effectiveOutfitStyle === 'lab-coat'
+                                    ? '#f8fafc'
+                                    : config.topColor
+                                }
+                              />
+                              {/* Cel-shaded right shadow (kept below shoulder socket so arm rotation stays seamless) */}
+                              <path
+                                d={
+                                  config.genderAge === 'female'
+                                    ? 'M122 90 L130.5 90 C130 100, 129 108, 129 116 C128 127, 132 136, 132 142 L118 143 C121 124, 122 106, 122 90 Z'
+                                    : 'M123 90 L131 90 C132 105, 133 125, 132 142 L119 143 C122 124, 123 106, 123 90 Z'
+                                }
+                                fill={deriveMaterialTones(effectiveOutfitStyle === 'lab-coat' ? '#f8fafc' : config.topColor).shadow}
+                                opacity="0.18"
+                                pointerEvents="none"
+                              />
+                              <path
+                                d={slenderTorsoD}
+                                fill={`url(#${patternUid}-slender-torso-vol)`}
+                                pointerEvents="none"
+                              />
+                            </>
+                          );
+                        })()}
+
+                        {/* Neck-to-collar skin bridge (prevents torso top stroke from cutting across the throat) */}
+                        <path
+                          d="M94 67 Q104 71 114 67 L112 75 L96 75 Z"
+                          fill={config.skinTone}
                           pointerEvents="none"
                         />
+
+                        {/* Under-arm & Waist Tonal Fold Lines (kept below shoulder socket) */}
                         <path
-                          d={slenderTorsoD}
-                          fill={`url(#${patternUid}-slender-torso-vol)`}
-                          pointerEvents="none"
-                        />
-                      </>
-                    );
-                  })()}
-
-                  {/* Neck-to-collar skin bridge (prevents torso top stroke from cutting across the throat) */}
-                  <path
-                    d="M94 67 Q104 71 114 67 L112 75 L96 75 Z"
-                    fill={config.skinTone}
-                    pointerEvents="none"
-                  />
-
-                  {/* Under-arm & Waist Tonal Fold Lines (kept below shoulder socket) */}
-                  <path
-                    d="M78 93 Q82 116 77 142 M130 93 Q126 116 131 142"
-                    fill="none"
-                    stroke={effectiveOutfitStyle === 'lab-coat' ? '#cbd5e1' : shirtShade}
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    opacity="0.55"
-                  />
-                  <path
-                    d="M84 142 Q104 146 124 142"
-                    fill="none"
-                    stroke={effectiveOutfitStyle === 'lab-coat' ? '#cbd5e1' : shirtShade}
-                    strokeWidth="1.1"
-                    strokeLinecap="round"
-                    opacity="0.55"
-                  />
-
-                  {/* 1. Open Overshirt (Tailored Jacket + Inner Crew-Neck Tee + Lapels) */}
-                  {effectiveOutfitStyle === 'open-overshirt' && (
-                    <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                      <path d="M91 70 L117 70 L116 144 L92 144 Z" fill={secondaryTop} />
-                      {/* Inner crew-neck collar rib & neck */}
-                      <path d="M94 68 Q104 79 114 68 Z" fill={config.skinTone} />
-                      <path d="M93 69 Q104 81 115 69" fill="none" stroke={deriveMaterialTones(secondaryTop).seam} strokeWidth="1.6" />
-                      {/* Jacket lapels & front edge folds */}
-                      <path d="M91 69 L83 84 L92 89 Z" fill={deriveMaterialTones(config.topColor).highlight} stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1" />
-                      <path d="M117 69 L125 84 L116 89 Z" fill={deriveMaterialTones(config.topColor).highlight} stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1" />
-                      <line x1="91.5" y1="88" x2="91.5" y2="143" stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1.3" />
-                      <line x1="116.5" y1="88" x2="116.5" y2="143" stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1.3" />
-                      {/* Chest pocket */}
-                      <rect x="119" y="92" width="10" height="9" rx="1.5" fill={deriveMaterialTones(config.topColor).shadow} opacity="0.55" />
-                    </g>
-                  )}
-
-                  {/* 2. Collared / Pocket Shirt / Button Cardigan (Tailored 2-Layer Collar, Thin Placket, 5 Subtle Buttons, Seam & Tuck Folds) */}
-                  {(config.outfitStyle === 'collared-belted-shirt' ||
-                    config.outfitStyle === 'pocket-shirt' ||
-                    config.outfitStyle === 'button-cardigan') && (
-                      <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Subtle underarm & waist-tuck fabric folds above belt */}
-                        <path
-                          d="M82 135 Q88 140 93 138 M116 138 Q122 140 127 135 M79 124 Q83 128 86 127 M129 124 Q125 128 122 127"
+                          d="M78 93 Q82 116 77 142 M130 93 Q126 116 131 142"
                           fill="none"
-                          stroke={shirtShade}
-                          strokeWidth="1.0"
-                          opacity="0.38"
+                          stroke={effectiveOutfitStyle === 'lab-coat' ? '#cbd5e1' : shirtShade}
+                          strokeWidth="1.2"
+                          strokeLinecap="round"
+                          opacity="0.55"
                         />
-                        {/* Thin button placket (pat) */}
-                        <rect
-                          x="102.2"
-                          y="80"
-                          width="3.6"
-                          height="62"
-                          fill={deriveMaterialTones(config.topColor).highlight}
-                          opacity="0.32"
+                        <path
+                          d="M84 142 Q104 146 124 142"
+                          fill="none"
+                          stroke={effectiveOutfitStyle === 'lab-coat' ? '#cbd5e1' : shirtShade}
+                          strokeWidth="1.1"
+                          strokeLinecap="round"
+                          opacity="0.55"
                         />
-                        <line x1="102.2" y1="81" x2="102.2" y2="142" stroke={shirtShade} strokeWidth="0.7" opacity="0.45" />
-                        <line x1="105.8" y1="81" x2="105.8" y2="142" stroke={shirtShade} strokeWidth="0.7" opacity="0.45" />
-                        {/* 5 Small Realistic Buttons (subtle, light-toned, never oversized) */}
-                        {[86, 99, 112, 125, 137].map((by) => (
-                          <g key={by}>
-                            <circle
-                              cx="104"
-                              cy={by}
-                              r="1.35"
-                              fill={deriveMaterialTones(config.topColor).specular}
-                              stroke={shirtShade}
-                              strokeWidth="0.7"
-                              opacity="0.88"
-                            />
-                            <circle cx="104" cy={by} r="0.35" fill={shirtShade} opacity="0.6" />
+
+                        {/* 1. Open Overshirt (Tailored Jacket + Inner Crew-Neck Tee + Lapels) */}
+                        {effectiveOutfitStyle === 'open-overshirt' && (
+                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                            <path d="M91 70 L117 70 L116 144 L92 144 Z" fill={secondaryTop} />
+                            {/* Inner crew-neck collar rib & neck */}
+                            <path d="M94 68 Q104 79 114 68 Z" fill={config.skinTone} />
+                            <path d="M93 69 Q104 81 115 69" fill="none" stroke={deriveMaterialTones(secondaryTop).seam} strokeWidth="1.6" />
+                            {/* Jacket lapels & front edge folds */}
+                            <path d="M91 69 L83 84 L92 89 Z" fill={deriveMaterialTones(config.topColor).highlight} stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1" />
+                            <path d="M117 69 L125 84 L116 89 Z" fill={deriveMaterialTones(config.topColor).highlight} stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1" />
+                            <line x1="91.5" y1="88" x2="91.5" y2="143" stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1.3" />
+                            <line x1="116.5" y1="88" x2="116.5" y2="143" stroke={deriveMaterialTones(config.topColor).stroke} strokeWidth="1.3" />
+                            {/* Chest pocket */}
+                            <rect x="119" y="92" width="10" height="9" rx="1.5" fill={deriveMaterialTones(config.topColor).shadow} opacity="0.55" />
                           </g>
-                        ))}
-                        {/* Small tailored chest pocket with stitch */}
-                        {config.outfitStyle === 'collared-belted-shirt' && (
+                        )}
+
+                        {/* 2. Collared / Pocket Shirt / Button Cardigan (Tailored 2-Layer Collar, Thin Placket, 5 Subtle Buttons, Seam & Tuck Folds) */}
+                        {(config.outfitStyle === 'collared-belted-shirt' ||
+                          config.outfitStyle === 'pocket-shirt' ||
+                          config.outfitStyle === 'button-cardigan') && (
+                            <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                              {/* Subtle underarm & waist-tuck fabric folds above belt */}
+                              <path
+                                d="M82 135 Q88 140 93 138 M116 138 Q122 140 127 135 M79 124 Q83 128 86 127 M129 124 Q125 128 122 127"
+                                fill="none"
+                                stroke={shirtShade}
+                                strokeWidth="1.0"
+                                opacity="0.38"
+                              />
+                              {/* Thin button placket (pat) */}
+                              <rect
+                                x="102.2"
+                                y="80"
+                                width="3.6"
+                                height="62"
+                                fill={deriveMaterialTones(config.topColor).highlight}
+                                opacity="0.32"
+                              />
+                              <line x1="102.2" y1="81" x2="102.2" y2="142" stroke={shirtShade} strokeWidth="0.7" opacity="0.45" />
+                              <line x1="105.8" y1="81" x2="105.8" y2="142" stroke={shirtShade} strokeWidth="0.7" opacity="0.45" />
+                              {/* 5 Small Realistic Buttons (subtle, light-toned, never oversized) */}
+                              {[86, 99, 112, 125, 137].map((by) => (
+                                <g key={by}>
+                                  <circle
+                                    cx="104"
+                                    cy={by}
+                                    r="1.35"
+                                    fill={deriveMaterialTones(config.topColor).specular}
+                                    stroke={shirtShade}
+                                    strokeWidth="0.7"
+                                    opacity="0.88"
+                                  />
+                                  <circle cx="104" cy={by} r="0.35" fill={shirtShade} opacity="0.6" />
+                                </g>
+                              ))}
+                              {/* Small tailored chest pocket with stitch */}
+                              {config.outfitStyle === 'collared-belted-shirt' && (
+                                <g>
+                                  <path
+                                    d="M113 91 H125 V102 Q119 104.5 113 102 Z"
+                                    fill={deriveMaterialTones(config.topColor).shadow}
+                                    opacity="0.28"
+                                    stroke={shirtShade}
+                                    strokeWidth="0.85"
+                                  />
+                                  <line x1="113.5" y1="93.5" x2="124.5" y2="93.5" stroke={shirtShade} strokeWidth="0.7" opacity="0.55" />
+                                </g>
+                              )}
+                              {/* Neck opening + Two-Layer Shirt Collar (back stand + curled front tips + soft under-shadow) */}
+                              <ellipse cx="104" cy="70" rx="10" ry="7" fill={config.skinTone} />
+                              <polygon points="94,68 114,68 104,84" fill={config.skinTone} />
+                              {/* Layer 1: Back collar stand */}
+                              <path
+                                d="M93 67 Q104 63.5 115 67 L113.5 72 Q104 68.5 94.5 72 Z"
+                                fill={deriveMaterialTones(config.topColor).shadow}
+                                stroke={shirtShade}
+                                strokeWidth="0.9"
+                              />
+                              {/* Soft under-collar drop shadow */}
+                              <path d="M92 70 L88 83.5 L103 78.5 Z" fill="#0f172a" opacity="0.14" />
+                              <path d="M116 70 L120 83.5 L105 78.5 Z" fill="#0f172a" opacity="0.14" />
+                              {/* Layer 2: Folded front collar tips with subtle curl */}
+                              <path
+                                d="M93 66.5 Q89 74 87 81.5 Q95.5 79.5 103 76.8 Z"
+                                fill={config.topColor}
+                                stroke={shirtShade}
+                                strokeWidth="1.15"
+                              />
+                              <path
+                                d="M115 66.5 Q119 74 121 81.5 Q112.5 79.5 105 76.8 Z"
+                                fill={config.topColor}
+                                stroke={shirtShade}
+                                strokeWidth="1.15"
+                              />
+                              {config.outfitStyle === 'pocket-shirt' && (
+                                <g fill={shadeColor(config.topColor, -8)} stroke={shirtShade} strokeWidth="1.1">
+                                  <rect x="81" y="92" width="14" height="14" rx="2" />
+                                  <rect x="113" y="92" width="14" height="14" rx="2" />
+                                </g>
+                              )}
+                              {config.outfitStyle === 'button-cardigan' && (
+                                <g fill="#f8fafc">
+                                  <circle cx="104" cy="94" r="2" />
+                                  <circle cx="104" cy="110" r="2" />
+                                  <circle cx="104" cy="126" r="2" />
+                                </g>
+                              )}
+                            </g>
+                          )}
+
+                        {/* 3. Raglan Tee */}
+                        {config.outfitStyle === 'raglan-tee' && (
+                          <g>
+                            <path d="M72 74 L91 70 L84 96 L73 92 Z" fill={secondaryTop} />
+                            <path d="M136 74 L117 70 L124 96 L135 92 Z" fill={secondaryTop} />
+                            <path d="M93 69 Q104 82 115 69 Z" fill={config.skinTone} />
+                            <path d="M93 69 Q104 82 115 69" fill="none" stroke={secondaryTop} strokeWidth="2.5" />
+                          </g>
+                        )}
+
+                        {/* 4. Graphic / Flame Sweatshirt */}
+                        {config.outfitStyle === 'graphic-tee' && (
+                          <g>
+                            <path d="M93 69 Q104 81 115 69 Z" fill={config.skinTone} />
+                            <path d="M93 69 Q104 81 115 69" fill="none" stroke={shirtShade} strokeWidth="2.2" />
+                            <polygon
+                              points="104,88 113,103 106,103 111,118 96,101 103,101"
+                              fill={secondaryTop}
+                            />
+                          </g>
+                        )}
+
+                        {/* 5. Lab Coat */}
+                        {effectiveOutfitStyle === 'lab-coat' && (
+                          <g>
+                            <polygon points="94,69 114,69 104,104" fill={secondaryTop} />
+                            <polygon points="94,69 114,69 104,82" fill={config.skinTone} />
+                            <polygon points="94,69 86,96 98,96" fill="#e2e8f0" />
+                            <polygon points="114,69 122,96 110,96" fill="#e2e8f0" />
+                            <line x1="104" y1="104" x2="104" y2="144" stroke="#cbd5e1" strokeWidth="1.5" />
+                            <rect x="81" y="96" width="13" height="12" rx="1.5" fill="#e2e8f0" />
+                            <rect x="114" y="116" width="14" height="15" rx="1.5" fill="#e2e8f0" />
+                            <rect x="80" y="116" width="14" height="15" rx="1.5" fill="#e2e8f0" />
+                          </g>
+                        )}
+
+                        {/* 6. Formal Suit & Tie */}
+                        {effectiveOutfitStyle === 'formal-suit' && (
+                          <g>
+                            <polygon points="94,69 114,69 104,105" fill="#ffffff" />
+                            <polygon points="104,76 101,86 104,104 107,86" fill={secondaryTop} />
+                            <polygon points="94,69 86,94 98,96" fill={shirtShade} />
+                            <polygon points="114,69 122,94 110,96" fill={shirtShade} />
+                            <line x1="104" y1="105" x2="104" y2="142" stroke={shirtShade} strokeWidth="1.6" />
+                          </g>
+                        )}
+
+                        {/* 7. Casual Hoodie */}
+                        {effectiveOutfitStyle === 'casual-hoodie' && (
                           <g>
                             <path
-                              d="M113 91 H125 V102 Q119 104.5 113 102 Z"
-                              fill={deriveMaterialTones(config.topColor).shadow}
-                              opacity="0.28"
-                              stroke={shirtShade}
-                              strokeWidth="0.85"
+                              d="M84 71 Q104 88 124 71 Q120 80 104 82 Q88 80 84 71 Z"
+                              fill={shirtShade}
                             />
-                            <line x1="113.5" y1="93.5" x2="124.5" y2="93.5" stroke={shirtShade} strokeWidth="0.7" opacity="0.55" />
+                            <path d="M93 68 Q104 78 115 68 Z" fill={config.skinTone} />
+                            <line x1="97" y1="80" x2="97" y2="98" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
+                            <line x1="111" y1="80" x2="111" y2="98" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
+                            <path
+                              d="M84 120 L124 120 L128 140 L80 140 Z"
+                              fill={shirtShade}
+                              opacity="0.85"
+                            />
                           </g>
                         )}
-                        {/* Neck opening + Two-Layer Shirt Collar (back stand + curled front tips + soft under-shadow) */}
-                        <ellipse cx="104" cy="70" rx="10" ry="7" fill={config.skinTone} />
-                        <polygon points="94,68 114,68 104,84" fill={config.skinTone} />
-                        {/* Layer 1: Back collar stand */}
-                        <path
-                          d="M93 67 Q104 63.5 115 67 L113.5 72 Q104 68.5 94.5 72 Z"
-                          fill={deriveMaterialTones(config.topColor).shadow}
-                          stroke={shirtShade}
-                          strokeWidth="0.9"
-                        />
-                        {/* Soft under-collar drop shadow */}
-                        <path d="M92 70 L88 83.5 L103 78.5 Z" fill="#0f172a" opacity="0.14" />
-                        <path d="M116 70 L120 83.5 L105 78.5 Z" fill="#0f172a" opacity="0.14" />
-                        {/* Layer 2: Folded front collar tips with subtle curl */}
-                        <path
-                          d="M93 66.5 Q89 74 87 81.5 Q95.5 79.5 103 76.8 Z"
-                          fill={config.topColor}
-                          stroke={shirtShade}
-                          strokeWidth="1.15"
-                        />
-                        <path
-                          d="M115 66.5 Q119 74 121 81.5 Q112.5 79.5 105 76.8 Z"
-                          fill={config.topColor}
-                          stroke={shirtShade}
-                          strokeWidth="1.15"
-                        />
-                        {config.outfitStyle === 'pocket-shirt' && (
-                          <g fill={shadeColor(config.topColor, -8)} stroke={shirtShade} strokeWidth="1.1">
-                            <rect x="81" y="92" width="14" height="14" rx="2" />
-                            <rect x="113" y="92" width="14" height="14" rx="2" />
+
+                        {/* 8. School Vest */}
+                        {effectiveOutfitStyle === 'school-vest' && (
+                          <g>
+                            <polygon points="93,69 115,69 104,96" fill="#ffffff" />
+                            <polygon points="94,68 114,68 104,80" fill={config.skinTone} />
+                            <polygon points="104,76 100,84 104,95 108,84" fill={secondaryTop} />
                           </g>
                         )}
-                        {config.outfitStyle === 'button-cardigan' && (
-                          <g fill="#f8fafc">
-                            <circle cx="104" cy="94" r="2" />
-                            <circle cx="104" cy="110" r="2" />
-                            <circle cx="104" cy="126" r="2" />
+
+                        {/* 9. Space Suit (Astronot) */}
+                        {effectiveOutfitStyle === 'space-suit' && (
+                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                            <path d="M86 69 Q104 77 122 69" fill="none" stroke="#94a3b8" strokeWidth="3.5" />
+                            <line x1="86" y1="73" x2="84" y2="144" stroke="#cbd5e1" strokeWidth="2.2" />
+                            <line x1="122" y1="73" x2="124" y2="144" stroke="#cbd5e1" strokeWidth="2.2" />
+                            <rect x="88" y="86" width="32" height="22" rx="4" fill={shadeColor(config.topColor, -26)} stroke="#64748b" strokeWidth="1.2" />
+                            <rect x="92" y="90" width="24" height="6" rx="1.5" fill="#0f172a" />
+                            <circle cx="96" cy="101" r="2.6" fill="#38bdf8" />
+                            <circle cx="104" cy="101" r="2.6" fill="#4ade80" />
+                            <circle cx="112" cy="101" r="2.6" fill="#fb7185" />
                           </g>
                         )}
-                      </g>
-                    )}
 
-                  {/* 3. Raglan Tee */}
-                  {config.outfitStyle === 'raglan-tee' && (
-                    <g>
-                      <path d="M72 74 L91 70 L84 96 L73 92 Z" fill={secondaryTop} />
-                      <path d="M136 74 L117 70 L124 96 L135 92 Z" fill={secondaryTop} />
-                      <path d="M93 69 Q104 82 115 69 Z" fill={config.skinTone} />
-                      <path d="M93 69 Q104 82 115 69" fill="none" stroke={secondaryTop} strokeWidth="2.5" />
-                    </g>
-                  )}
+                        {/* 10. Uniform Belted (Polis, İtfaiyeci, Hemşire, Pilot, Veteriner) */}
+                        {effectiveOutfitStyle === 'uniform-belted' && (
+                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                            <path d="M92 69 L116 69 L104 88 Z" fill={secondaryTop} opacity="0.4" />
+                            <path d="M91 69 L85 80 L100 78 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
+                            <path d="M117 69 L123 80 L108 78 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
+                            <line x1="104" y1="88" x2="104" y2="142" stroke={shadeColor(config.topColor, -22)} strokeWidth="1.3" />
+                            <circle cx="104" cy="98" r="1.7" fill={secondaryTop} />
+                            <circle cx="104" cy="112" r="1.7" fill={secondaryTop} />
+                            <rect x="111" y="84" width="12" height="10" rx="1.8" fill={shadeColor(config.topColor, -14)} stroke={secondaryTop} strokeWidth="0.9" />
+                            <line x1="112.5" y1="87" x2="121.5" y2="87" stroke={secondaryTop} strokeWidth="1.3" />
+                          </g>
+                        )}
 
-                  {/* 4. Graphic / Flame Sweatshirt */}
-                  {config.outfitStyle === 'graphic-tee' && (
-                    <g>
-                      <path d="M93 69 Q104 81 115 69 Z" fill={config.skinTone} />
-                      <path d="M93 69 Q104 81 115 69" fill="none" stroke={shirtShade} strokeWidth="2.2" />
-                      <polygon
-                        points="104,88 113,103 106,103 111,118 96,101 103,101"
-                        fill={secondaryTop}
-                      />
-                    </g>
-                  )}
+                        {/* 11. Chef Apron (Aşçı) */}
+                        {effectiveOutfitStyle === 'chef-apron' && (
+                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                            <path d="M91 66 Q104 69 117 66 L115 73 Q104 76 93 73 Z" fill="#ffffff" stroke="#475569" strokeWidth="1.2" />
+                            <path d="M98 69 L110 69 L104 76 Z" fill={config.skinTone} />
+                            <path d="M104 75 L118 73 L120 128 L90 128 L91 75 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.1" />
+                            {[83, 98, 113].map((by) => (
+                              <g key={by}>
+                                <circle cx="96" cy={by} r="2" fill="#1e293b" />
+                                <circle cx="114" cy={by} r="2" fill="#1e293b" />
+                              </g>
+                            ))}
+                            {/* Charcoal Waist Apron */}
+                            <path d="M74 126 Q104 124 134 126 L137 174 Q104 179 71 174 Z" fill={secondaryTop} stroke="#18181b" strokeWidth="1.3" />
+                            <rect x="74" y="125" width="60" height="6" rx="1.8" fill={shadeColor(secondaryTop, -10)} stroke="#18181b" strokeWidth="1.1" />
+                            <path d="M104 128 L97 124 Q95 127 99 130 Z M104 128 L111 124 Q113 127 109 130 Z" fill={shadeColor(secondaryTop, 12)} stroke="#18181b" strokeWidth="0.9" />
+                            <path d="M102 130 L98 142 M106 130 L110 142" stroke="#18181b" strokeWidth="2" />
+                            <path d="M90 137 H118 V154 L114 158 H94 L90 154 Z" fill={shadeColor(secondaryTop, 8)} stroke="#52525b" strokeWidth="1" strokeDasharray="2.2 1.8" />
+                          </g>
+                        )}
 
-                  {/* 5. Lab Coat */}
-                  {effectiveOutfitStyle === 'lab-coat' && (
-                    <g>
-                      <polygon points="94,69 114,69 104,104" fill={secondaryTop} />
-                      <polygon points="94,69 114,69 104,82" fill={config.skinTone} />
-                      <polygon points="94,69 86,96 98,96" fill="#e2e8f0" />
-                      <polygon points="114,69 122,96 110,96" fill="#e2e8f0" />
-                      <line x1="104" y1="104" x2="104" y2="144" stroke="#cbd5e1" strokeWidth="1.5" />
-                      <rect x="81" y="96" width="13" height="12" rx="1.5" fill="#e2e8f0" />
-                      <rect x="114" y="116" width="14" height="15" rx="1.5" fill="#e2e8f0" />
-                      <rect x="80" y="116" width="14" height="15" rx="1.5" fill="#e2e8f0" />
-                    </g>
-                  )}
+                        {/* 12. Painter Apron (Ressam) */}
+                        {effectiveOutfitStyle === 'painter-apron' && (
+                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                            <path d="M89 69 L89 84 M119 69 L119 84" stroke={shadeColor(secondaryTop, -18)} strokeWidth="2.8" />
+                            <path d="M81 82 Q104 80 127 82 L129 144 Q104 147 79 144 Z" fill={secondaryTop} stroke={shadeColor(secondaryTop, -22)} strokeWidth="1.2" />
+                            <rect x="90" y="112" width="28" height="17" rx="2.5" fill={shadeColor(secondaryTop, -12)} />
+                            <path d="M89 96 Q95 93 97 99 Q93 103 88 100 Z" fill="#3b82f6" />
+                            <path d="M108 92 Q115 90 114 96 Q109 99 106 95 Z" fill="#eab308" />
+                            <path d="M100 120 Q107 117 109 123 Q102 127 98 123 Z" fill="#ef4444" />
+                          </g>
+                        )}
 
-                  {/* 6. Formal Suit & Tie */}
-                  {effectiveOutfitStyle === 'formal-suit' && (
-                    <g>
-                      <polygon points="94,69 114,69 104,105" fill="#ffffff" />
-                      <polygon points="104,76 101,86 104,104 107,86" fill={secondaryTop} />
-                      <polygon points="94,69 86,94 98,96" fill={shirtShade} />
-                      <polygon points="114,69 122,94 110,96" fill={shirtShade} />
-                      <line x1="104" y1="105" x2="104" y2="142" stroke={shirtShade} strokeWidth="1.6" />
-                    </g>
-                  )}
+                        {/* 13. Overalls (Çiftçi / Tamirci) */}
+                        {effectiveOutfitStyle === 'overalls' && (
+                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                            <rect x="85" y="69" width="7.5" height="28" rx="1.8" fill={secondaryTop} />
+                            <rect x="115.5" y="69" width="7.5" height="28" rx="1.8" fill={secondaryTop} />
+                            <path d="M80 93 H128 L131 144 Q104 147 77 144 Z" fill={secondaryTop} stroke={shadeColor(secondaryTop, -20)} strokeWidth="1.1" />
+                            <path d="M92 103 H116 V117 Q104 121 92 117 Z" fill={shadeColor(secondaryTop, -14)} stroke={shadeColor(secondaryTop, 18)} strokeWidth="0.9" strokeDasharray="2.2 1.8" />
+                            <circle cx="88.8" cy="97" r="2.3" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+                            <circle cx="119.2" cy="97" r="2.3" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+                          </g>
+                        )}
 
-                  {/* 7. Casual Hoodie */}
-                  {effectiveOutfitStyle === 'casual-hoodie' && (
-                    <g>
-                      <path
-                        d="M84 71 Q104 88 124 71 Q120 80 104 82 Q88 80 84 71 Z"
-                        fill={shirtShade}
-                      />
-                      <path d="M93 68 Q104 78 115 68 Z" fill={config.skinTone} />
-                      <line x1="97" y1="80" x2="97" y2="98" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                      <line x1="111" y1="80" x2="111" y2="98" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                      <path
-                        d="M84 120 L124 120 L128 140 L80 140 Z"
-                        fill={shirtShade}
-                        opacity="0.85"
-                      />
-                    </g>
-                  )}
-
-                  {/* 8. School Vest */}
-                  {effectiveOutfitStyle === 'school-vest' && (
-                    <g>
-                      <polygon points="93,69 115,69 104,96" fill="#ffffff" />
-                      <polygon points="94,68 114,68 104,80" fill={config.skinTone} />
-                      <polygon points="104,76 100,84 104,95 108,84" fill={secondaryTop} />
-                    </g>
-                  )}
-
-                  {/* 9. Space Suit (Astronot) */}
-                  {effectiveOutfitStyle === 'space-suit' && (
-                    <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                      <path d="M86 69 Q104 77 122 69" fill="none" stroke="#94a3b8" strokeWidth="3.5" />
-                      <line x1="86" y1="73" x2="84" y2="144" stroke="#cbd5e1" strokeWidth="2.2" />
-                      <line x1="122" y1="73" x2="124" y2="144" stroke="#cbd5e1" strokeWidth="2.2" />
-                      <rect x="88" y="86" width="32" height="22" rx="4" fill={shadeColor(config.topColor, -26)} stroke="#64748b" strokeWidth="1.2" />
-                      <rect x="92" y="90" width="24" height="6" rx="1.5" fill="#0f172a" />
-                      <circle cx="96" cy="101" r="2.6" fill="#38bdf8" />
-                      <circle cx="104" cy="101" r="2.6" fill="#4ade80" />
-                      <circle cx="112" cy="101" r="2.6" fill="#fb7185" />
-                    </g>
-                  )}
-
-                  {/* 10. Uniform Belted (Polis, İtfaiyeci, Hemşire, Pilot, Veteriner) */}
-                  {effectiveOutfitStyle === 'uniform-belted' && (
-                    <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                      <path d="M92 69 L116 69 L104 88 Z" fill={secondaryTop} opacity="0.4" />
-                      <path d="M91 69 L85 80 L100 78 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
-                      <path d="M117 69 L123 80 L108 78 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
-                      <line x1="104" y1="88" x2="104" y2="142" stroke={shadeColor(config.topColor, -22)} strokeWidth="1.3" />
-                      <circle cx="104" cy="98" r="1.7" fill={secondaryTop} />
-                      <circle cx="104" cy="112" r="1.7" fill={secondaryTop} />
-                      <rect x="111" y="84" width="12" height="10" rx="1.8" fill={shadeColor(config.topColor, -14)} stroke={secondaryTop} strokeWidth="0.9" />
-                      <line x1="112.5" y1="87" x2="121.5" y2="87" stroke={secondaryTop} strokeWidth="1.3" />
-                    </g>
-                  )}
-
-                  {/* 11. Chef Apron (Aşçı) */}
-                  {effectiveOutfitStyle === 'chef-apron' && (
-                    <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                      <path d="M91 66 Q104 69 117 66 L115 73 Q104 76 93 73 Z" fill="#ffffff" stroke="#475569" strokeWidth="1.2" />
-                      <path d="M98 69 L110 69 L104 76 Z" fill={config.skinTone} />
-                      <path d="M104 75 L118 73 L120 128 L90 128 L91 75 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.1" />
-                      {[83, 98, 113].map((by) => (
-                        <g key={by}>
-                          <circle cx="96" cy={by} r="2" fill="#1e293b" />
-                          <circle cx="114" cy={by} r="2" fill="#1e293b" />
-                        </g>
-                      ))}
-                      {/* Charcoal Waist Apron */}
-                      <path d="M74 126 Q104 124 134 126 L137 174 Q104 179 71 174 Z" fill={secondaryTop} stroke="#18181b" strokeWidth="1.3" />
-                      <rect x="74" y="125" width="60" height="6" rx="1.8" fill={shadeColor(secondaryTop, -10)} stroke="#18181b" strokeWidth="1.1" />
-                      <path d="M104 128 L97 124 Q95 127 99 130 Z M104 128 L111 124 Q113 127 109 130 Z" fill={shadeColor(secondaryTop, 12)} stroke="#18181b" strokeWidth="0.9" />
-                      <path d="M102 130 L98 142 M106 130 L110 142" stroke="#18181b" strokeWidth="2" />
-                      <path d="M90 137 H118 V154 L114 158 H94 L90 154 Z" fill={shadeColor(secondaryTop, 8)} stroke="#52525b" strokeWidth="1" strokeDasharray="2.2 1.8" />
-                    </g>
-                  )}
-
-                  {/* 12. Painter Apron (Ressam) */}
-                  {effectiveOutfitStyle === 'painter-apron' && (
-                    <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                      <path d="M89 69 L89 84 M119 69 L119 84" stroke={shadeColor(secondaryTop, -18)} strokeWidth="2.8" />
-                      <path d="M81 82 Q104 80 127 82 L129 144 Q104 147 79 144 Z" fill={secondaryTop} stroke={shadeColor(secondaryTop, -22)} strokeWidth="1.2" />
-                      <rect x="90" y="112" width="28" height="17" rx="2.5" fill={shadeColor(secondaryTop, -12)} />
-                      <path d="M89 96 Q95 93 97 99 Q93 103 88 100 Z" fill="#3b82f6" />
-                      <path d="M108 92 Q115 90 114 96 Q109 99 106 95 Z" fill="#eab308" />
-                      <path d="M100 120 Q107 117 109 123 Q102 127 98 123 Z" fill="#ef4444" />
-                    </g>
-                  )}
-
-                  {/* 13. Overalls (Çiftçi / Tamirci) */}
-                  {effectiveOutfitStyle === 'overalls' && (
-                    <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                      <rect x="85" y="69" width="7.5" height="28" rx="1.8" fill={secondaryTop} />
-                      <rect x="115.5" y="69" width="7.5" height="28" rx="1.8" fill={secondaryTop} />
-                      <path d="M80 93 H128 L131 144 Q104 147 77 144 Z" fill={secondaryTop} stroke={shadeColor(secondaryTop, -20)} strokeWidth="1.1" />
-                      <path d="M92 103 H116 V117 Q104 121 92 117 Z" fill={shadeColor(secondaryTop, -14)} stroke={shadeColor(secondaryTop, 18)} strokeWidth="0.9" strokeDasharray="2.2 1.8" />
-                      <circle cx="88.8" cy="97" r="2.3" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
-                      <circle cx="119.2" cy="97" r="2.3" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
-                    </g>
-                  )}
-
-                  {/* Belt moved to pelvis waistband above */}
+                        {/* Belt moved to pelvis waistband above */}
                       </g>
                     );
 
                     const rightArmNode = (
                       /* RIGHT ARM / VIEWER'S RIGHT (Concentric seamless shoulder socket + natural length) */
-                  <g key="slender-right-arm" transform={`rotate(${rightShoulderAngle} 131 80)`}>
-                    {/* Upper Sleeve */}
-                    <path
-                      d="M123.5 80 A7.5 7.5 0 0 1 138.5 80 C140 93, 140.8 106, 140.5 118 A7 7 0 0 1 126.5 118 C125.8 106, 123.5 93, 123.5 80 Z"
-                      fill={config.topColor}
-                    />
-                    <path
-                      d="M137 93 C138.5 101, 138.8 109, 138 117 L140 117 C140.8 109, 140.8 100, 139 92 Z"
-                      fill={deriveMaterialTones(config.topColor).shadow}
-                      opacity="0.18"
-                    />
-                    {renderBoneOverlay('rightShoulder', 131, 82, 133.5, 114, 0, 'Sağ Omuz (Üst Kol)')}
-                    {/* Elbow & Forearm */}
-                    <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
-                      <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
-                      <path
-                        d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
-                        fill={config.topColor}
-                      />
-                      {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
-                      <path
-                        d="M129.5 116.5 Q133.5 118.5 137 116.5 M130.5 120.5 Q133.5 122 136 120.5"
-                        fill="none"
-                        stroke={shirtShade}
-                        strokeWidth="0.9"
-                        strokeLinecap="round"
-                        opacity="0.35"
-                      />
-                      <path
-                        d="M136.5 120 C137.5 133, 137.5 146, 136.5 158 L138.2 158 C139.5 146, 140 133, 139.5 120 Z"
-                        fill={deriveMaterialTones(config.topColor).shadow}
-                        opacity="0.28"
-                      />
-                      {/* Shirt cuff */}
-                      <rect
-                        x="127.5"
-                        y="153.5"
-                        width="12"
-                        height="5.5"
-                        rx="1.5"
-                        fill={deriveMaterialTones(config.topColor).highlight}
-                        stroke={shirtShade}
-                        strokeWidth="1.0"
-                      />
-                      {renderBoneOverlay(
-                        'rightElbow',
-                        133.5,
-                        118,
-                        133.5,
-                        156,
-                        rightShoulderAngle,
-                        'Sağ Dirsek (Ön Kol)'
-                      )}
-                      {/* Articulated Right Hand with Clear Fingers & Gestures */}
-                      {config.pose === 'phone-call' &&
-                        renderPhoneCallHandProp(133.5, 159, rightWristAngle, animTime)}
-                      {renderArticulatedHand(
-                        'right',
-                        effectiveHandSkinTone,
-                        rightHandGesture,
-                        rightWristAngle,
-                        133.5,
-                        159,
-                        1.12
-                      )}
-                      {(config.handPropSide || 'right') === 'right' &&
-                        renderHandProp(
-                          config.handProp,
-                          'right',
-                          133.5,
-                          159,
-                          rightWristAngle,
-                          rightShoulderAngle + rightElbowAngle,
-                          { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
-                        )}
-                      <g transform={`rotate(${rightWristAngle} 133.5 159)`}>
-                        {renderBoneOverlay(
-                          'rightWrist',
-                          133.5,
-                          159,
-                          133.5,
-                          173,
-                          rightShoulderAngle + rightElbowAngle,
-                          'Sağ Bilek & El'
-                        )}
-                      </g>
+                      <g key="slender-right-arm" transform={`rotate(${rightShoulderAngle} 131 80)`}>
+                        {/* Upper Sleeve */}
+                        <path
+                          d="M123.5 80 A7.5 7.5 0 0 1 138.5 80 C140 93, 140.8 106, 140.5 118 A7 7 0 0 1 126.5 118 C125.8 106, 123.5 93, 123.5 80 Z"
+                          fill={config.topColor}
+                        />
+                        <path
+                          d="M137 93 C138.5 101, 138.8 109, 138 117 L140 117 C140.8 109, 140.8 100, 139 92 Z"
+                          fill={deriveMaterialTones(config.topColor).shadow}
+                          opacity="0.18"
+                        />
+                        {renderBoneOverlay('rightShoulder', 131, 82, 133.5, 114, 0, 'Sağ Omuz (Üst Kol)')}
+                        {/* Elbow & Forearm */}
+                        <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
+                          <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
+                          <path
+                            d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
+                            fill={config.topColor}
+                          />
+                          {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
+                          <path
+                            d="M129.5 116.5 Q133.5 118.5 137 116.5 M130.5 120.5 Q133.5 122 136 120.5"
+                            fill="none"
+                            stroke={shirtShade}
+                            strokeWidth="0.9"
+                            strokeLinecap="round"
+                            opacity="0.35"
+                          />
+                          <path
+                            d="M136.5 120 C137.5 133, 137.5 146, 136.5 158 L138.2 158 C139.5 146, 140 133, 139.5 120 Z"
+                            fill={deriveMaterialTones(config.topColor).shadow}
+                            opacity="0.28"
+                          />
+                          {/* Shirt cuff */}
+                          <rect
+                            x="127.5"
+                            y="153.5"
+                            width="12"
+                            height="5.5"
+                            rx="1.5"
+                            fill={deriveMaterialTones(config.topColor).highlight}
+                            stroke={shirtShade}
+                            strokeWidth="1.0"
+                          />
+                          {renderBoneOverlay(
+                            'rightElbow',
+                            133.5,
+                            118,
+                            133.5,
+                            156,
+                            rightShoulderAngle,
+                            'Sağ Dirsek (Ön Kol)'
+                          )}
+                          {/* Articulated Right Hand with Clear Fingers & Gestures */}
+                          {config.pose === 'phone-call' &&
+                            renderPhoneCallHandProp(133.5, 159, rightWristAngle, animTime)}
+                          {renderArticulatedHand(
+                            'right',
+                            effectiveHandSkinTone,
+                            rightHandGesture,
+                            rightWristAngle,
+                            133.5,
+                            159,
+                            1.12
+                          )}
+                          {(config.handPropSide || 'right') === 'right' &&
+                            renderHandProp(
+                              config.handProp,
+                              'right',
+                              133.5,
+                              159,
+                              rightWristAngle,
+                              rightShoulderAngle + rightElbowAngle,
+                              { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                            )}
+                          <g transform={`rotate(${rightWristAngle} 133.5 159)`}>
+                            {renderBoneOverlay(
+                              'rightWrist',
+                              133.5,
+                              159,
+                              133.5,
+                              173,
+                              rightShoulderAngle + rightElbowAngle,
+                              'Sağ Bilek & El'
+                            )}
+                          </g>
 
-                      {/* CHECKLIST CLIPBOARD PROP (Directly from Uploaded Image 3!) */}
-                      {config.pose === 'clipboard' && (
-                        <g transform="translate(136, 155) rotate(112)">
-                          <rect
-                            x="-26"
-                            y="-38"
-                            width="52"
-                            height="70"
-                            rx="2"
-                            fill="#9c6434"
-                            stroke="#784922"
-                            strokeWidth="1.5"
-                          />
-                          <path
-                            d="M-21 -31 L21 -31 L21 26 L-13 26 L-21 18 Z"
-                            fill="#f8fafc"
-                          />
-                          <path
-                            d="M-21 18 Q-14 19 -13 26 Z"
-                            fill="#cbd5e1"
-                          />
-                          <rect
-                            x="-12"
-                            y="-35"
-                            width="24"
-                            height="6"
-                            rx="2"
-                            fill="#94a3b8"
-                          />
-                          <circle cx="0" cy="-35" r="5" fill="#94a3b8" />
-                          <circle cx="0" cy="-35" r="1.6" fill="#475569" />
-                          {[-16, -2, 12].map((rowY, rIdx) => (
-                            <g key={rIdx} transform={`translate(0, ${rowY})`}>
-                              <rect x="-15" y="-4" width="18" height="2.6" rx="1" fill="#cbd5e1" />
-                              <rect x="-15" y="0.5" width="13" height="2.4" rx="1" fill="#cbd5e1" />
+                          {/* CHECKLIST CLIPBOARD PROP (Directly from Uploaded Image 3!) */}
+                          {config.pose === 'clipboard' && (
+                            <g transform="translate(136, 155) rotate(112)">
                               <rect
-                                x="8"
-                                y="-4"
-                                width="8"
-                                height="8"
-                                rx="1"
-                                fill="#f1f5f9"
-                                stroke="#94a3b8"
-                                strokeWidth="1"
+                                x="-26"
+                                y="-38"
+                                width="52"
+                                height="70"
+                                rx="2"
+                                fill="#9c6434"
+                                stroke="#784922"
+                                strokeWidth="1.5"
                               />
                               <path
-                                d="M9.5 -0.2 L11.5 2 L15 -2.5"
-                                fill="none"
-                                stroke="#881337"
-                                strokeWidth="1.7"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+                                d="M-21 -31 L21 -31 L21 26 L-13 26 L-21 18 Z"
+                                fill="#f8fafc"
                               />
+                              <path
+                                d="M-21 18 Q-14 19 -13 26 Z"
+                                fill="#cbd5e1"
+                              />
+                              <rect
+                                x="-12"
+                                y="-35"
+                                width="24"
+                                height="6"
+                                rx="2"
+                                fill="#94a3b8"
+                              />
+                              <circle cx="0" cy="-35" r="5" fill="#94a3b8" />
+                              <circle cx="0" cy="-35" r="1.6" fill="#475569" />
+                              {[-16, -2, 12].map((rowY, rIdx) => (
+                                <g key={rIdx} transform={`translate(0, ${rowY})`}>
+                                  <rect x="-15" y="-4" width="18" height="2.6" rx="1" fill="#cbd5e1" />
+                                  <rect x="-15" y="0.5" width="13" height="2.4" rx="1" fill="#cbd5e1" />
+                                  <rect
+                                    x="8"
+                                    y="-4"
+                                    width="8"
+                                    height="8"
+                                    rx="1"
+                                    fill="#f1f5f9"
+                                    stroke="#94a3b8"
+                                    strokeWidth="1"
+                                  />
+                                  <path
+                                    d="M9.5 -0.2 L11.5 2 L15 -2.5"
+                                    fill="none"
+                                    stroke="#881337"
+                                    strokeWidth="1.7"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </g>
+                              ))}
                             </g>
-                          ))}
+                          )}
                         </g>
-                      )}
-                    </g>
-                  </g>
+                      </g>
                     );
 
                     const leftArmNode = (
                       /* LEFT ARM / VIEWER'S LEFT (Concentric seamless shoulder socket) */
-                  <g key="slender-left-arm" transform={`rotate(${leftShoulderAngle} 75 80)`}>
-                    {/* Upper Arm */}
-                    <path
-                      d="M67.5 80 A7.5 7.5 0 0 1 82.5 80 L81 118 A7 7 0 0 1 67 118 Z"
-                      fill={config.topColor}
-                    />
-                    {renderBoneOverlay('leftShoulder', 75, 80, 74, 114, 0, 'Sol Omuz (Üst Kol)')}
-                    {/* Elbow & Forearm */}
-                    <g transform={`rotate(${leftElbowAngle} 74 118)`}>
-                      <circle cx="74" cy="118" r="7" fill={config.topColor} />
-                      <path
-                        d="M67 118 L81 118 L79 159 L67 159 Z"
-                        fill={config.topColor}
-                      />
-                      {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
-                      <path
-                        d="M70.5 116.5 Q74 118.5 77.5 116.5 M71.5 120.5 Q74 122 76.5 120.5"
-                        fill="none"
-                        stroke={shirtShade}
-                        strokeWidth="0.9"
-                        strokeLinecap="round"
-                        opacity="0.35"
-                      />
-                      {/* Buttoned Cuff */}
-                      <rect
-                        x="66"
-                        y="153.5"
-                        width="14"
-                        height="5.5"
-                        rx="1.2"
-                        fill={config.topColor}
-                        stroke={shirtShade}
-                        strokeWidth="1.2"
-                      />
-                      <line
-                        x1="67"
-                        y1="156"
-                        x2="79"
-                        y2="156"
-                        stroke={shirtShade}
-                        strokeWidth="1"
-                      />
-                      {renderBoneOverlay(
-                        'leftElbow',
-                        74,
-                        118,
-                        73,
-                        156,
-                        leftShoulderAngle,
-                        'Sol Dirsek (Ön Kol)'
-                      )}
-                      {/* Articulated Left Hand with Clear Fingers & Gestures */}
-                      {config.pose === 'clipboard' &&
-                        renderClipboardPenProp(73, 159.5, leftWristAngle)}
-                      {renderArticulatedHand(
-                        'left',
-                        effectiveHandSkinTone,
-                        leftHandGesture,
-                        leftWristAngle,
-                        73,
-                        159.5,
-                        1.12
-                      )}
-                      {config.handPropSide === 'left' &&
-                        renderHandProp(
-                          config.handProp,
-                          'left',
-                          73,
-                          159.5,
-                          leftWristAngle,
-                          leftShoulderAngle + leftElbowAngle,
-                          { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
-                        )}
-                      <g transform={`rotate(${leftWristAngle} 73 159.5)`}>
-                        {renderBoneOverlay(
-                          'leftWrist',
-                          73,
-                          159.5,
-                          73,
-                          174,
-                          leftShoulderAngle + leftElbowAngle,
-                          'Sol Bilek & El'
-                        )}
+                      <g key="slender-left-arm" transform={`rotate(${leftShoulderAngle} 75 80)`}>
+                        {/* Upper Arm */}
+                        <path
+                          d="M67.5 80 A7.5 7.5 0 0 1 82.5 80 L81 118 A7 7 0 0 1 67 118 Z"
+                          fill={config.topColor}
+                        />
+                        {renderBoneOverlay('leftShoulder', 75, 80, 74, 114, 0, 'Sol Omuz (Üst Kol)')}
+                        {/* Elbow & Forearm */}
+                        <g transform={`rotate(${leftElbowAngle} 74 118)`}>
+                          <circle cx="74" cy="118" r="7" fill={config.topColor} />
+                          <path
+                            d="M67 118 L81 118 L79 159 L67 159 Z"
+                            fill={config.topColor}
+                          />
+                          {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
+                          <path
+                            d="M70.5 116.5 Q74 118.5 77.5 116.5 M71.5 120.5 Q74 122 76.5 120.5"
+                            fill="none"
+                            stroke={shirtShade}
+                            strokeWidth="0.9"
+                            strokeLinecap="round"
+                            opacity="0.35"
+                          />
+                          {/* Buttoned Cuff */}
+                          <rect
+                            x="66"
+                            y="153.5"
+                            width="14"
+                            height="5.5"
+                            rx="1.2"
+                            fill={config.topColor}
+                            stroke={shirtShade}
+                            strokeWidth="1.2"
+                          />
+                          <line
+                            x1="67"
+                            y1="156"
+                            x2="79"
+                            y2="156"
+                            stroke={shirtShade}
+                            strokeWidth="1"
+                          />
+                          {renderBoneOverlay(
+                            'leftElbow',
+                            74,
+                            118,
+                            73,
+                            156,
+                            leftShoulderAngle,
+                            'Sol Dirsek (Ön Kol)'
+                          )}
+                          {/* Articulated Left Hand with Clear Fingers & Gestures */}
+                          {config.pose === 'clipboard' &&
+                            renderClipboardPenProp(73, 159.5, leftWristAngle)}
+                          {renderArticulatedHand(
+                            'left',
+                            effectiveHandSkinTone,
+                            leftHandGesture,
+                            leftWristAngle,
+                            73,
+                            159.5,
+                            1.12
+                          )}
+                          {config.handPropSide === 'left' &&
+                            renderHandProp(
+                              config.handProp,
+                              'left',
+                              73,
+                              159.5,
+                              leftWristAngle,
+                              leftShoulderAngle + leftElbowAngle,
+                              { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                            )}
+                          <g transform={`rotate(${leftWristAngle} 73 159.5)`}>
+                            {renderBoneOverlay(
+                              'leftWrist',
+                              73,
+                              159.5,
+                              73,
+                              174,
+                              leftShoulderAngle + leftElbowAngle,
+                              'Sol Bilek & El'
+                            )}
+                          </g>
+                        </g>
                       </g>
-                    </g>
-                  </g>
                     );
 
                     if (headDirection === 'right') {
@@ -7579,1362 +7585,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
             </g>
           </g>
 
-            {/* 3. REFINED SLENDER-PRO HEAD & NECK (Anchored to scaled collar in root space!) */}
-            <g
-              data-rig-group="head-collar-base"
-                  transform={`translate(${collarAnchorInRootSpace.x}, ${collarAnchorInRootSpace.y}) scale(${prop.headScale}) rotate(${torsoCumulativeAngleDeg + legacyHeadTiltAngle + speechHeadTilt}) translate(-110, -114)`}
-                >
-                  <g
-                    data-canonical-bone="neck"
-                    transform={neckAngle !== 0 ? `rotate(${neckAngle} 110 114)` : undefined}
-                  >
-                    {!useDicebear && (
-                      <g
-                        data-rig-group="vector-back-hair-head-carrier"
-                        transform={
-                          canonicalHeadAngle !== 0 || speechHeadBobY !== 0
-                            ? `translate(0, ${speechHeadBobY}) rotate(${canonicalHeadAngle} 110 105)`
-                            : undefined
-                        }
-                      >
-                        {renderHairBack(config.hairStyle, config.hairColor)}
-                      </g>
-                    )}
-
-                    {/* Slender Neck anchored at collar (110, 114) and tucked deeply into collar */}
-                    <g transform={`translate(110, 114) scale(${neckScaleX}, ${neckScaleY}) translate(-110, -114)`}>
-                      <path
-                        d="M95 82 L125 82 L123 122 Q110 130 97 122 Z"
-                        fill={config.skinTone}
-                      />
-                      {!useDicebear && (
-                        <polygon
-                          points="96,102 124,102 122,115 98,113"
-                          fill={neckShadowTone}
-                        />
-                      )}
-                    </g>
-
-                    <g
-                      data-canonical-bone="head"
-                      transform={
-                        canonicalHeadAngle !== 0 || speechHeadBobY !== 0
-                          ? `translate(0, ${speechHeadBobY}) rotate(${canonicalHeadAngle} 110 105)`
-                          : undefined
-                      }
-                    >
-                      {config.photoAvatarMode === 'hybrid-head' && config.photoAvatarUrl ? (
-                        renderHybridPhotoHead()
-                      ) : isChefPrototypeHead ? (
-                        renderChefPrototypeHead()
-                      ) : useDicebear ? (
-                        <>
-                          {renderDicebearHead()}
-                          {config.accessory !== 'none' &&
-                            config.accessory !== 'tortoise-glasses' &&
-                            config.accessory !== 'wire-glasses' &&
-                            config.accessory !== 'round-glasses' &&
-                            config.accessory !== 'square-glasses' &&
-                            config.accessory !== 'sunglasses' &&
-                            renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
-                        </>
-                      ) : (
-                        <>
-                          {/* 3/4 Perspective Ears */}
-                          {renderHeadEars(config.skinTone, earInnerTone, headDirection)}
-
-                          {/* Sculpted Face Base (with 3/4 angled head contour when turned left/right) */}
-                          <g fill={config.skinTone}>
-                            {renderFaceShapePath(config.faceShape, headDirection)}
-                          </g>
-
-                          {/* Facial Features with Head Direction Look Shift & In-Place State Morphing */}
-                          <g transform={`translate(${headLookShiftX}, 0)`}>
-                            {/* Defined Facial Contours & Expression Micro-Features */}
-                            {renderFacialSculptAndExpressionDetails(
-                              config.skinTone,
-                              resolvedExpression
-                            )}
-
-                            {/* Eyebrows (Single pair that morphs in-place for expressions) */}
-                            {renderEyebrows(
-                              config.eyebrowStyle,
-                              config.hairColor,
-                              resolvedExpression,
-                              isSpeakingNow,
-                              animTime
-                            )}
-
-                            {/* Eyes (Single pair that shifts pupils & morphs eyelids in-place) */}
-                            {renderEyes(
-                              config.eyeStyle,
-                              config.eyeColor,
-                              config.skinTone,
-                              resolvedExpression,
-                              headDirection,
-                              animTime,
-                              proceduralBlink
-                            )}
-
-                            {/* Mouth / Full Beard (drawn before nose so rounded nose overlaps top of mustache like Image 3!) */}
-                            {renderMouth(
-                              config.mouthStyle,
-                              config.lipColor,
-                              config.hairColor,
-                              config.skinTone,
-                              resolvedExpression,
-                              Boolean(config.lipSyncEnabled),
-                              animTime,
-                              headDirection,
-                              config.ttsScript,
-                              isFemaleCharacter(config),
-                              config.lipSyncAudioUrl,
-                              config.lipSyncAudioStartTime
-                            )}
-
-                            {/* Nose (Angled 3/4 profile when headDirection is left/right) */}
-                            {renderNose(config.noseStyle, config.skinTone, headDirection)}
-
-                            {/* Classic Glasses (sit neatly behind front bangs) */}
-                            {(config.accessory === 'tortoise-glasses' ||
-                              config.accessory === 'wire-glasses' ||
-                              config.accessory === 'round-glasses' ||
-                              config.accessory === 'square-glasses' ||
-                              config.accessory === 'sunglasses') &&
-                              renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
-                          </g>
-
-                          {/* Front Hair */}
-                          {renderHairFront(config.hairStyle, config.hairColor, headDirection)}
-
-                          {/* Headwear, Jewelry, Neck & Wearable Tech (always visible on top of front hair) */}
-                          {config.accessory !== 'none' &&
-                            config.accessory !== 'tortoise-glasses' &&
-                            config.accessory !== 'wire-glasses' &&
-                            config.accessory !== 'round-glasses' &&
-                            config.accessory !== 'square-glasses' &&
-                            config.accessory !== 'sunglasses' &&
-                            renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
-                        </>
-                      )}
-
-                      {isSurgeryPose && renderSurgicalHeadGear()}
-
-                      {/* Head Tilt 2D Bone Handle */}
-                      {renderBoneOverlay('headTilt', 110, 114, 110, 42, 0, 'Baş Eğimi (Boyun Eklemi)', true)}
-                    </g>
-                  </g>
-                </g>
-
-            {/* Action Props Overlay (Laptop, Phone, Idea Bulb, Presentation Pointer, Medical Tool, Dumbbells) */}
-                {renderActionOverlayProps(config.pose, animTime, -24)}
-              </g>
-          </svg>
-            );
-  }
-
-            return (
-            <svg
-              ref={svgRef}
-              viewBox={portraitMode ? '45 8 130 135' : '20 5 180 330'}
-              className="w-full h-full overflow-visible select-none"
-            >
-              <defs>
-                {/* Top Patterns */}
-                <pattern id={`${patternUid}-top-striped`} width="10" height="10" patternUnits="userSpaceOnUse">
-                  <rect width="10" height="10" fill={baseTopColor} />
-                  <rect y="0" width="10" height="3.5" fill={secondaryTop} opacity="0.45" />
-                </pattern>
-                <pattern id={`${patternUid}-top-plaid`} width="14" height="14" patternUnits="userSpaceOnUse">
-                  <rect width="14" height="14" fill={baseTopColor} />
-                  <rect x="0" width="4" height="14" fill={secondaryTop} opacity="0.32" />
-                  <rect y="0" width="14" height="4" fill={secondaryTop} opacity="0.32" />
-                  <rect x="7" width="1.5" height="14" fill={shadeColor(baseTopColor, -28)} opacity="0.35" />
-                  <rect y="7" width="14" height="1.5" fill={shadeColor(baseTopColor, -28)} opacity="0.35" />
-                </pattern>
-                <pattern id={`${patternUid}-top-polka`} width="12" height="12" patternUnits="userSpaceOnUse">
-                  <rect width="12" height="12" fill={baseTopColor} />
-                  <circle cx="3" cy="3" r="1.7" fill={secondaryTop} opacity="0.65" />
-                  <circle cx="9" cy="9" r="1.7" fill={secondaryTop} opacity="0.65" />
-                </pattern>
-                {/* Bottom Patterns */}
-                <pattern id={`${patternUid}-bottom-striped`} width="10" height="10" patternUnits="userSpaceOnUse">
-                  <rect width="10" height="10" fill={config.bottomColor} />
-                  <rect y="0" width="10" height="3.5" fill={shadeColor(config.bottomColor, 32)} opacity="0.45" />
-                </pattern>
-                <pattern id={`${patternUid}-bottom-plaid`} width="14" height="14" patternUnits="userSpaceOnUse">
-                  <rect width="14" height="14" fill={config.bottomColor} />
-                  <rect x="0" width="4" height="14" fill={shadeColor(config.bottomColor, 34)} opacity="0.32" />
-                  <rect y="0" width="14" height="4" fill={shadeColor(config.bottomColor, 34)} opacity="0.32" />
-                  <rect x="7" width="1.5" height="14" fill={shadeColor(config.bottomColor, -28)} opacity="0.4" />
-                  <rect y="7" width="14" height="1.5" fill={shadeColor(config.bottomColor, -28)} opacity="0.4" />
-                </pattern>
-                <pattern id={`${patternUid}-bottom-polka`} width="12" height="12" patternUnits="userSpaceOnUse">
-                  <rect width="12" height="12" fill={config.bottomColor} />
-                  <circle cx="3" cy="3" r="1.6" fill={shadeColor(config.bottomColor, 40)} opacity="0.65" />
-                  <circle cx="9" cy="9" r="1.6" fill={shadeColor(config.bottomColor, 40)} opacity="0.65" />
-                </pattern>
-                {/* Directional 2D Animation Volume Shading */}
-                <linearGradient id={`${patternUid}-torso-volume`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
-                  <stop offset="48%" stopColor="#ffffff" stopOpacity="0" />
-                  <stop offset="100%" stopColor="#0f172a" stopOpacity="0.16" />
-                </linearGradient>
-              </defs>
-
-              <g transform={`${config.flipHorizontal ? 'translate(110, 0) scale(-1, 1) translate(-110, 0) ' : ''}translate(0, ${prop.translateY + bodyBobY})`}>
-                {/* Action Background Props (e.g., Office Chair behind seated character) */}
-                {!portraitMode && renderActionBackgroundProps(config.pose)}
-
-                {/* Arka kol (classic şablonda sağa/sola bakarken gövde, kalça ve bacakların arkasında) */}
-                {!portraitMode && (headDirection === 'right' || headDirection === 'left') && (
-                  <g
-                    transform={`translate(110, 155) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-110, -155)`}
-                  >
-                    <g
-                      transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 110 ${classicUpperPelvisPivotY})` : undefined}
-                    >
-                      <g
-                        transform={spineAngle !== 0 ? `rotate(${spineAngle} 110 196)` : undefined}
-                      >
-                        <g
-                          transform={chestAngle !== 0 ? `rotate(${chestAngle} 110 155)` : undefined}
-                        >
-                          {headDirection === 'right' ? (
-                            <g transform={`${isChefPrototypeHead ? 'translate(5, 0) ' : ''}rotate(${rightShoulderAngle} 143 129)`}>
-                              <path
-                                d={
-                                  isChefPrototypeHead
-                                    ? 'M133 129 A10 10 0 0 1 153 129 C153 142, 152 154, 151 166 A8 8 0 0 1 134 166 C133 154, 133 142, 133 129 Z'
-                                    : 'M135 129 A8 8 0 0 1 151 129 C151 142, 150.5 154, 150 166 A7.5 7.5 0 0 1 135 166 C134.5 154, 134.5 142, 135 129 Z'
-                                }
-                                fill={upperSleeveColor}
-                              />
-                              <g transform={`rotate(${rightElbowAngle} 142.5 166)`}>
-                                <path
-                                  d="M135 166 A7.5 7.5 0 0 1 150 166 L148.5 201 A6 6 0 0 1 136.5 201 Z"
-                                  fill={upperSleeveColor}
-                                />
-                                {renderArticulatedHand(
-                                  'right',
-                                  effectiveHandSkinTone,
-                                  rightHandGesture,
-                                  rightWristAngle,
-                                  142.5,
-                                  202,
-                                  1.0
-                                )}
-                              </g>
-                            </g>
-                          ) : (
-                            <g transform={`${isChefPrototypeHead ? 'translate(-5, 0) ' : ''}rotate(${leftShoulderAngle} 77 129)`}>
-                              <path
-                                d={
-                                  isChefPrototypeHead
-                                    ? 'M67 129 A10 10 0 0 1 87 129 C88 142, 87 154, 86 166 A8 8 0 0 1 69 166 C68 154, 67 142, 67 129 Z'
-                                    : 'M69 129 A8 8 0 0 1 85 129 C85.5 142, 85.5 154, 85 166 A7.5 7.5 0 0 1 70 166 C69.5 154, 69 142, 69 129 Z'
-                                }
-                                fill={upperSleeveColor}
-                              />
-                              <g transform={`rotate(${leftElbowAngle} 77.5 166)`}>
-                                <path
-                                  d="M70 166 A7.5 7.5 0 0 1 85 166 L83.5 201 A6 6 0 0 1 71.5 201 Z"
-                                  fill={upperSleeveColor}
-                                />
-                                {renderArticulatedHand(
-                                  'left',
-                                  effectiveHandSkinTone,
-                                  leftHandGesture,
-                                  leftWristAngle,
-                                  77.5,
-                                  202,
-                                  1.0
-                                )}
-                              </g>
-                            </g>
-                          )}
-                        </g>
-                      </g>
-                    </g>
-                  </g>
-                )}
-
-                {/* ============================================================
-            1. SEAMLESS LINELESS LOWER BODY: HIPS, THIGHS, KNEES, CALVES & FEET
-           ============================================================ */}
-                {!portraitMode && (
-                  <g
-                    transform={`translate(110, 200) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-110, -200)`}
-                  >
-                    <g
-                      data-rig-adapter="pelvis-lower"
-                      transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 110 202)` : undefined}
-                    >
-                      {/* Pelvis / Hip Bridge (rounded seamlessly around hip pivots so no square corners show during walk/run) */}
-                      <path
-                        d="M84 192 L136 192 L136 202 C136 209, 122 211, 110 211 C98 211, 84 209, 84 202 Z"
-                        fill={bottomFill}
-                      />
-
-                      {(() => {
-                        const leftLegNode = (
-                          /* LEFT LEG (Hip Pivot at 96, 202 inside Pelvis so running never opens a gap) */
-                      <g key="left-leg" transform={`rotate(${leftHipAngle} 96 202)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Upper Leg (Thigh) - Sculpted anatomical curve + cel-shading + ink */}
-                        {bStyle === 'skirt' ? (
-                          <>
-                            <path
-                              d="M85.5 202 A10.5 10.5 0 0 1 106.5 202 C106.5 222, 105.5 240, 104 256 A8 8 0 0 1 88 256 C86.5 240, 85.5 222, 85.5 202 Z"
-                              fill={config.skinTone}
-                            />
-                            <path
-                              d="M100.5 204 C102 222, 102 240, 100.5 255 L103.5 255 C105 240, 106 222, 105.5 204 Z"
-                              fill={deriveMaterialTones(config.skinTone).shadow}
-                              opacity="0.35"
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <path
-                              d={
-                                isFeminineTrousers
-                                  ? 'M85 202 A11 11 0 0 1 107 202 C107 222, 106 240, 104.5 256 A8.5 8.5 0 0 1 87.5 256 C86 240, 85 222, 85 202 Z'
-                                  : 'M84 202 A12 12 0 0 1 108 202 C108.5 222, 107.5 240, 106 256 A10 10 0 0 1 86 256 C84.5 240, 83.5 222, 84 202 Z'
-                              }
-                              fill={bottomFill}
-                            />
-                            <path
-                              d={
-                                isFeminineTrousers
-                                  ? 'M100.5 204 C102.5 222, 102.5 240, 100.5 255 L104 255 C105.5 240, 106.5 222, 106 204 Z'
-                                  : 'M101 204 C103 222, 103 240, 101 255 L105 255 C107 240, 108 222, 107 204 Z'
-                              }
-                              fill={deriveMaterialTones(config.bottomColor).shadow}
-                              opacity="0.4"
-                            />
-                          </>
-                        )}
-                        {bStyle === 'shorts' && (
-                          <>
-                            <path
-                              d="M84 202 A12 12 0 0 1 108 202 L107 256 A10 10 0 0 1 85 256 Z"
-                              fill={config.skinTone}
-                            />
-                            <path
-                              d="M84 202 A12 12 0 0 1 108 202 L107 234 L85 234 Z"
-                              fill={config.bottomColor}
-                            />
-                          </>
-                        )}
-                        {bStyle === 'joggers' && (
-                          <line x1="86" y1="205" x2="87" y2="254" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
-                        )}
-                        {bStyle === 'jeans' && (
-                          <path d="M87 202 Q92 208 98 202" fill="none" stroke={pantsShade} strokeWidth="1.4" />
-                        )}
-                        {renderBoneOverlay('leftHip', 96, 202, 96, 252, 0, 'Sol Kalça (Üst Bacak)')}
-                        {/* KNEE PIVOT (at 96, 256) - Overlaps exact radius circle so joint seam is INVISIBLE */}
-                        <g transform={`rotate(${leftKneeAngle} 96 256)`}>
-                          {bStyle === 'skirt' ? (
-                            <>
-                              <path
-                                d="M88 256 A8 8 0 0 1 104 256 C105.5 268, 104 282, 101.5 306 A5 5 0 0 1 91 306 C88.5 282, 86.5 268, 88 256 Z"
-                                fill={lowerLegColor}
-                              />
-                              <path
-                                d="M99.5 258 C101.5 270, 101 284, 99 305 L101 305 C103.5 284, 105 270, 103.5 258 Z"
-                                fill={deriveMaterialTones(config.skinTone).shadow}
-                                opacity="0.35"
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <path
-                                d={
-                                  isFeminineTrousers
-                                    ? 'M87.5 256 A8.5 8.5 0 0 1 104.5 256 C105.5 270, 104 285, 102 306 A5.5 5.5 0 0 1 90 306 C88 285, 86.5 270, 87.5 256 Z'
-                                    : 'M86 256 A10 10 0 0 1 106 256 C106.5 274, 105 290, 103 306 A7 7 0 0 1 89 306 C87 290, 85.5 274, 86 256 Z'
-                                }
-                                fill={lowerLegColor}
-                              />
-                              <path
-                                d={
-                                  isFeminineTrousers
-                                    ? 'M99.5 258 C101.5 272, 101 286, 99 305 L101.5 305 C103.5 286, 105 272, 104 258 Z'
-                                    : 'M100 258 C102 274, 101 290, 99 305 L102 305 C104 290, 106 274, 105 258 Z'
-                                }
-                                fill={deriveMaterialTones(bStyle === 'shorts' ? config.skinTone : config.bottomColor).shadow}
-                                opacity="0.4"
-                              />
-                            </>
-                          )}
-                          {bStyle === 'joggers' && (
-                            <>
-                              <line x1={isFeminineTrousers ? 88.5 : 87} y1="258" x2={isFeminineTrousers ? 90.5 : 89} y2="300" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
-                              <rect x={isFeminineTrousers ? 89.5 : 88} y="300" width={isFeminineTrousers ? 13 : 16} height="5" rx="2" fill={pantsShade} />
-                            </>
-                          )}
-                          {bStyle === 'jeans' && (
-                            <rect x={isFeminineTrousers ? 89.5 : 88} y="300" width={isFeminineTrousers ? 13 : 16} height="4.5" rx="1.5" fill={shadeColor(config.bottomColor, 18)} />
-                          )}
-                          {/* Left Shoe / Foot (Style & Direction-aware) */}
-                          <g
-                            data-canonical-bone="leftAnkle"
-                            transform={leftAnkleAngle !== 0 ? `rotate(${leftAnkleAngle} 96 303)` : undefined}
-                          >
-                            <g transform="translate(86, 303)">
-                              {renderShoeShape('left')}
-                            </g>
-                          </g>
-                          {renderBoneOverlay(
-                            'leftKnee',
-                            96,
-                            256,
-                            96,
-                            308,
-                            leftHipAngle,
-                            'Sol Diz (Alt Bacak)'
-                          )}
-                        </g>
-                      </g>
-                        );
-
-                        const rightLegNode = (
-                          /* RIGHT LEG (Hip Pivot at 124, 202 inside Pelvis) */
-                      <g key="right-leg" transform={`rotate(${rightHipAngle} 124 202)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Upper Leg (Thigh) */}
-                        {bStyle === 'skirt' ? (
-                          <>
-                            <path
-                              d="M113.5 202 A10.5 10.5 0 0 1 134.5 202 C134.5 222, 133.5 240, 132 256 A8 8 0 0 1 116 256 C114.5 240, 113.5 222, 113.5 202 Z"
-                              fill={config.skinTone}
-                            />
-                            <path
-                              d="M128.5 204 C130 222, 130 240, 128.5 255 L131.5 255 C133 240, 134 222, 133.5 204 Z"
-                              fill={deriveMaterialTones(config.skinTone).shadow}
-                              opacity="0.35"
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <path
-                              d={
-                                isFeminineTrousers
-                                  ? 'M113 202 A11 11 0 0 1 135 202 C135.5 222, 134.5 240, 132.5 256 A8.5 8.5 0 0 1 115.5 256 C113.5 240, 112.5 222, 113 202 Z'
-                                  : 'M112 202 A12 12 0 0 1 136 202 C136.5 222, 135.5 240, 134 256 A10 10 0 0 1 114 256 C112.5 240, 111.5 222, 112 202 Z'
-                              }
-                              fill={bottomFill}
-                            />
-                            <path
-                              d={
-                                isFeminineTrousers
-                                  ? 'M128.5 204 C130.5 222, 130.5 240, 128.5 255 L132 255 C134 240, 135 222, 134 204 Z'
-                                  : 'M129 204 C131 222, 131 240, 129 255 L133 255 C135 240, 136 222, 135 204 Z'
-                              }
-                              fill={deriveMaterialTones(config.bottomColor).shadow}
-                              opacity="0.4"
-                            />
-                          </>
-                        )}
-                        {bStyle === 'shorts' && (
-                          <>
-                            <path
-                              d="M112 202 A12 12 0 0 1 136 202 L135 256 A10 10 0 0 1 113 256 Z"
-                              fill={config.skinTone}
-                            />
-                            <path
-                              d="M112 202 A12 12 0 0 1 136 202 L135 234 L113 234 Z"
-                              fill={bottomFill}
-                            />
-                          </>
-                        )}
-                        {bStyle === 'joggers' && (
-                          <line x1="134" y1="205" x2="133" y2="254" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
-                        )}
-                        {bStyle === 'jeans' && (
-                          <path d="M122 202 Q128 208 133 202" fill="none" stroke={pantsShade} strokeWidth="1.4" />
-                        )}
-                        {renderBoneOverlay('rightHip', 124, 202, 124, 252, 0, 'Sağ Kalça (Üst Bacak)')}
-                        {/* KNEE PIVOT (at 124, 256) - Invisible seamless joint */}
-                        <g transform={`rotate(${rightKneeAngle} 124 256)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                          {bStyle === 'skirt' ? (
-                            <>
-                              <path
-                                d="M116 256 A8 8 0 0 1 132 256 C133.5 268, 131.5 282, 129 306 A5 5 0 0 1 119 306 C116.5 282, 114.5 268, 116 256 Z"
-                                fill={lowerLegColor}
-                              />
-                              <path
-                                d="M127.5 258 C129.5 270, 129 284, 127 305 L129 305 C131.5 284, 133 270, 131.5 258 Z"
-                                fill={deriveMaterialTones(config.skinTone).shadow}
-                                opacity="0.35"
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <path
-                                d={
-                                  isFeminineTrousers
-                                    ? 'M115.5 256 A8.5 8.5 0 0 1 132.5 256 C133.5 270, 131.5 285, 129.5 306 A5.5 5.5 0 0 1 117.5 306 C115.5 285, 114.5 270, 115.5 256 Z'
-                                    : 'M114 256 A10 10 0 0 1 134 256 C134.5 274, 133 290, 131 306 A7 7 0 0 1 117 306 C115 290, 113.5 274, 114 256 Z'
-                                }
-                                fill={lowerLegColor}
-                              />
-                              <path
-                                d={
-                                  isFeminineTrousers
-                                    ? 'M127.5 258 C129.5 272, 129 286, 127 305 L129 305 C131 286, 133 272, 132 258 Z'
-                                    : 'M128 258 C130 274, 129 290, 127 305 L130 305 C132 290, 134 274, 133 258 Z'
-                                }
-                                fill={deriveMaterialTones(bStyle === 'shorts' ? config.skinTone : config.bottomColor).shadow}
-                                opacity="0.4"
-                              />
-                            </>
-                          )}
-                          {bStyle === 'joggers' && (
-                            <>
-                              <line x1={isFeminineTrousers ? 131.5 : 133} y1="258" x2={isFeminineTrousers ? 129.5 : 131} y2="300" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
-                              <rect x={isFeminineTrousers ? 117.5 : 116} y="300" width={isFeminineTrousers ? 13 : 16} height="5" rx="2" fill={pantsShade} />
-                            </>
-                          )}
-                          {bStyle === 'jeans' && (
-                            <rect x={isFeminineTrousers ? 117.5 : 116} y="300" width={isFeminineTrousers ? 13 : 16} height="4.5" rx="1.5" fill={shadeColor(config.bottomColor, 18)} />
-                          )}
-                          {/* Right Shoe / Foot (Style & Direction-aware) */}
-                          <g
-                            data-canonical-bone="rightAnkle"
-                            transform={rightAnkleAngle !== 0 ? `rotate(${rightAnkleAngle} 124 303)` : undefined}
-                          >
-                            <g transform="translate(114, 303)">
-                              {renderShoeShape('right')}
-                            </g>
-                          </g>
-                          {renderBoneOverlay(
-                            'rightKnee',
-                            124,
-                            256,
-                            124,
-                            308,
-                            rightHipAngle,
-                            'Sağ Diz (Alt Bacak)'
-                          )}
-                        </g>
-                      </g>
-                        );
-
-                        return headDirection === 'right' ? (
-                          <>
-                            {rightLegNode}
-                            {leftLegNode}
-                          </>
-                        ) : (
-                          <>
-                            {leftLegNode}
-                            {rightLegNode}
-                          </>
-                        );
-                      })()}
-
-                      {/* Tucked waist-bridge behind classic pelvis/skirt so spine tilt never opens a gap at the waist */}
-                      {spineAngle !== 0 && (
-                        <g transform={`rotate(${spineAngle} 110 196)`}>
-                          <path
-                            d={
-                              config.genderAge === 'female'
-                                ? 'M82 174 L138 174 L139 216 Q110 220 81 216 Z'
-                                : 'M80 174 L140 174 L138 216 Q110 220 82 216 Z'
-                            }
-                            fill={torsoFill}
-                          />
-                          {config.outfitStyle === 'open-overshirt' && (
-                            <rect x="96" y="174" width="28" height="42" fill={secondaryTop} />
-                          )}
-                        </g>
-                      )}
-
-                      {/* A-Line Skirt overlay when bottomStyle === 'skirt' */}
-                      {bStyle === 'skirt' && (
-                        <g>
-                          <path
-                            d="M82 191 L138 191 L148 244 Q110 250 72 244 Z"
-                            fill={bottomFill}
-                          />
-                          <path
-                            d="M74 241 Q110 247 146 241"
-                            fill="none"
-                            stroke={pantsShade}
-                            strokeWidth="1.5"
-                          />
-                        </g>
-                      )}
-                    </g>
-                  </g>
-                )}
-
-                {/* Back hair behind torso & neck */}
-                {useDicebear && (
-                  <g
-                    data-rig-group="back-hair-collar-base"
-                    transform={`translate(${collarAnchorInRootSpace.x}, ${collarAnchorInRootSpace.y}) scale(${prop.headScale}) rotate(${torsoCumulativeAngleDeg + legacyHeadTiltAngle + speechHeadTilt}) translate(-110, -114)`}
-                  >
-                    <g
-                      data-rig-group="back-hair-neck-carrier"
-                      transform={neckAngle !== 0 ? `rotate(${neckAngle} 110 114)` : undefined}
-                    >
-                      <g
-                        data-rig-group="back-hair-head-carrier"
-                        transform={
-                          canonicalHeadAngle !== 0 || speechHeadBobY !== 0
-                            ? `translate(0, ${speechHeadBobY}) rotate(${canonicalHeadAngle} 110 105)`
-                            : undefined
-                        }
-                      >
-                        {renderDicebearBackHair()}
-                      </g>
-                    </g>
-                  </g>
-                )}
-
-                {/* ============================================================
-            2. SEAMLESS LINELESS TORSO, OUTFITS & ARTICULATED ARMS/HANDS
-           ============================================================ */}
-                <g
-                  transform={`translate(110, 155) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-110, -155)`}
-                >
-                  <g
-                    data-canonical-bone="pelvis"
-                    transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 110 ${classicUpperPelvisPivotY})` : undefined}
-                  >
-                    <g
-                      data-canonical-bone="spine"
-                      transform={spineAngle !== 0 ? `rotate(${spineAngle} 110 196)` : undefined}
-                    >
-                      <g
-                        data-canonical-bone="chest"
-                        transform={chestAngle !== 0 ? `rotate(${chestAngle} 110 155)` : undefined}
-                      >
-                        {(() => {
-                          const classicTorsoD = isChefPrototypeHead
-                            ? 'M68 119 C80 111, 140 111, 152 119 C154 125, 148 152, 142 175 L140 197 Q110 202 80 197 L78 175 C72 152, 66 125, 68 119 Z'
-                            : config.genderAge === 'female'
-                              ? 'M97 113 C89 114, 82 117, 77 121 A8 8 0 0 0 69 129 A8 8 0 0 0 77 137 C79 147, 81 154, 83 161 C84 174, 80 189, 81 197 Q110 202 139 197 C140 189, 136 174, 137 161 C139 154, 141 147, 143 137 A8 8 0 0 0 151 129 A8 8 0 0 0 143 121 C138 117, 131 114, 123 113 Q110 112 97 113 Z'
-                              : 'M97 113 C89 114, 82 117, 77 121 A8 8 0 0 0 69 129 A8 8 0 0 0 77 137 C79 152, 80 164, 80 174 L82 197 Q110 202 138 197 L140 174 C140 164, 141 152, 143 137 A8 8 0 0 0 151 129 A8 8 0 0 0 143 121 C138 117, 131 114, 123 113 Q110 112 97 113 Z';
-                          const classicTorsoBodyNode = (
-                            <g key="classic-torso-body">
-                              {/* TORSO BASE SILHOUETTE (Anatomical 2D Vector Contour + Concentric Shoulder Sockets) */}
-                        <path
-                          d={classicTorsoD}
-                          fill={torsoFill}
-                        />
-                        <path
-                          d={
-                            config.genderAge === 'female'
-                              ? 'M129 140 L141 140 C139 149, 138 155, 137 161 C136 174, 140 189, 139 197 L124 198 C128 175, 129 156, 129 140 Z'
-                              : 'M129 140 L142 140 C141 153, 140 164, 140 174 L138 197 L124 198 C128 175, 129 156, 129 140 Z'
-                          }
-                          fill={deriveMaterialTones(config.topColor).shadow}
-                          opacity="0.18"
-                          pointerEvents="none"
-                        />
-                        <path
-                          d={classicTorsoD}
-                          fill={`url(#${patternUid}-torso-volume)`}
-                          pointerEvents="none"
-                        />
-                        {/* Neck-to-collar skin bridge (prevents torso top stroke from cutting across the throat) */}
-                        <path
-                          d="M99 113 Q110 117 121 113 L118 121 L102 121 Z"
-                          fill={config.skinTone}
-                          pointerEvents="none"
-                        />
-                        {/* Subtle shoulder & chest fold detail */}
-                        <path
-                          d="M84 126 Q90 142 86 158 M136 126 Q130 142 134 158"
-                          fill="none"
-                          stroke={shadeColor(config.topColor, -18)}
-                          strokeWidth="1.1"
-                          strokeLinecap="round"
-                          opacity="0.35"
-                        />
-                        {topPat === 'cuff-striped' && (
-                          <g>
-                            <path d="M88 117 Q110 127 132 117" fill="none" stroke={secondaryTop} strokeWidth="3.5" strokeLinecap="round" />
-                            <line x1="82" y1="194" x2="138" y2="194" stroke={secondaryTop} strokeWidth="3.5" />
-                          </g>
-                        )}
-
-                        {/* OUTFIT DETAILS MATCHING IMAGE 2 TEMPLATES */}
-                        {/* 1. Open Overshirt over Inner Tee (Image 2, Character 4) */}
-                        {config.outfitStyle === 'open-overshirt' && (
-                          <g>
-                            {/* Inner crew-neck T-shirt */}
-                            <rect x="96" y="117" width="28" height="78" fill={secondaryTop} />
-                            {/* Collar folds */}
-                            <polygon
-                              points="94,115 84,126 96,130"
-                              fill={shadeColor(config.topColor, -12)}
-                            />
-                            <polygon
-                              points="126,115 136,126 124,130"
-                              fill={shadeColor(config.topColor, -12)}
-                            />
-                            {/* Subtle vertical lapel edge lines */}
-                            <line
-                              x1="96"
-                              y1="118"
-                              x2="96"
-                              y2="198"
-                              stroke={shadeColor(config.topColor, -14)}
-                              strokeWidth="1.5"
-                            />
-                            <line
-                              x1="124"
-                              y1="118"
-                              x2="124"
-                              y2="198"
-                              stroke={shadeColor(config.topColor, -14)}
-                              strokeWidth="1.5"
-                            />
-                          </g>
-                        )}
-
-                        {/* 2. Collared Shirt with Belt (pocket-shirt or collared-belted-shirt) */}
-                        {(config.outfitStyle === 'pocket-shirt' ||
-                          config.outfitStyle === 'collared-belted-shirt') && (
-                            <g>
-                              {/* V-neck skin opening */}
-                              <polygon points="103,116 117,116 110,130" fill={config.skinTone} />
-                              {/* Shirt Collar */}
-                              <polygon
-                                points="101,115 92,126 108,129"
-                                fill={shadeColor(config.topColor, -14)}
-                              />
-                              <polygon
-                                points="119,115 128,126 112,129"
-                                fill={shadeColor(config.topColor, -14)}
-                              />
-                              {/* Center placket */}
-                              <line
-                                x1="110"
-                                y1="130"
-                                x2="110"
-                                y2="192"
-                                stroke={shadeColor(config.topColor, -16)}
-                                strokeWidth="1.6"
-                              />
-                              {/* Two Chest Pockets */}
-                              <rect
-                                x="88"
-                                y="142"
-                                width="14"
-                                height="15"
-                                rx="2"
-                                fill="none"
-                                stroke={shadeColor(config.topColor, -20)}
-                                strokeWidth="1.5"
-                              />
-                              <path
-                                d="M88 142 L95 147 L102 142"
-                                fill="none"
-                                stroke={shadeColor(config.topColor, -20)}
-                                strokeWidth="1.5"
-                              />
-                              <rect
-                                x="118"
-                                y="142"
-                                width="14"
-                                height="15"
-                                rx="2"
-                                fill="none"
-                                stroke={shadeColor(config.topColor, -20)}
-                                strokeWidth="1.5"
-                              />
-                              <path
-                                d="M118 142 L125 147 L132 142"
-                                fill="none"
-                                stroke={shadeColor(config.topColor, -20)}
-                                strokeWidth="1.5"
-                              />
-                              {/* Leather Belt & Gold Buckle */}
-                              <rect x="82" y="191" width="56" height="7" fill="#6b3410" />
-                              <ellipse cx="110" cy="194.5" rx="5.5" ry="4" fill="#eab308" />
-                            </g>
-                          )}
-
-                        {/* 3. Buttoned Senior Shirt / Cardigan (Image 2, Character 6) */}
-                        {config.outfitStyle === 'button-cardigan' && (
-                          <g>
-                            <polygon points="103,116 117,116 110,129" fill={config.skinTone} />
-                            <polygon
-                              points="101,115 93,125 108,128"
-                              fill={shadeColor(config.topColor, -15)}
-                            />
-                            <polygon
-                              points="119,115 127,125 112,128"
-                              fill={shadeColor(config.topColor, -15)}
-                            />
-                            {[138, 152, 166, 180].map((by) => (
-                              <circle
-                                key={by}
-                                cx="110"
-                                cy={by}
-                                r="2.2"
-                                fill={shadeColor(config.topColor, -25)}
-                              />
-                            ))}
-                          </g>
-                        )}
-
-                        {/* 4. Raglan Tee (Image 2, Character 2) */}
-                        {config.outfitStyle === 'raglan-tee' && (
-                          <g>
-                            {/* Colored Raglan Shoulder Stripes & Neckband */}
-                            <path
-                              d="M74 118 L95 116 L84 146 Z"
-                              fill={config.topColor}
-                            />
-                            <path
-                              d="M146 118 L125 116 L136 146 Z"
-                              fill={config.topColor}
-                            />
-                            <path
-                              d="M95 116 Q110 124 125 116"
-                              fill="none"
-                              stroke={config.topColor}
-                              strokeWidth="4"
-                            />
-                            {/* Chest Emblem Illustration */}
-                            <circle cx="110" cy="148" r="12" fill={config.topColor} opacity="0.2" />
-                            <polygon points="102,150 118,144 112,156" fill={config.topColor} />
-                          </g>
-                        )}
-
-                        {/* 5. Graphic Tee / Flame Sweater (Image 2, Character 1 & 3) */}
-                        {config.outfitStyle === 'graphic-tee' && (
-                          <g>
-                            {/* Stylized flame / wave graphic along bottom of shirt */}
-                            <path
-                              d="M82 198 L85 176 L92 188 L99 168 L106 185 L112 164 L119 184 L126 170 L132 188 L138 176 L138 198 Z"
-                              fill={secondaryTop}
-                            />
-                            <path
-                              d="M84 198 L88 184 L95 192 L102 178 L110 190 L117 176 L124 190 L131 182 L136 198 Z"
-                              fill="#facc15"
-                            />
-                            <path
-                              d="M82 196 L138 196"
-                              stroke="#ef4444"
-                              strokeWidth="3"
-                            />
-                          </g>
-                        )}
-
-                        {/* 6. Lab Coat (Doktor, Bilim İnsanı, Diş Hekimi) */}
-                        {config.outfitStyle === 'lab-coat' && (
-                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                            {/* Inner shirt */}
-                            <path d="M94 116 L126 116 L110 172 Z" fill={secondaryTop} />
-                            {/* Tailored lapels */}
-                            <path d="M92 115 L83 148 L106 164 L103 136 Z" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="1" />
-                            <path d="M128 115 L137 148 L114 164 L117 136 Z" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="1" />
-                            {/* Center coat placket & buttons */}
-                            <line x1="110" y1="168" x2="110" y2="198" stroke="#cbd5e1" strokeWidth="1.8" />
-                            <circle cx="110" cy="175" r="2" fill="#94a3b8" />
-                            <circle cx="110" cy="187" r="2" fill="#94a3b8" />
-                            {/* Stitched chest pocket + pen */}
-                            <rect x="118" y="138" width="13" height="12" rx="2" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.1" />
-                            <line x1="122" y1="133" x2="122" y2="139" stroke="#0284c7" strokeWidth="1.8" />
-                          </g>
-                        )}
-
-                        {/* 7. Formal Suit */}
-                        {config.outfitStyle === 'formal-suit' && (
-                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                            <polygon points="96,116 124,116 110,164" fill="#f8fafc" />
-                            <path d="M107 120 H113 L114.5 156 L110 165 L105.5 156 Z" fill="#dc2626" />
-                            <path d="M108 122 L112 122 L110 127 Z" fill="#991b1b" />
-                            <path
-                              d="M94 115 L85 150 L107 162 L103 136 Z"
-                              fill={shadeColor(config.topColor, -16)}
-                            />
-                            <path
-                              d="M126 115 L135 150 L113 162 L117 136 Z"
-                              fill={shadeColor(config.topColor, -16)}
-                            />
-                            <rect x="119" y="139" width="11" height="2.2" rx="1" fill="#f8fafc" opacity="0.85" />
-                          </g>
-                        )}
-
-                        {/* 8. Casual Hoodie */}
-                        {config.outfitStyle === 'casual-hoodie' && (
-                          <g>
-                            <path
-                              d="M88 117 Q110 128 132 117"
-                              fill="none"
-                              stroke={shadeColor(config.topColor, -18)}
-                              strokeWidth="3"
-                            />
-                            <line x1="102" y1="122" x2="102" y2="144" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                            <line x1="118" y1="122" x2="118" y2="144" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                            <rect
-                              x="90"
-                              y="168"
-                              width="40"
-                              height="22"
-                              rx="6"
-                              fill={shadeColor(config.topColor, -12)}
-                            />
-                          </g>
-                        )}
-
-                        {/* 9. Space Suit */}
-                        {config.outfitStyle === 'space-suit' && (
-                          <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                            {/* Collar ring & shoulder harness */}
-                            <path d="M90 117 Q110 126 130 117" fill="none" stroke="#94a3b8" strokeWidth="4" />
-                            <line x1="90" y1="122" x2="88" y2="196" stroke="#cbd5e1" strokeWidth="2.4" />
-                            <line x1="130" y1="122" x2="132" y2="196" stroke="#cbd5e1" strokeWidth="2.4" />
-                            {/* Chest life-support module */}
-                            <rect x="92" y="136" width="36" height="26" rx="5" fill={shadeColor(config.topColor, -28)} stroke="#64748b" strokeWidth="1.2" />
-                            <rect x="96" y="140" width="28" height="7" rx="2" fill="#0f172a" />
-                            <circle cx="101" cy="154" r="3" fill="#38bdf8" />
-                            <circle cx="110" cy="154" r="3" fill="#4ade80" />
-                            <circle cx="119" cy="154" r="3" fill="#fb7185" />
-                            {/* Utility belt */}
-                            <rect x="82" y="180" width="56" height="8" rx="2" fill="#64748b" />
-                            <rect x="103" y="179" width="14" height="10" rx="2" fill="#e2e8f0" />
-                          </g>
-                        )}
-
-                        {/* 10. School Vest */}
-                        {config.outfitStyle === 'school-vest' && (
-                          <g>
-                            <polygon points="94,116 126,116 110,146" fill="#ffffff" />
-                            <circle cx="124" cy="144" r="5" fill="#eab308" />
-                          </g>
-                        )}
-
-                        {/* 11. Engineer / Architect Reflective Vest */}
-                        {config.outfitStyle === 'engineer-vest' && (
-                          <g>
-                            {/* Inner shirt V-neck */}
-                            <polygon points="95,116 125,116 110,144" fill={secondaryTop} />
-                            {/* Center zipper */}
-                            <line x1="110" y1="144" x2="110" y2="197" stroke={shadeColor(config.topColor, -24)} strokeWidth="2" />
-                            {/* Reflective horizontal & vertical strips */}
-                            <rect x="81" y="164" width="58" height="6" fill="#e2e8f0" opacity="0.95" />
-                            <rect x="81" y="175" width="58" height="4" fill="#cbd5e1" opacity="0.9" />
-                            <rect x="91" y="118" width="6" height="46" fill="#e2e8f0" opacity="0.92" />
-                            <rect x="123" y="118" width="6" height="46" fill="#e2e8f0" opacity="0.92" />
-                            {/* Utility chest pocket */}
-                            <rect x="86" y="138" width="14" height="14" rx="2" fill={shadeColor(config.topColor, -14)} />
-                          </g>
-                        )}
-
-                        {/* 12. School Uniform (Sweater Vest + Shirt + Tie/Bowtie) */}
-                        {config.outfitStyle === 'school-uniform' && (
-                          <g>
-                            {/* Crisp white collar & V-neck */}
-                            <polygon points="94,116 126,116 110,148" fill="#ffffff" />
-                            <polygon points="94,116 88,128 103,125" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1" />
-                            <polygon points="126,116 132,128 117,125" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1" />
-                            {/* Tie */}
-                            <polygon points="107,121 113,121 114,144 110,152 106,144" fill={secondaryTop} />
-                            {/* Gold crest */}
-                            <circle cx="125" cy="144" r="5" fill="#eab308" />
-                            {/* Ribbed hem */}
-                            <rect x="82" y="191" width="56" height="7" fill={shadeColor(config.topColor, -18)} />
-                          </g>
-                        )}
-
-                    {/* 13. Sport Zip Tracksuit */}
-                    {config.outfitStyle === 'tracksuit-zip' && (
-                      <g>
-                        {/* Sport stand collar */}
-                        <path d="M94 117 Q110 123 126 117 L123 127 Q110 132 97 127 Z" fill={secondaryTop} />
-                        {/* Full front zipper */}
-                        <line x1="110" y1="127" x2="110" y2="198" stroke="#f8fafc" strokeWidth="2.5" />
-                        <rect x="107.5" y="130" width="5" height="6" rx="1" fill="#e2e8f0" />
-                        {/* Chest sporty diagonal stripes */}
-                        <polygon points="82,148 138,140 138,146 82,154" fill={secondaryTop} opacity="0.9" />
-                      </g>
-                    )}
-
-                    {/* 14. Historical Narrator Cloak & Vest */}
-                    {config.outfitStyle === 'historical-cloak' && (
-                      <g>
-                        {/* Cloak shoulder drape */}
-                        <path d="M74 118 Q110 138 146 118 L149 148 Q110 162 71 148 Z" fill={shadeColor(config.topColor, -22)} />
-                        {/* Inner tunic shirt */}
-                        <polygon points="98,120 122,120 110,156" fill={secondaryTop} />
-                        {/* Cloak clasp & chain */}
-                        <circle cx="96" cy="128" r="4" fill="#eab308" />
-                        <circle cx="124" cy="128" r="4" fill="#eab308" />
-                        <path d="M96 128 Q110 136 124 128" fill="none" stroke="#eab308" strokeWidth="2" />
-                        {/* Waist sash */}
-                        <rect x="82" y="182" width="56" height="10" rx="2" fill={secondaryTop} />
-                      </g>
-                    )}
-
-                    {/* 15. Uniform Belted (Polis, İtfaiyeci, Hemşire, Pilot, Veteriner) */}
-                    {config.outfitStyle === 'uniform-belted' && (
-                      <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Tailored collar & lapel fold */}
-                        <path d="M96 116 L124 116 L110 137 Z" fill={secondaryTop} opacity="0.4" />
-                        <path d="M95 116 L88 128 L104 126 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
-                        <path d="M125 116 L132 128 L116 126 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
-                        {/* Center button placket */}
-                        <line x1="110" y1="136" x2="110" y2="180" stroke={shadeColor(config.topColor, -22)} strokeWidth="1.4" />
-                        <circle cx="110" cy="146" r="1.8" fill={secondaryTop} />
-                        <circle cx="110" cy="161" r="1.8" fill={secondaryTop} />
-                        {/* Stitched chest pocket & badge */}
-                        <rect x="117" y="131" width="13" height="11" rx="2" fill={shadeColor(config.topColor, -14)} stroke={secondaryTop} strokeWidth="0.9" />
-                        <line x1="118.5" y1="134" x2="128.5" y2="134" stroke={secondaryTop} strokeWidth="1.4" />
-                        {/* Utility belt & metallic buckle */}
-                        <rect x="81" y="179" width="58" height="8.5" rx="2" fill="#1e293b" />
-                        <rect x="104" y="178" width="12" height="10.5" rx="2" fill="#fbbf24" stroke="#b45309" strokeWidth="0.9" />
-                        <rect x="107" y="180.5" width="6" height="5.5" rx="1" fill="#1e293b" />
-                      </g>
-                    )}
-
-                    {/* 16. Chef Apron (Double-Breasted Mandarin Jacket + Charcoal Tied Waist Apron) */}
-                    {config.outfitStyle === 'chef-apron' && (
-                      <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Stand-up Mandarin collar with dark piping + V-neck skin */}
-                        <path
-                          d="M95 113 Q110 116 125 113 L123 121 Q110 124 97 121 Z"
-                          fill="#ffffff"
-                          stroke="#475569"
-                          strokeWidth="1.3"
-                        />
-                        <path d="M96 113 Q110 116 124 113" fill="none" stroke="#1e293b" strokeWidth="1.5" />
-                        <path d="M104 116 L116 116 L110 125 Z" fill={config.skinTone} />
-                        {/* Double-breasted front overlap flap & 6 dark buttons */}
-                        <path
-                          d="M110 124 L126 121 L128 180 L94 180 L95 124 Z"
-                          fill="#f8fafc"
-                          stroke="#cbd5e1"
-                          strokeWidth="1.2"
-                        />
-                        {[131, 148, 165].map((by) => (
-                          <g key={by}>
-                            <circle cx="101" cy={by} r="2.3" fill="#1e293b" />
-                            <circle cx="121" cy={by} r="2.3" fill="#1e293b" />
-                          </g>
-                        ))}
-                        {/* Subtle fabric fold lines */}
-                        <path d="M87 148 Q91 164 89 178 M133 148 Q129 164 131 178" fill="none" stroke="#cbd5e1" strokeWidth="1.2" />
-                        {/* Charcoal-black waist apron + bow tie + stitched center pocket */}
-                        <path
-                          d="M79 177 Q110 175 141 177 L144 240 Q110 245 76 240 Z"
-                          fill={secondaryTop}
-                          stroke="#18181b"
-                          strokeWidth="1.4"
-                        />
-                        {/* Waistband */}
-                        <rect x="80" y="176" width="60" height="7" rx="2" fill={shadeColor(secondaryTop, -10)} stroke="#18181b" strokeWidth="1.2" />
-                        {/* Apron bow knot & hanging ties */}
-                        <path d="M110 180 L102 175 Q100 179 104 182 Z M110 180 L118 175 Q120 179 116 182 Z" fill={shadeColor(secondaryTop, 12)} stroke="#18181b" strokeWidth="1" />
-                        <path d="M108 182 L103 196 M112 182 L117 196" stroke="#18181b" strokeWidth="2.4" />
-                        <circle cx="110" cy="180" r="2.6" fill={shadeColor(secondaryTop, 16)} stroke="#18181b" strokeWidth="1" />
-                        {/* Stitched front apron pocket */}
-                        <path
-                          d="M95 190 H125 V211 L120 216 H100 L95 211 Z"
-                          fill={shadeColor(secondaryTop, 8)}
-                          stroke="#52525b"
-                          strokeWidth="1.1"
-                          strokeDasharray="2.5 2"
-                        />
-                      </g>
-                    )}
-
-                    {/* 17. Painter Apron */}
-                    {config.outfitStyle === 'painter-apron' && (
-                      <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Neck strap */}
-                        <path d="M94 117 L94 134 M126 117 L126 134" stroke={shadeColor(secondaryTop, -18)} strokeWidth="3.2" />
-                        <path
-                          d="M86 132 Q110 130 134 132 L136 197 Q110 201 84 197 Z"
-                          fill={secondaryTop}
-                          stroke={shadeColor(secondaryTop, -22)}
-                          strokeWidth="1.2"
-                        />
-                        {/* Stitched front pocket */}
-                        <rect x="95" y="164" width="30" height="19" rx="3" fill={shadeColor(secondaryTop, -12)} />
-                        {/* Organic paint splatters */}
-                        <path d="M95 148 Q101 144 103 151 Q99 156 94 152 Z" fill="#3b82f6" />
-                        <circle cx="104" cy="155" r="1.8" fill="#3b82f6" />
-                        <path d="M114 143 Q122 141 121 148 Q115 151 112 146 Z" fill="#eab308" />
-                        <path d="M106 172 Q113 169 115 176 Q108 180 104 176 Z" fill="#ef4444" />
-                      </g>
-                    )}
-
-                    {/* 18. Overalls (Çiftçi / Tamirci) */}
-                    {config.outfitStyle === 'overalls' && (
-                      <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        {/* Straps */}
-                        <rect x="90" y="117" width="8.5" height="30" rx="2" fill={secondaryTop} />
-                        <rect x="121.5" y="117" width="8.5" height="30" rx="2" fill={secondaryTop} />
-                        {/* Bib & lower torso */}
-                        <path
-                          d="M85 143 H135 L138 197 Q110 201 82 197 Z"
-                          fill={secondaryTop}
-                          stroke={shadeColor(secondaryTop, -20)}
-                          strokeWidth="1.1"
-                        />
-                        {/* Stitched bib pocket */}
-                        <path
-                          d="M97 154 H123 V169 Q110 174 97 169 Z"
-                          fill={shadeColor(secondaryTop, -14)}
-                          stroke={shadeColor(secondaryTop, 18)}
-                          strokeWidth="0.9"
-                          strokeDasharray="2.5 2"
-                        />
-                        {/* Brass overall buckles */}
-                        <circle cx="94.2" cy="147" r="2.6" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
-                        <circle cx="125.8" cy="147" r="2.6" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
-                      </g>
-                    )}
-                            </g>
-                          );
-
-                          const classicLeftArmNode = !portraitMode ? (
-                            /* LEFT ARM (Rendered AFTER torso & belt so arm/props stay in front!) */
-                      <g key="classic-left-arm" transform={`${isChefPrototypeHead ? 'translate(-5, 0) ' : ''}rotate(${leftShoulderAngle} 77 129)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        <path
-                          d={
-                            isChefPrototypeHead
-                              ? 'M67 129 A10 10 0 0 1 87 129 C88 142, 87 154, 86 166 A8 8 0 0 1 69 166 C68 154, 67 142, 67 129 Z'
-                              : 'M69 129 A8 8 0 0 1 85 129 C85.5 142, 85.5 154, 85 166 A7.5 7.5 0 0 1 70 166 C69.5 154, 69 142, 69 129 Z'
-                          }
-                          fill={upperSleeveColor}
-                        />
-                        <path
-                          d="M81 141 C82.5 149, 82.8 157, 82 165 L84.5 165 C85.2 157, 85.5 149, 84.5 141 Z"
-                          fill={deriveMaterialTones(upperSleeveColor).shadow}
-                          opacity="0.26"
-                        />
-                        {config.outfitStyle === 'chef-apron' && (
-                          <rect
-                            x="68.5"
-                            y="159"
-                            width="18"
-                            height="7.5"
-                            rx="2.8"
-                            fill="#f8fafc"
-                            stroke="#64748b"
-                            strokeWidth="1.25"
-                          />
-                        )}
-                        {config.outfitStyle === 'pocket-shirt' && (
-                          <rect
-                            x="69"
-                            y="156"
-                            width="16.5"
-                            height="6"
-                            rx="2"
-                            fill={shadeColor(upperSleeveColor, 14)}
-                          />
-                        )}
-                        {config.outfitStyle === 'tracksuit-zip' && (
-                          <line x1="71" y1="131" x2="72" y2="165" stroke={secondaryTop} strokeWidth="2.8" strokeLinecap="round" />
-                        )}
-                        {renderBoneOverlay('leftShoulder', 77, 129, 77.5, 162, 0, 'Sol Omuz (Üst Kol)')}
-                        <g transform={`rotate(${leftElbowAngle} 77.5 166)`}>
-                          <path
-                            d="M70 166 A7.5 7.5 0 0 1 85 166 C85 178, 84.2 190, 83.5 202 A6 6 0 0 1 71.5 202 C70.8 190, 70 178, 70 166 Z"
-                            fill={forearmColor}
-                          />
-                          <path
-                            d="M80.5 168 C81.5 179, 81.5 190, 81 201 L83 201 C83.8 190, 84.5 179, 84 168 Z"
-                            fill={deriveMaterialTones(forearmColor).shadow}
-                            opacity="0.38"
-                          />
-                          {config.outfitStyle === 'tracksuit-zip' && (
-                            <line x1="72" y1="167" x2="73" y2="198" stroke={secondaryTop} strokeWidth="2.6" strokeLinecap="round" />
-                          )}
-                          {!isShortOrRolledSleeve && topPat === 'cuff-striped' && (
-                            <rect x="71" y="195" width="13" height="4.5" rx="1.5" fill={secondaryTop} />
-                          )}
-                          {renderBoneOverlay(
-                            'leftElbow',
-                            77.5,
-                            166,
-                            77.5,
-                            199,
-                            leftShoulderAngle,
-                            'Sol Dirsek (Ön Kol)'
-                          )}
-                          {config.pose === 'clipboard' &&
-                            renderClipboardPenProp(77.5, 202, leftWristAngle)}
-                          {renderArticulatedHand(
-                            'left',
-                            effectiveHandSkinTone,
-                            leftHandGesture,
-                            leftWristAngle,
-                            77.5,
-                            202,
-                            1.0
-                          )}
-                          {config.handPropSide === 'left' &&
-                            renderHandProp(
-                              config.handProp,
-                              'left',
-                              77.5,
-                              202,
-                              leftWristAngle,
-                              leftShoulderAngle + leftElbowAngle,
-                              { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
-                            )}
-                          <g transform={`rotate(${leftWristAngle} 77.5 202)`}>
-                            {renderBoneOverlay(
-                              'leftWrist',
-                              77.5,
-                              202,
-                              77.5,
-                              216,
-                              leftShoulderAngle + leftElbowAngle,
-                              'Sol Bilek & El'
-                            )}
-                          </g>
-                        </g>
-                      </g>
-                          ) : null;
-
-                          const classicRightArmNode = !portraitMode ? (
-                            /* RIGHT ARM (Rendered AFTER torso & belt so arm/props stay in front!) */
-                      <g key="classic-right-arm" transform={`${isChefPrototypeHead ? 'translate(5, 0) ' : ''}rotate(${rightShoulderAngle} 143 129)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
-                        <path
-                          d={
-                            isChefPrototypeHead
-                              ? 'M133 129 A10 10 0 0 1 153 129 C153 142, 152 154, 151 166 A8 8 0 0 1 134 166 C133 154, 133 142, 133 129 Z'
-                              : 'M135 129 A8 8 0 0 1 151 129 C151 142, 150.5 154, 150 166 A7.5 7.5 0 0 1 135 166 C134.5 154, 134.5 142, 135 129 Z'
-                          }
-                          fill={upperSleeveColor}
-                        />
-                        <path
-                          d="M146 141 C147.5 149, 147.8 157, 147 165 L149.5 165 C150.2 157, 150.5 149, 149.5 141 Z"
-                          fill={deriveMaterialTones(upperSleeveColor).shadow}
-                          opacity="0.26"
-                        />
-                        {config.outfitStyle === 'chef-apron' && (
-                          <rect
-                            x="133.5"
-                            y="159"
-                            width="18"
-                            height="7.5"
-                            rx="2.8"
-                            fill="#f8fafc"
-                            stroke="#64748b"
-                            strokeWidth="1.25"
-                          />
-                        )}
-                        {config.outfitStyle === 'pocket-shirt' && (
-                          <rect
-                            x="134.5"
-                            y="156"
-                            width="16.5"
-                            height="6"
-                            rx="2"
-                            fill={shadeColor(upperSleeveColor, 14)}
-                          />
-                        )}
-                        {config.outfitStyle === 'tracksuit-zip' && (
-                          <line x1="149" y1="131" x2="148" y2="165" stroke={secondaryTop} strokeWidth="2.8" strokeLinecap="round" />
-                        )}
-                        {renderBoneOverlay('rightShoulder', 143, 129, 142.5, 162, 0, 'Sağ Omuz (Üst Kol)')}
-                        <g transform={`rotate(${rightElbowAngle} 142.5 166)`}>
-                          <path
-                            d="M135 166 A7.5 7.5 0 0 1 150 166 C150 178, 149.2 190, 148.5 202 A6 6 0 0 1 136.5 202 C135.8 190, 135 178, 135 166 Z"
-                            fill={forearmColor}
-                          />
-                          <path
-                            d="M145.5 168 C146.5 179, 146.5 190, 146 201 L148 201 C148.8 190, 149.5 179, 149 168 Z"
-                            fill={deriveMaterialTones(forearmColor).shadow}
-                            opacity="0.38"
-                          />
-                          {config.outfitStyle === 'tracksuit-zip' && (
-                            <line x1="148" y1="167" x2="147" y2="198" stroke={secondaryTop} strokeWidth="2.6" strokeLinecap="round" />
-                          )}
-                          {!isShortOrRolledSleeve && topPat === 'cuff-striped' && (
-                            <rect x="136" y="195" width="13" height="4.5" rx="1.5" fill={secondaryTop} />
-                          )}
-                          {renderBoneOverlay(
-                            'rightElbow',
-                            142.5,
-                            166,
-                            142.5,
-                            199,
-                            rightShoulderAngle,
-                            'Sağ Dirsek (Ön Kol)'
-                          )}
-                          {config.pose === 'phone-call' &&
-                            renderPhoneCallHandProp(142.5, 202, rightWristAngle, animTime)}
-                          {renderArticulatedHand(
-                            'right',
-                            effectiveHandSkinTone,
-                            rightHandGesture,
-                            rightWristAngle,
-                            142.5,
-                            202,
-                            1.0
-                          )}
-                          {(config.handPropSide || 'right') === 'right' &&
-                            renderHandProp(
-                              config.handProp,
-                              'right',
-                              142.5,
-                              202,
-                              rightWristAngle,
-                              rightShoulderAngle + rightElbowAngle,
-                              { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
-                            )}
-                          <g transform={`rotate(${rightWristAngle} 142.5 202)`}>
-                            {renderBoneOverlay(
-                              'rightWrist',
-                              142.5,
-                              202,
-                              142.5,
-                              216,
-                              rightShoulderAngle + rightElbowAngle,
-                              'Sağ Bilek & El'
-                            )}
-                          </g>
-                        </g>
-                      </g>
-                          ) : null;
-
-                          if (headDirection === 'right') {
-                            return (
-                              <>
-                                {classicTorsoBodyNode}
-                                {classicLeftArmNode}
-                              </>
-                            );
-                          }
-                          if (headDirection === 'left') {
-                            return (
-                              <>
-                                {classicTorsoBodyNode}
-                                {classicRightArmNode}
-                              </>
-                            );
-                          }
-                          return (
-                            <>
-                              {classicTorsoBodyNode}
-                              {classicLeftArmNode}
-                              {classicRightArmNode}
-                            </>
-                          );
-                        })()}
-                      </g>
-                    </g>
-                  </g>
-                </g>
-
-          {/* ============================================================
-            3. LINELESS NECK & HEAD WITH FACIAL FEATURES (BAŞ & UZUVLAR)
-           ============================================================ */}
+          {/* 3. REFINED SLENDER-PRO HEAD & NECK (Anchored to scaled collar in root space!) */}
           <g
             data-rig-group="head-collar-base"
             transform={`translate(${collarAnchorInRootSpace.x}, ${collarAnchorInRootSpace.y}) scale(${prop.headScale}) rotate(${torsoCumulativeAngleDeg + legacyHeadTiltAngle + speechHeadTilt}) translate(-110, -114)`}
@@ -8943,7 +7594,6 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
               data-canonical-bone="neck"
               transform={neckAngle !== 0 ? `rotate(${neckAngle} 110 114)` : undefined}
             >
-              {/* Back Hair Layer */}
               {!useDicebear && (
                 <g
                   data-rig-group="vector-back-hair-head-carrier"
@@ -8957,15 +7607,15 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                 </g>
               )}
 
-              {/* Neck (Lineless, anchored at collar 110,114 and tucked deeply into collar) */}
+              {/* Slender Neck anchored at collar (110, 114) and tucked deeply into collar */}
               <g transform={`translate(110, 114) scale(${neckScaleX}, ${neckScaleY}) translate(-110, -114)`}>
                 <path
                   d="M95 82 L125 82 L123 122 Q110 130 97 122 Z"
                   fill={config.skinTone}
                 />
                 {!useDicebear && (
-                  <path
-                    d="M96 102 Q110 112 124 102 L122 115 Q110 120 98 115 Z"
+                  <polygon
+                    points="96,102 124,102 122,115 98,113"
                     fill={neckShadowTone}
                   />
                 )}
@@ -8996,28 +7646,13 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                   </>
                 ) : (
                   <>
-                    {/* Expressive Ears with 3/4 Perspective */}
+                    {/* 3/4 Perspective Ears */}
                     {renderHeadEars(config.skinTone, earInnerTone, headDirection)}
 
-                    {/* Sculpted Lineless Face Base with 3/4 Angled Head Turn */}
+                    {/* Sculpted Face Base (with 3/4 angled head contour when turned left/right) */}
                     <g fill={config.skinTone}>
                       {renderFaceShapePath(config.faceShape, headDirection)}
                     </g>
-
-                    {/* Senior / Adult subtle wisdom & smile lines (from Image 2 Characters 5, 6, 7) */}
-                    {(config.genderAge === 'senior' || config.hairStyle === 'executive-side') && (
-                      <g stroke={wisdomLineTone} strokeWidth="1.4" strokeLinecap="round" fill="none">
-                        <path d="M92 88 Q89 93 92 98" />
-                        <path d="M128 88 Q131 93 128 98" />
-                        {config.genderAge === 'senior' && (
-                          <>
-                            <path d="M96 48 Q110 50 124 48" />
-                            <path d="M88 80 Q94 82 99 80" />
-                            <path d="M121 80 Q126 82 132 80" />
-                          </>
-                        )}
-                      </g>
-                    )}
 
                     {/* Facial Features with Head Direction Look Shift & In-Place State Morphing */}
                     <g transform={`translate(${headLookShiftX}, 0)`}>
@@ -9030,15 +7665,13 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                       {/* Eyebrows (Single pair that morphs in-place for expressions) */}
                       {renderEyebrows(
                         config.eyebrowStyle,
-                        config.hairStyle === 'bald' || config.hairStyle === 'senior-silver'
-                          ? '#71717a'
-                          : config.hairColor,
+                        config.hairColor,
                         resolvedExpression,
                         isSpeakingNow,
                         animTime
                       )}
 
-                      {/* Lineless Eyes (Single pair that shifts pupils & morphs eyelids in-place) */}
+                      {/* Eyes (Single pair that shifts pupils & morphs eyelids in-place) */}
                       {renderEyes(
                         config.eyeStyle,
                         config.eyeColor,
@@ -9049,10 +7682,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         proceduralBlink
                       )}
 
-                      {/* Lineless Nose (Angled 3/4 profile when headDirection is left/right) */}
-                      {renderNose(config.noseStyle, config.skinTone, headDirection)}
-
-                      {/* Lineless Mouth / Lips / Beard (Single mouth that morphs in-place) */}
+                      {/* Mouth / Full Beard (drawn before nose so rounded nose overlaps top of mustache like Image 3!) */}
                       {renderMouth(
                         config.mouthStyle,
                         config.lipColor,
@@ -9068,6 +7698,9 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         config.lipSyncAudioStartTime
                       )}
 
+                      {/* Nose (Angled 3/4 profile when headDirection is left/right) */}
+                      {renderNose(config.noseStyle, config.skinTone, headDirection)}
+
                       {/* Classic Glasses (sit neatly behind front bangs) */}
                       {(config.accessory === 'tortoise-glasses' ||
                         config.accessory === 'wire-glasses' ||
@@ -9077,7 +7710,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
                     </g>
 
-                    {/* Front Hair Layer */}
+                    {/* Front Hair */}
                     {renderHairFront(config.hairStyle, config.hairColor, headDirection)}
 
                     {/* Headwear, Jewelry, Neck & Wearable Tech (always visible on top of front hair) */}
@@ -9094,15 +7727,1388 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                 {isSurgeryPose && renderSurgicalHeadGear()}
 
                 {/* Head Tilt 2D Bone Handle */}
-                {!portraitMode &&
-                  renderBoneOverlay('headTilt', 110, 114, 110, 42, 0, 'Baş Eğimi (Boyun Eklemi)', true)}
+                {renderBoneOverlay('headTilt', 110, 114, 110, 42, 0, 'Baş Eğimi (Boyun Eklemi)', true)}
               </g>
             </g>
           </g>
 
           {/* Action Props Overlay (Laptop, Phone, Idea Bulb, Presentation Pointer, Medical Tool, Dumbbells) */}
-          {!portraitMode && renderActionOverlayProps(config.pose, animTime)}
+          {renderActionOverlayProps(config.pose, animTime, -24)}
         </g>
       </svg>
     );
-  };
+  }
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={portraitMode ? '45 8 130 135' : '20 5 180 330'}
+      className="w-full h-full overflow-visible select-none"
+    >
+      <defs>
+        {/* Top Patterns */}
+        <pattern id={`${patternUid}-top-striped`} width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill={baseTopColor} />
+          <rect y="0" width="10" height="3.5" fill={secondaryTop} opacity="0.45" />
+        </pattern>
+        <pattern id={`${patternUid}-top-plaid`} width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill={baseTopColor} />
+          <rect x="0" width="4" height="14" fill={secondaryTop} opacity="0.32" />
+          <rect y="0" width="14" height="4" fill={secondaryTop} opacity="0.32" />
+          <rect x="7" width="1.5" height="14" fill={shadeColor(baseTopColor, -28)} opacity="0.35" />
+          <rect y="7" width="14" height="1.5" fill={shadeColor(baseTopColor, -28)} opacity="0.35" />
+        </pattern>
+        <pattern id={`${patternUid}-top-polka`} width="12" height="12" patternUnits="userSpaceOnUse">
+          <rect width="12" height="12" fill={baseTopColor} />
+          <circle cx="3" cy="3" r="1.7" fill={secondaryTop} opacity="0.65" />
+          <circle cx="9" cy="9" r="1.7" fill={secondaryTop} opacity="0.65" />
+        </pattern>
+        {/* Bottom Patterns */}
+        <pattern id={`${patternUid}-bottom-striped`} width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill={config.bottomColor} />
+          <rect y="0" width="10" height="3.5" fill={shadeColor(config.bottomColor, 32)} opacity="0.45" />
+        </pattern>
+        <pattern id={`${patternUid}-bottom-plaid`} width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill={config.bottomColor} />
+          <rect x="0" width="4" height="14" fill={shadeColor(config.bottomColor, 34)} opacity="0.32" />
+          <rect y="0" width="14" height="4" fill={shadeColor(config.bottomColor, 34)} opacity="0.32" />
+          <rect x="7" width="1.5" height="14" fill={shadeColor(config.bottomColor, -28)} opacity="0.4" />
+          <rect y="7" width="14" height="1.5" fill={shadeColor(config.bottomColor, -28)} opacity="0.4" />
+        </pattern>
+        <pattern id={`${patternUid}-bottom-polka`} width="12" height="12" patternUnits="userSpaceOnUse">
+          <rect width="12" height="12" fill={config.bottomColor} />
+          <circle cx="3" cy="3" r="1.6" fill={shadeColor(config.bottomColor, 40)} opacity="0.65" />
+          <circle cx="9" cy="9" r="1.6" fill={shadeColor(config.bottomColor, 40)} opacity="0.65" />
+        </pattern>
+        {/* Directional 2D Animation Volume Shading */}
+        <linearGradient id={`${patternUid}-torso-volume`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
+          <stop offset="48%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#0f172a" stopOpacity="0.16" />
+        </linearGradient>
+      </defs>
+
+      <g transform={`${config.flipHorizontal ? 'translate(110, 0) scale(-1, 1) translate(-110, 0) ' : ''}translate(0, ${prop.translateY + bodyBobY})`}>
+        {/* Action Background Props (e.g., Office Chair behind seated character) */}
+        {!portraitMode && renderActionBackgroundProps(config.pose)}
+
+        {/* Arka kol (classic şablonda sağa/sola bakarken gövde, kalça ve bacakların arkasında) */}
+        {!portraitMode && (headDirection === 'right' || headDirection === 'left') && (
+          <g
+            transform={`translate(110, 155) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-110, -155)`}
+          >
+            <g
+              transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 110 ${classicUpperPelvisPivotY})` : undefined}
+            >
+              <g
+                transform={spineAngle !== 0 ? `rotate(${spineAngle} 110 196)` : undefined}
+              >
+                <g
+                  transform={chestAngle !== 0 ? `rotate(${chestAngle} 110 155)` : undefined}
+                >
+                  {headDirection === 'right' ? (
+                    <g transform={`${isChefPrototypeHead ? 'translate(5, 0) ' : ''}rotate(${rightShoulderAngle} 143 129)`}>
+                      <path
+                        d={
+                          isChefPrototypeHead
+                            ? 'M133 129 A10 10 0 0 1 153 129 C153 142, 152 154, 151 166 A8 8 0 0 1 134 166 C133 154, 133 142, 133 129 Z'
+                            : 'M135 129 A8 8 0 0 1 151 129 C151 142, 150.5 154, 150 166 A7.5 7.5 0 0 1 135 166 C134.5 154, 134.5 142, 135 129 Z'
+                        }
+                        fill={upperSleeveColor}
+                      />
+                      <g transform={`rotate(${rightElbowAngle} 142.5 166)`}>
+                        <path
+                          d="M135 166 A7.5 7.5 0 0 1 150 166 L148.5 201 A6 6 0 0 1 136.5 201 Z"
+                          fill={upperSleeveColor}
+                        />
+                        {renderArticulatedHand(
+                          'right',
+                          effectiveHandSkinTone,
+                          rightHandGesture,
+                          rightWristAngle,
+                          142.5,
+                          202,
+                          1.0
+                        )}
+                      </g>
+                    </g>
+                  ) : (
+                    <g transform={`${isChefPrototypeHead ? 'translate(-5, 0) ' : ''}rotate(${leftShoulderAngle} 77 129)`}>
+                      <path
+                        d={
+                          isChefPrototypeHead
+                            ? 'M67 129 A10 10 0 0 1 87 129 C88 142, 87 154, 86 166 A8 8 0 0 1 69 166 C68 154, 67 142, 67 129 Z'
+                            : 'M69 129 A8 8 0 0 1 85 129 C85.5 142, 85.5 154, 85 166 A7.5 7.5 0 0 1 70 166 C69.5 154, 69 142, 69 129 Z'
+                        }
+                        fill={upperSleeveColor}
+                      />
+                      <g transform={`rotate(${leftElbowAngle} 77.5 166)`}>
+                        <path
+                          d="M70 166 A7.5 7.5 0 0 1 85 166 L83.5 201 A6 6 0 0 1 71.5 201 Z"
+                          fill={upperSleeveColor}
+                        />
+                        {renderArticulatedHand(
+                          'left',
+                          effectiveHandSkinTone,
+                          leftHandGesture,
+                          leftWristAngle,
+                          77.5,
+                          202,
+                          1.0
+                        )}
+                      </g>
+                    </g>
+                  )}
+                </g>
+              </g>
+            </g>
+          </g>
+        )}
+
+        {/* ============================================================
+            1. SEAMLESS LINELESS LOWER BODY: HIPS, THIGHS, KNEES, CALVES & FEET
+           ============================================================ */}
+        {!portraitMode && (
+          <g
+            transform={`translate(110, 200) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-110, -200)`}
+          >
+            <g
+              data-rig-adapter="pelvis-lower"
+              transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 110 202)` : undefined}
+            >
+              {/* Pelvis / Hip Bridge (rounded seamlessly around hip pivots so no square corners show during walk/run) */}
+              <path
+                d="M84 192 L136 192 L136 202 C136 209, 122 211, 110 211 C98 211, 84 209, 84 202 Z"
+                fill={bottomFill}
+              />
+
+              {(() => {
+                const leftLegNode = (
+                  /* LEFT LEG (Hip Pivot at 96, 202 inside Pelvis so running never opens a gap) */
+                  <g key="left-leg" transform={`rotate(${leftHipAngle} 96 202)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                    {/* Upper Leg (Thigh) - Sculpted anatomical curve + cel-shading + ink */}
+                    {bStyle === 'skirt' ? (
+                      <>
+                        <path
+                          d="M85.5 202 A10.5 10.5 0 0 1 106.5 202 C106.5 222, 105.5 240, 104 256 A8 8 0 0 1 88 256 C86.5 240, 85.5 222, 85.5 202 Z"
+                          fill={config.skinTone}
+                        />
+                        <path
+                          d="M100.5 204 C102 222, 102 240, 100.5 255 L103.5 255 C105 240, 106 222, 105.5 204 Z"
+                          fill={deriveMaterialTones(config.skinTone).shadow}
+                          opacity="0.35"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M85 202 A11 11 0 0 1 107 202 C107 222, 106 240, 104.5 256 A8.5 8.5 0 0 1 87.5 256 C86 240, 85 222, 85 202 Z'
+                              : 'M84 202 A12 12 0 0 1 108 202 C108.5 222, 107.5 240, 106 256 A10 10 0 0 1 86 256 C84.5 240, 83.5 222, 84 202 Z'
+                          }
+                          fill={bottomFill}
+                        />
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M100.5 204 C102.5 222, 102.5 240, 100.5 255 L104 255 C105.5 240, 106.5 222, 106 204 Z'
+                              : 'M101 204 C103 222, 103 240, 101 255 L105 255 C107 240, 108 222, 107 204 Z'
+                          }
+                          fill={deriveMaterialTones(config.bottomColor).shadow}
+                          opacity="0.4"
+                        />
+                      </>
+                    )}
+                    {bStyle === 'shorts' && (
+                      <>
+                        <path
+                          d="M84 202 A12 12 0 0 1 108 202 L107 256 A10 10 0 0 1 85 256 Z"
+                          fill={config.skinTone}
+                        />
+                        <path
+                          d="M84 202 A12 12 0 0 1 108 202 L107 234 L85 234 Z"
+                          fill={config.bottomColor}
+                        />
+                      </>
+                    )}
+                    {bStyle === 'joggers' && (
+                      <line x1="86" y1="205" x2="87" y2="254" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
+                    )}
+                    {bStyle === 'jeans' && (
+                      <path d="M87 202 Q92 208 98 202" fill="none" stroke={pantsShade} strokeWidth="1.4" />
+                    )}
+                    {renderBoneOverlay('leftHip', 96, 202, 96, 252, 0, 'Sol Kalça (Üst Bacak)')}
+                    {/* KNEE PIVOT (at 96, 256) - Overlaps exact radius circle so joint seam is INVISIBLE */}
+                    <g transform={`rotate(${leftKneeAngle} 96 256)`}>
+                      {bStyle === 'skirt' ? (
+                        <>
+                          <path
+                            d="M88 256 A8 8 0 0 1 104 256 C105.5 268, 104 282, 101.5 306 A5 5 0 0 1 91 306 C88.5 282, 86.5 268, 88 256 Z"
+                            fill={lowerLegColor}
+                          />
+                          <path
+                            d="M99.5 258 C101.5 270, 101 284, 99 305 L101 305 C103.5 284, 105 270, 103.5 258 Z"
+                            fill={deriveMaterialTones(config.skinTone).shadow}
+                            opacity="0.35"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M87.5 256 A8.5 8.5 0 0 1 104.5 256 C105.5 270, 104 285, 102 306 A5.5 5.5 0 0 1 90 306 C88 285, 86.5 270, 87.5 256 Z'
+                                : 'M86 256 A10 10 0 0 1 106 256 C106.5 274, 105 290, 103 306 A7 7 0 0 1 89 306 C87 290, 85.5 274, 86 256 Z'
+                            }
+                            fill={lowerLegColor}
+                          />
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M99.5 258 C101.5 272, 101 286, 99 305 L101.5 305 C103.5 286, 105 272, 104 258 Z'
+                                : 'M100 258 C102 274, 101 290, 99 305 L102 305 C104 290, 106 274, 105 258 Z'
+                            }
+                            fill={deriveMaterialTones(bStyle === 'shorts' ? config.skinTone : config.bottomColor).shadow}
+                            opacity="0.4"
+                          />
+                        </>
+                      )}
+                      {bStyle === 'joggers' && (
+                        <>
+                          <line x1={isFeminineTrousers ? 88.5 : 87} y1="258" x2={isFeminineTrousers ? 90.5 : 89} y2="300" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
+                          <rect x={isFeminineTrousers ? 89.5 : 88} y="300" width={isFeminineTrousers ? 13 : 16} height="5" rx="2" fill={pantsShade} />
+                        </>
+                      )}
+                      {bStyle === 'jeans' && (
+                        <rect x={isFeminineTrousers ? 89.5 : 88} y="300" width={isFeminineTrousers ? 13 : 16} height="4.5" rx="1.5" fill={shadeColor(config.bottomColor, 18)} />
+                      )}
+                      {/* Left Shoe / Foot (Style & Direction-aware) */}
+                      <g
+                        data-canonical-bone="leftAnkle"
+                        transform={leftAnkleAngle !== 0 ? `rotate(${leftAnkleAngle} 96 303)` : undefined}
+                      >
+                        <g transform="translate(86, 303)">
+                          {renderShoeShape('left')}
+                        </g>
+                      </g>
+                      {renderBoneOverlay(
+                        'leftKnee',
+                        96,
+                        256,
+                        96,
+                        308,
+                        leftHipAngle,
+                        'Sol Diz (Alt Bacak)'
+                      )}
+                    </g>
+                  </g>
+                );
+
+                const rightLegNode = (
+                  /* RIGHT LEG (Hip Pivot at 124, 202 inside Pelvis) */
+                  <g key="right-leg" transform={`rotate(${rightHipAngle} 124 202)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                    {/* Upper Leg (Thigh) */}
+                    {bStyle === 'skirt' ? (
+                      <>
+                        <path
+                          d="M113.5 202 A10.5 10.5 0 0 1 134.5 202 C134.5 222, 133.5 240, 132 256 A8 8 0 0 1 116 256 C114.5 240, 113.5 222, 113.5 202 Z"
+                          fill={config.skinTone}
+                        />
+                        <path
+                          d="M128.5 204 C130 222, 130 240, 128.5 255 L131.5 255 C133 240, 134 222, 133.5 204 Z"
+                          fill={deriveMaterialTones(config.skinTone).shadow}
+                          opacity="0.35"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M113 202 A11 11 0 0 1 135 202 C135.5 222, 134.5 240, 132.5 256 A8.5 8.5 0 0 1 115.5 256 C113.5 240, 112.5 222, 113 202 Z'
+                              : 'M112 202 A12 12 0 0 1 136 202 C136.5 222, 135.5 240, 134 256 A10 10 0 0 1 114 256 C112.5 240, 111.5 222, 112 202 Z'
+                          }
+                          fill={bottomFill}
+                        />
+                        <path
+                          d={
+                            isFeminineTrousers
+                              ? 'M128.5 204 C130.5 222, 130.5 240, 128.5 255 L132 255 C134 240, 135 222, 134 204 Z'
+                              : 'M129 204 C131 222, 131 240, 129 255 L133 255 C135 240, 136 222, 135 204 Z'
+                          }
+                          fill={deriveMaterialTones(config.bottomColor).shadow}
+                          opacity="0.4"
+                        />
+                      </>
+                    )}
+                    {bStyle === 'shorts' && (
+                      <>
+                        <path
+                          d="M112 202 A12 12 0 0 1 136 202 L135 256 A10 10 0 0 1 113 256 Z"
+                          fill={config.skinTone}
+                        />
+                        <path
+                          d="M112 202 A12 12 0 0 1 136 202 L135 234 L113 234 Z"
+                          fill={bottomFill}
+                        />
+                      </>
+                    )}
+                    {bStyle === 'joggers' && (
+                      <line x1="134" y1="205" x2="133" y2="254" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
+                    )}
+                    {bStyle === 'jeans' && (
+                      <path d="M122 202 Q128 208 133 202" fill="none" stroke={pantsShade} strokeWidth="1.4" />
+                    )}
+                    {renderBoneOverlay('rightHip', 124, 202, 124, 252, 0, 'Sağ Kalça (Üst Bacak)')}
+                    {/* KNEE PIVOT (at 124, 256) - Invisible seamless joint */}
+                    <g transform={`rotate(${rightKneeAngle} 124 256)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                      {bStyle === 'skirt' ? (
+                        <>
+                          <path
+                            d="M116 256 A8 8 0 0 1 132 256 C133.5 268, 131.5 282, 129 306 A5 5 0 0 1 119 306 C116.5 282, 114.5 268, 116 256 Z"
+                            fill={lowerLegColor}
+                          />
+                          <path
+                            d="M127.5 258 C129.5 270, 129 284, 127 305 L129 305 C131.5 284, 133 270, 131.5 258 Z"
+                            fill={deriveMaterialTones(config.skinTone).shadow}
+                            opacity="0.35"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M115.5 256 A8.5 8.5 0 0 1 132.5 256 C133.5 270, 131.5 285, 129.5 306 A5.5 5.5 0 0 1 117.5 306 C115.5 285, 114.5 270, 115.5 256 Z'
+                                : 'M114 256 A10 10 0 0 1 134 256 C134.5 274, 133 290, 131 306 A7 7 0 0 1 117 306 C115 290, 113.5 274, 114 256 Z'
+                            }
+                            fill={lowerLegColor}
+                          />
+                          <path
+                            d={
+                              isFeminineTrousers
+                                ? 'M127.5 258 C129.5 272, 129 286, 127 305 L129 305 C131 286, 133 272, 132 258 Z'
+                                : 'M128 258 C130 274, 129 290, 127 305 L130 305 C132 290, 134 274, 133 258 Z'
+                            }
+                            fill={deriveMaterialTones(bStyle === 'shorts' ? config.skinTone : config.bottomColor).shadow}
+                            opacity="0.4"
+                          />
+                        </>
+                      )}
+                      {bStyle === 'joggers' && (
+                        <>
+                          <line x1={isFeminineTrousers ? 131.5 : 133} y1="258" x2={isFeminineTrousers ? 129.5 : 131} y2="300" stroke={shadeColor(config.bottomColor, 34)} strokeWidth="2.2" strokeLinecap="round" />
+                          <rect x={isFeminineTrousers ? 117.5 : 116} y="300" width={isFeminineTrousers ? 13 : 16} height="5" rx="2" fill={pantsShade} />
+                        </>
+                      )}
+                      {bStyle === 'jeans' && (
+                        <rect x={isFeminineTrousers ? 117.5 : 116} y="300" width={isFeminineTrousers ? 13 : 16} height="4.5" rx="1.5" fill={shadeColor(config.bottomColor, 18)} />
+                      )}
+                      {/* Right Shoe / Foot (Style & Direction-aware) */}
+                      <g
+                        data-canonical-bone="rightAnkle"
+                        transform={rightAnkleAngle !== 0 ? `rotate(${rightAnkleAngle} 124 303)` : undefined}
+                      >
+                        <g transform="translate(114, 303)">
+                          {renderShoeShape('right')}
+                        </g>
+                      </g>
+                      {renderBoneOverlay(
+                        'rightKnee',
+                        124,
+                        256,
+                        124,
+                        308,
+                        rightHipAngle,
+                        'Sağ Diz (Alt Bacak)'
+                      )}
+                    </g>
+                  </g>
+                );
+
+                return headDirection === 'right' ? (
+                  <>
+                    {rightLegNode}
+                    {leftLegNode}
+                  </>
+                ) : (
+                  <>
+                    {leftLegNode}
+                    {rightLegNode}
+                  </>
+                );
+              })()}
+
+              {/* Tucked waist-bridge behind classic pelvis/skirt so spine tilt never opens a gap at the waist */}
+              {spineAngle !== 0 && (
+                <g transform={`rotate(${spineAngle} 110 196)`}>
+                  <path
+                    d={
+                      config.genderAge === 'female'
+                        ? 'M82 174 L138 174 L139 216 Q110 220 81 216 Z'
+                        : 'M80 174 L140 174 L138 216 Q110 220 82 216 Z'
+                    }
+                    fill={torsoFill}
+                  />
+                  {config.outfitStyle === 'open-overshirt' && (
+                    <rect x="96" y="174" width="28" height="42" fill={secondaryTop} />
+                  )}
+                </g>
+              )}
+
+              {/* A-Line Skirt overlay when bottomStyle === 'skirt' */}
+              {bStyle === 'skirt' && (
+                <g>
+                  <path
+                    d="M82 191 L138 191 L148 244 Q110 250 72 244 Z"
+                    fill={bottomFill}
+                  />
+                  <path
+                    d="M74 241 Q110 247 146 241"
+                    fill="none"
+                    stroke={pantsShade}
+                    strokeWidth="1.5"
+                  />
+                </g>
+              )}
+            </g>
+          </g>
+        )}
+
+        {/* Back hair behind torso & neck */}
+        {useDicebear && (
+          <g
+            data-rig-group="back-hair-collar-base"
+            transform={`translate(${collarAnchorInRootSpace.x}, ${collarAnchorInRootSpace.y}) scale(${prop.headScale}) rotate(${torsoCumulativeAngleDeg + legacyHeadTiltAngle + speechHeadTilt}) translate(-110, -114)`}
+          >
+            <g
+              data-rig-group="back-hair-neck-carrier"
+              transform={neckAngle !== 0 ? `rotate(${neckAngle} 110 114)` : undefined}
+            >
+              <g
+                data-rig-group="back-hair-head-carrier"
+                transform={
+                  canonicalHeadAngle !== 0 || speechHeadBobY !== 0
+                    ? `translate(0, ${speechHeadBobY}) rotate(${canonicalHeadAngle} 110 105)`
+                    : undefined
+                }
+              >
+                {renderDicebearBackHair()}
+              </g>
+            </g>
+          </g>
+        )}
+
+        {/* ============================================================
+            2. SEAMLESS LINELESS TORSO, OUTFITS & ARTICULATED ARMS/HANDS
+           ============================================================ */}
+        <g
+          transform={`translate(110, 155) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-110, -155)`}
+        >
+          <g
+            data-canonical-bone="pelvis"
+            transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 110 ${classicUpperPelvisPivotY})` : undefined}
+          >
+            <g
+              data-canonical-bone="spine"
+              transform={spineAngle !== 0 ? `rotate(${spineAngle} 110 196)` : undefined}
+            >
+              <g
+                data-canonical-bone="chest"
+                transform={chestAngle !== 0 ? `rotate(${chestAngle} 110 155)` : undefined}
+              >
+                {(() => {
+                  const classicTorsoD = isChefPrototypeHead
+                    ? 'M68 119 C80 111, 140 111, 152 119 C154 125, 148 152, 142 175 L140 197 Q110 202 80 197 L78 175 C72 152, 66 125, 68 119 Z'
+                    : config.genderAge === 'female'
+                      ? 'M97 113 C89 114, 82 117, 77 121 A8 8 0 0 0 69 129 A8 8 0 0 0 77 137 C79 147, 81 154, 83 161 C84 174, 80 189, 81 197 Q110 202 139 197 C140 189, 136 174, 137 161 C139 154, 141 147, 143 137 A8 8 0 0 0 151 129 A8 8 0 0 0 143 121 C138 117, 131 114, 123 113 Q110 112 97 113 Z'
+                      : 'M97 113 C89 114, 82 117, 77 121 A8 8 0 0 0 69 129 A8 8 0 0 0 77 137 C79 152, 80 164, 80 174 L82 197 Q110 202 138 197 L140 174 C140 164, 141 152, 143 137 A8 8 0 0 0 151 129 A8 8 0 0 0 143 121 C138 117, 131 114, 123 113 Q110 112 97 113 Z';
+                  const classicTorsoBodyNode = (
+                    <g key="classic-torso-body">
+                      {/* TORSO BASE SILHOUETTE (Anatomical 2D Vector Contour + Concentric Shoulder Sockets) */}
+                      <path
+                        d={classicTorsoD}
+                        fill={torsoFill}
+                      />
+                      <path
+                        d={
+                          config.genderAge === 'female'
+                            ? 'M129 140 L141 140 C139 149, 138 155, 137 161 C136 174, 140 189, 139 197 L124 198 C128 175, 129 156, 129 140 Z'
+                            : 'M129 140 L142 140 C141 153, 140 164, 140 174 L138 197 L124 198 C128 175, 129 156, 129 140 Z'
+                        }
+                        fill={deriveMaterialTones(config.topColor).shadow}
+                        opacity="0.18"
+                        pointerEvents="none"
+                      />
+                      <path
+                        d={classicTorsoD}
+                        fill={`url(#${patternUid}-torso-volume)`}
+                        pointerEvents="none"
+                      />
+                      {/* Neck-to-collar skin bridge (prevents torso top stroke from cutting across the throat) */}
+                      <path
+                        d="M99 113 Q110 117 121 113 L118 121 L102 121 Z"
+                        fill={config.skinTone}
+                        pointerEvents="none"
+                      />
+                      {/* Subtle shoulder & chest fold detail */}
+                      <path
+                        d="M84 126 Q90 142 86 158 M136 126 Q130 142 134 158"
+                        fill="none"
+                        stroke={shadeColor(config.topColor, -18)}
+                        strokeWidth="1.1"
+                        strokeLinecap="round"
+                        opacity="0.35"
+                      />
+                      {topPat === 'cuff-striped' && (
+                        <g>
+                          <path d="M88 117 Q110 127 132 117" fill="none" stroke={secondaryTop} strokeWidth="3.5" strokeLinecap="round" />
+                          <line x1="82" y1="194" x2="138" y2="194" stroke={secondaryTop} strokeWidth="3.5" />
+                        </g>
+                      )}
+
+                      {/* OUTFIT DETAILS MATCHING IMAGE 2 TEMPLATES */}
+                      {/* 1. Open Overshirt over Inner Tee (Image 2, Character 4) */}
+                      {config.outfitStyle === 'open-overshirt' && (
+                        <g>
+                          {/* Inner crew-neck T-shirt */}
+                          <rect x="96" y="117" width="28" height="78" fill={secondaryTop} />
+                          {/* Collar folds */}
+                          <polygon
+                            points="94,115 84,126 96,130"
+                            fill={shadeColor(config.topColor, -12)}
+                          />
+                          <polygon
+                            points="126,115 136,126 124,130"
+                            fill={shadeColor(config.topColor, -12)}
+                          />
+                          {/* Subtle vertical lapel edge lines */}
+                          <line
+                            x1="96"
+                            y1="118"
+                            x2="96"
+                            y2="198"
+                            stroke={shadeColor(config.topColor, -14)}
+                            strokeWidth="1.5"
+                          />
+                          <line
+                            x1="124"
+                            y1="118"
+                            x2="124"
+                            y2="198"
+                            stroke={shadeColor(config.topColor, -14)}
+                            strokeWidth="1.5"
+                          />
+                        </g>
+                      )}
+
+                      {/* 2. Collared Shirt with Belt (pocket-shirt or collared-belted-shirt) */}
+                      {(config.outfitStyle === 'pocket-shirt' ||
+                        config.outfitStyle === 'collared-belted-shirt') && (
+                          <g>
+                            {/* V-neck skin opening */}
+                            <polygon points="103,116 117,116 110,130" fill={config.skinTone} />
+                            {/* Shirt Collar */}
+                            <polygon
+                              points="101,115 92,126 108,129"
+                              fill={shadeColor(config.topColor, -14)}
+                            />
+                            <polygon
+                              points="119,115 128,126 112,129"
+                              fill={shadeColor(config.topColor, -14)}
+                            />
+                            {/* Center placket */}
+                            <line
+                              x1="110"
+                              y1="130"
+                              x2="110"
+                              y2="192"
+                              stroke={shadeColor(config.topColor, -16)}
+                              strokeWidth="1.6"
+                            />
+                            {/* Two Chest Pockets */}
+                            <rect
+                              x="88"
+                              y="142"
+                              width="14"
+                              height="15"
+                              rx="2"
+                              fill="none"
+                              stroke={shadeColor(config.topColor, -20)}
+                              strokeWidth="1.5"
+                            />
+                            <path
+                              d="M88 142 L95 147 L102 142"
+                              fill="none"
+                              stroke={shadeColor(config.topColor, -20)}
+                              strokeWidth="1.5"
+                            />
+                            <rect
+                              x="118"
+                              y="142"
+                              width="14"
+                              height="15"
+                              rx="2"
+                              fill="none"
+                              stroke={shadeColor(config.topColor, -20)}
+                              strokeWidth="1.5"
+                            />
+                            <path
+                              d="M118 142 L125 147 L132 142"
+                              fill="none"
+                              stroke={shadeColor(config.topColor, -20)}
+                              strokeWidth="1.5"
+                            />
+                            {/* Leather Belt & Gold Buckle */}
+                            <rect x="82" y="191" width="56" height="7" fill="#6b3410" />
+                            <ellipse cx="110" cy="194.5" rx="5.5" ry="4" fill="#eab308" />
+                          </g>
+                        )}
+
+                      {/* 3. Buttoned Senior Shirt / Cardigan (Image 2, Character 6) */}
+                      {config.outfitStyle === 'button-cardigan' && (
+                        <g>
+                          <polygon points="103,116 117,116 110,129" fill={config.skinTone} />
+                          <polygon
+                            points="101,115 93,125 108,128"
+                            fill={shadeColor(config.topColor, -15)}
+                          />
+                          <polygon
+                            points="119,115 127,125 112,128"
+                            fill={shadeColor(config.topColor, -15)}
+                          />
+                          {[138, 152, 166, 180].map((by) => (
+                            <circle
+                              key={by}
+                              cx="110"
+                              cy={by}
+                              r="2.2"
+                              fill={shadeColor(config.topColor, -25)}
+                            />
+                          ))}
+                        </g>
+                      )}
+
+                      {/* 4. Raglan Tee (Image 2, Character 2) */}
+                      {config.outfitStyle === 'raglan-tee' && (
+                        <g>
+                          {/* Colored Raglan Shoulder Stripes & Neckband */}
+                          <path
+                            d="M74 118 L95 116 L84 146 Z"
+                            fill={config.topColor}
+                          />
+                          <path
+                            d="M146 118 L125 116 L136 146 Z"
+                            fill={config.topColor}
+                          />
+                          <path
+                            d="M95 116 Q110 124 125 116"
+                            fill="none"
+                            stroke={config.topColor}
+                            strokeWidth="4"
+                          />
+                          {/* Chest Emblem Illustration */}
+                          <circle cx="110" cy="148" r="12" fill={config.topColor} opacity="0.2" />
+                          <polygon points="102,150 118,144 112,156" fill={config.topColor} />
+                        </g>
+                      )}
+
+                      {/* 5. Graphic Tee / Flame Sweater (Image 2, Character 1 & 3) */}
+                      {config.outfitStyle === 'graphic-tee' && (
+                        <g>
+                          {/* Stylized flame / wave graphic along bottom of shirt */}
+                          <path
+                            d="M82 198 L85 176 L92 188 L99 168 L106 185 L112 164 L119 184 L126 170 L132 188 L138 176 L138 198 Z"
+                            fill={secondaryTop}
+                          />
+                          <path
+                            d="M84 198 L88 184 L95 192 L102 178 L110 190 L117 176 L124 190 L131 182 L136 198 Z"
+                            fill="#facc15"
+                          />
+                          <path
+                            d="M82 196 L138 196"
+                            stroke="#ef4444"
+                            strokeWidth="3"
+                          />
+                        </g>
+                      )}
+
+                      {/* 6. Lab Coat (Doktor, Bilim İnsanı, Diş Hekimi) */}
+                      {config.outfitStyle === 'lab-coat' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          {/* Inner shirt */}
+                          <path d="M94 116 L126 116 L110 172 Z" fill={secondaryTop} />
+                          {/* Tailored lapels */}
+                          <path d="M92 115 L83 148 L106 164 L103 136 Z" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="1" />
+                          <path d="M128 115 L137 148 L114 164 L117 136 Z" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="1" />
+                          {/* Center coat placket & buttons */}
+                          <line x1="110" y1="168" x2="110" y2="198" stroke="#cbd5e1" strokeWidth="1.8" />
+                          <circle cx="110" cy="175" r="2" fill="#94a3b8" />
+                          <circle cx="110" cy="187" r="2" fill="#94a3b8" />
+                          {/* Stitched chest pocket + pen */}
+                          <rect x="118" y="138" width="13" height="12" rx="2" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.1" />
+                          <line x1="122" y1="133" x2="122" y2="139" stroke="#0284c7" strokeWidth="1.8" />
+                        </g>
+                      )}
+
+                      {/* 7. Formal Suit */}
+                      {config.outfitStyle === 'formal-suit' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          <polygon points="96,116 124,116 110,164" fill="#f8fafc" />
+                          <path d="M107 120 H113 L114.5 156 L110 165 L105.5 156 Z" fill="#dc2626" />
+                          <path d="M108 122 L112 122 L110 127 Z" fill="#991b1b" />
+                          <path
+                            d="M94 115 L85 150 L107 162 L103 136 Z"
+                            fill={shadeColor(config.topColor, -16)}
+                          />
+                          <path
+                            d="M126 115 L135 150 L113 162 L117 136 Z"
+                            fill={shadeColor(config.topColor, -16)}
+                          />
+                          <rect x="119" y="139" width="11" height="2.2" rx="1" fill="#f8fafc" opacity="0.85" />
+                        </g>
+                      )}
+
+                      {/* 8. Casual Hoodie */}
+                      {config.outfitStyle === 'casual-hoodie' && (
+                        <g>
+                          <path
+                            d="M88 117 Q110 128 132 117"
+                            fill="none"
+                            stroke={shadeColor(config.topColor, -18)}
+                            strokeWidth="3"
+                          />
+                          <line x1="102" y1="122" x2="102" y2="144" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
+                          <line x1="118" y1="122" x2="118" y2="144" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
+                          <rect
+                            x="90"
+                            y="168"
+                            width="40"
+                            height="22"
+                            rx="6"
+                            fill={shadeColor(config.topColor, -12)}
+                          />
+                        </g>
+                      )}
+
+                      {/* 9. Space Suit */}
+                      {config.outfitStyle === 'space-suit' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          {/* Collar ring & shoulder harness */}
+                          <path d="M90 117 Q110 126 130 117" fill="none" stroke="#94a3b8" strokeWidth="4" />
+                          <line x1="90" y1="122" x2="88" y2="196" stroke="#cbd5e1" strokeWidth="2.4" />
+                          <line x1="130" y1="122" x2="132" y2="196" stroke="#cbd5e1" strokeWidth="2.4" />
+                          {/* Chest life-support module */}
+                          <rect x="92" y="136" width="36" height="26" rx="5" fill={shadeColor(config.topColor, -28)} stroke="#64748b" strokeWidth="1.2" />
+                          <rect x="96" y="140" width="28" height="7" rx="2" fill="#0f172a" />
+                          <circle cx="101" cy="154" r="3" fill="#38bdf8" />
+                          <circle cx="110" cy="154" r="3" fill="#4ade80" />
+                          <circle cx="119" cy="154" r="3" fill="#fb7185" />
+                          {/* Utility belt */}
+                          <rect x="82" y="180" width="56" height="8" rx="2" fill="#64748b" />
+                          <rect x="103" y="179" width="14" height="10" rx="2" fill="#e2e8f0" />
+                        </g>
+                      )}
+
+                      {/* 10. School Vest */}
+                      {config.outfitStyle === 'school-vest' && (
+                        <g>
+                          <polygon points="94,116 126,116 110,146" fill="#ffffff" />
+                          <circle cx="124" cy="144" r="5" fill="#eab308" />
+                        </g>
+                      )}
+
+                      {/* 11. Engineer / Architect Reflective Vest */}
+                      {config.outfitStyle === 'engineer-vest' && (
+                        <g>
+                          {/* Inner shirt V-neck */}
+                          <polygon points="95,116 125,116 110,144" fill={secondaryTop} />
+                          {/* Center zipper */}
+                          <line x1="110" y1="144" x2="110" y2="197" stroke={shadeColor(config.topColor, -24)} strokeWidth="2" />
+                          {/* Reflective horizontal & vertical strips */}
+                          <rect x="81" y="164" width="58" height="6" fill="#e2e8f0" opacity="0.95" />
+                          <rect x="81" y="175" width="58" height="4" fill="#cbd5e1" opacity="0.9" />
+                          <rect x="91" y="118" width="6" height="46" fill="#e2e8f0" opacity="0.92" />
+                          <rect x="123" y="118" width="6" height="46" fill="#e2e8f0" opacity="0.92" />
+                          {/* Utility chest pocket */}
+                          <rect x="86" y="138" width="14" height="14" rx="2" fill={shadeColor(config.topColor, -14)} />
+                        </g>
+                      )}
+
+                      {/* 12. School Uniform (Sweater Vest + Shirt + Tie/Bowtie) */}
+                      {config.outfitStyle === 'school-uniform' && (
+                        <g>
+                          {/* Crisp white collar & V-neck */}
+                          <polygon points="94,116 126,116 110,148" fill="#ffffff" />
+                          <polygon points="94,116 88,128 103,125" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1" />
+                          <polygon points="126,116 132,128 117,125" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1" />
+                          {/* Tie */}
+                          <polygon points="107,121 113,121 114,144 110,152 106,144" fill={secondaryTop} />
+                          {/* Gold crest */}
+                          <circle cx="125" cy="144" r="5" fill="#eab308" />
+                          {/* Ribbed hem */}
+                          <rect x="82" y="191" width="56" height="7" fill={shadeColor(config.topColor, -18)} />
+                        </g>
+                      )}
+
+                      {/* 13. Sport Zip Tracksuit */}
+                      {config.outfitStyle === 'tracksuit-zip' && (
+                        <g>
+                          {/* Sport stand collar */}
+                          <path d="M94 117 Q110 123 126 117 L123 127 Q110 132 97 127 Z" fill={secondaryTop} />
+                          {/* Full front zipper */}
+                          <line x1="110" y1="127" x2="110" y2="198" stroke="#f8fafc" strokeWidth="2.5" />
+                          <rect x="107.5" y="130" width="5" height="6" rx="1" fill="#e2e8f0" />
+                          {/* Chest sporty diagonal stripes */}
+                          <polygon points="82,148 138,140 138,146 82,154" fill={secondaryTop} opacity="0.9" />
+                        </g>
+                      )}
+
+                      {/* 14. Historical Narrator Cloak & Vest */}
+                      {config.outfitStyle === 'historical-cloak' && (
+                        <g>
+                          {/* Cloak shoulder drape */}
+                          <path d="M74 118 Q110 138 146 118 L149 148 Q110 162 71 148 Z" fill={shadeColor(config.topColor, -22)} />
+                          {/* Inner tunic shirt */}
+                          <polygon points="98,120 122,120 110,156" fill={secondaryTop} />
+                          {/* Cloak clasp & chain */}
+                          <circle cx="96" cy="128" r="4" fill="#eab308" />
+                          <circle cx="124" cy="128" r="4" fill="#eab308" />
+                          <path d="M96 128 Q110 136 124 128" fill="none" stroke="#eab308" strokeWidth="2" />
+                          {/* Waist sash */}
+                          <rect x="82" y="182" width="56" height="10" rx="2" fill={secondaryTop} />
+                        </g>
+                      )}
+
+                      {/* 15. Uniform Belted (Polis, İtfaiyeci, Hemşire, Pilot, Veteriner) */}
+                      {config.outfitStyle === 'uniform-belted' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          {/* Tailored collar & lapel fold */}
+                          <path d="M96 116 L124 116 L110 137 Z" fill={secondaryTop} opacity="0.4" />
+                          <path d="M95 116 L88 128 L104 126 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
+                          <path d="M125 116 L132 128 L116 126 Z" fill={shadeColor(config.topColor, 12)} opacity="0.7" />
+                          {/* Center button placket */}
+                          <line x1="110" y1="136" x2="110" y2="180" stroke={shadeColor(config.topColor, -22)} strokeWidth="1.4" />
+                          <circle cx="110" cy="146" r="1.8" fill={secondaryTop} />
+                          <circle cx="110" cy="161" r="1.8" fill={secondaryTop} />
+                          {/* Stitched chest pocket & badge */}
+                          <rect x="117" y="131" width="13" height="11" rx="2" fill={shadeColor(config.topColor, -14)} stroke={secondaryTop} strokeWidth="0.9" />
+                          <line x1="118.5" y1="134" x2="128.5" y2="134" stroke={secondaryTop} strokeWidth="1.4" />
+                          {/* Utility belt & metallic buckle */}
+                          <rect x="81" y="179" width="58" height="8.5" rx="2" fill="#1e293b" />
+                          <rect x="104" y="178" width="12" height="10.5" rx="2" fill="#fbbf24" stroke="#b45309" strokeWidth="0.9" />
+                          <rect x="107" y="180.5" width="6" height="5.5" rx="1" fill="#1e293b" />
+                        </g>
+                      )}
+
+                      {/* 16. Chef Apron (Double-Breasted Mandarin Jacket + Charcoal Tied Waist Apron) */}
+                      {config.outfitStyle === 'chef-apron' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          {/* Stand-up Mandarin collar with dark piping + V-neck skin */}
+                          <path
+                            d="M95 113 Q110 116 125 113 L123 121 Q110 124 97 121 Z"
+                            fill="#ffffff"
+                            stroke="#475569"
+                            strokeWidth="1.3"
+                          />
+                          <path d="M96 113 Q110 116 124 113" fill="none" stroke="#1e293b" strokeWidth="1.5" />
+                          <path d="M104 116 L116 116 L110 125 Z" fill={config.skinTone} />
+                          {/* Double-breasted front overlap flap & 6 dark buttons */}
+                          <path
+                            d="M110 124 L126 121 L128 180 L94 180 L95 124 Z"
+                            fill="#f8fafc"
+                            stroke="#cbd5e1"
+                            strokeWidth="1.2"
+                          />
+                          {[131, 148, 165].map((by) => (
+                            <g key={by}>
+                              <circle cx="101" cy={by} r="2.3" fill="#1e293b" />
+                              <circle cx="121" cy={by} r="2.3" fill="#1e293b" />
+                            </g>
+                          ))}
+                          {/* Subtle fabric fold lines */}
+                          <path d="M87 148 Q91 164 89 178 M133 148 Q129 164 131 178" fill="none" stroke="#cbd5e1" strokeWidth="1.2" />
+                          {/* Charcoal-black waist apron + bow tie + stitched center pocket */}
+                          <path
+                            d="M79 177 Q110 175 141 177 L144 240 Q110 245 76 240 Z"
+                            fill={secondaryTop}
+                            stroke="#18181b"
+                            strokeWidth="1.4"
+                          />
+                          {/* Waistband */}
+                          <rect x="80" y="176" width="60" height="7" rx="2" fill={shadeColor(secondaryTop, -10)} stroke="#18181b" strokeWidth="1.2" />
+                          {/* Apron bow knot & hanging ties */}
+                          <path d="M110 180 L102 175 Q100 179 104 182 Z M110 180 L118 175 Q120 179 116 182 Z" fill={shadeColor(secondaryTop, 12)} stroke="#18181b" strokeWidth="1" />
+                          <path d="M108 182 L103 196 M112 182 L117 196" stroke="#18181b" strokeWidth="2.4" />
+                          <circle cx="110" cy="180" r="2.6" fill={shadeColor(secondaryTop, 16)} stroke="#18181b" strokeWidth="1" />
+                          {/* Stitched front apron pocket */}
+                          <path
+                            d="M95 190 H125 V211 L120 216 H100 L95 211 Z"
+                            fill={shadeColor(secondaryTop, 8)}
+                            stroke="#52525b"
+                            strokeWidth="1.1"
+                            strokeDasharray="2.5 2"
+                          />
+                        </g>
+                      )}
+
+                      {/* 17. Painter Apron */}
+                      {config.outfitStyle === 'painter-apron' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          {/* Neck strap */}
+                          <path d="M94 117 L94 134 M126 117 L126 134" stroke={shadeColor(secondaryTop, -18)} strokeWidth="3.2" />
+                          <path
+                            d="M86 132 Q110 130 134 132 L136 197 Q110 201 84 197 Z"
+                            fill={secondaryTop}
+                            stroke={shadeColor(secondaryTop, -22)}
+                            strokeWidth="1.2"
+                          />
+                          {/* Stitched front pocket */}
+                          <rect x="95" y="164" width="30" height="19" rx="3" fill={shadeColor(secondaryTop, -12)} />
+                          {/* Organic paint splatters */}
+                          <path d="M95 148 Q101 144 103 151 Q99 156 94 152 Z" fill="#3b82f6" />
+                          <circle cx="104" cy="155" r="1.8" fill="#3b82f6" />
+                          <path d="M114 143 Q122 141 121 148 Q115 151 112 146 Z" fill="#eab308" />
+                          <path d="M106 172 Q113 169 115 176 Q108 180 104 176 Z" fill="#ef4444" />
+                        </g>
+                      )}
+
+                      {/* 18. Overalls (Çiftçi / Tamirci) */}
+                      {config.outfitStyle === 'overalls' && (
+                        <g strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                          {/* Straps */}
+                          <rect x="90" y="117" width="8.5" height="30" rx="2" fill={secondaryTop} />
+                          <rect x="121.5" y="117" width="8.5" height="30" rx="2" fill={secondaryTop} />
+                          {/* Bib & lower torso */}
+                          <path
+                            d="M85 143 H135 L138 197 Q110 201 82 197 Z"
+                            fill={secondaryTop}
+                            stroke={shadeColor(secondaryTop, -20)}
+                            strokeWidth="1.1"
+                          />
+                          {/* Stitched bib pocket */}
+                          <path
+                            d="M97 154 H123 V169 Q110 174 97 169 Z"
+                            fill={shadeColor(secondaryTop, -14)}
+                            stroke={shadeColor(secondaryTop, 18)}
+                            strokeWidth="0.9"
+                            strokeDasharray="2.5 2"
+                          />
+                          {/* Brass overall buckles */}
+                          <circle cx="94.2" cy="147" r="2.6" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+                          <circle cx="125.8" cy="147" r="2.6" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+                        </g>
+                      )}
+                    </g>
+                  );
+
+                  const classicLeftArmNode = !portraitMode ? (
+                    /* LEFT ARM (Rendered AFTER torso & belt so arm/props stay in front!) */
+                    <g key="classic-left-arm" transform={`${isChefPrototypeHead ? 'translate(-5, 0) ' : ''}rotate(${leftShoulderAngle} 77 129)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                      <path
+                        d={
+                          isChefPrototypeHead
+                            ? 'M67 129 A10 10 0 0 1 87 129 C88 142, 87 154, 86 166 A8 8 0 0 1 69 166 C68 154, 67 142, 67 129 Z'
+                            : 'M69 129 A8 8 0 0 1 85 129 C85.5 142, 85.5 154, 85 166 A7.5 7.5 0 0 1 70 166 C69.5 154, 69 142, 69 129 Z'
+                        }
+                        fill={upperSleeveColor}
+                      />
+                      <path
+                        d="M81 141 C82.5 149, 82.8 157, 82 165 L84.5 165 C85.2 157, 85.5 149, 84.5 141 Z"
+                        fill={deriveMaterialTones(upperSleeveColor).shadow}
+                        opacity="0.26"
+                      />
+                      {config.outfitStyle === 'chef-apron' && (
+                        <rect
+                          x="68.5"
+                          y="159"
+                          width="18"
+                          height="7.5"
+                          rx="2.8"
+                          fill="#f8fafc"
+                          stroke="#64748b"
+                          strokeWidth="1.25"
+                        />
+                      )}
+                      {config.outfitStyle === 'pocket-shirt' && (
+                        <rect
+                          x="69"
+                          y="156"
+                          width="16.5"
+                          height="6"
+                          rx="2"
+                          fill={shadeColor(upperSleeveColor, 14)}
+                        />
+                      )}
+                      {config.outfitStyle === 'tracksuit-zip' && (
+                        <line x1="71" y1="131" x2="72" y2="165" stroke={secondaryTop} strokeWidth="2.8" strokeLinecap="round" />
+                      )}
+                      {renderBoneOverlay('leftShoulder', 77, 129, 77.5, 162, 0, 'Sol Omuz (Üst Kol)')}
+                      <g transform={`rotate(${leftElbowAngle} 77.5 166)`}>
+                        <path
+                          d="M70 166 A7.5 7.5 0 0 1 85 166 C85 178, 84.2 190, 83.5 202 A6 6 0 0 1 71.5 202 C70.8 190, 70 178, 70 166 Z"
+                          fill={forearmColor}
+                        />
+                        <path
+                          d="M80.5 168 C81.5 179, 81.5 190, 81 201 L83 201 C83.8 190, 84.5 179, 84 168 Z"
+                          fill={deriveMaterialTones(forearmColor).shadow}
+                          opacity="0.38"
+                        />
+                        {config.outfitStyle === 'tracksuit-zip' && (
+                          <line x1="72" y1="167" x2="73" y2="198" stroke={secondaryTop} strokeWidth="2.6" strokeLinecap="round" />
+                        )}
+                        {!isShortOrRolledSleeve && topPat === 'cuff-striped' && (
+                          <rect x="71" y="195" width="13" height="4.5" rx="1.5" fill={secondaryTop} />
+                        )}
+                        {renderBoneOverlay(
+                          'leftElbow',
+                          77.5,
+                          166,
+                          77.5,
+                          199,
+                          leftShoulderAngle,
+                          'Sol Dirsek (Ön Kol)'
+                        )}
+                        {config.pose === 'clipboard' &&
+                          renderClipboardPenProp(77.5, 202, leftWristAngle)}
+                        {renderArticulatedHand(
+                          'left',
+                          effectiveHandSkinTone,
+                          leftHandGesture,
+                          leftWristAngle,
+                          77.5,
+                          202,
+                          1.0
+                        )}
+                        {config.handPropSide === 'left' &&
+                          renderHandProp(
+                            config.handProp,
+                            'left',
+                            77.5,
+                            202,
+                            leftWristAngle,
+                            leftShoulderAngle + leftElbowAngle,
+                            { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                          )}
+                        <g transform={`rotate(${leftWristAngle} 77.5 202)`}>
+                          {renderBoneOverlay(
+                            'leftWrist',
+                            77.5,
+                            202,
+                            77.5,
+                            216,
+                            leftShoulderAngle + leftElbowAngle,
+                            'Sol Bilek & El'
+                          )}
+                        </g>
+                      </g>
+                    </g>
+                  ) : null;
+
+                  const classicRightArmNode = !portraitMode ? (
+                    /* RIGHT ARM (Rendered AFTER torso & belt so arm/props stay in front!) */
+                    <g key="classic-right-arm" transform={`${isChefPrototypeHead ? 'translate(5, 0) ' : ''}rotate(${rightShoulderAngle} 143 129)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
+                      <path
+                        d={
+                          isChefPrototypeHead
+                            ? 'M133 129 A10 10 0 0 1 153 129 C153 142, 152 154, 151 166 A8 8 0 0 1 134 166 C133 154, 133 142, 133 129 Z'
+                            : 'M135 129 A8 8 0 0 1 151 129 C151 142, 150.5 154, 150 166 A7.5 7.5 0 0 1 135 166 C134.5 154, 134.5 142, 135 129 Z'
+                        }
+                        fill={upperSleeveColor}
+                      />
+                      <path
+                        d="M146 141 C147.5 149, 147.8 157, 147 165 L149.5 165 C150.2 157, 150.5 149, 149.5 141 Z"
+                        fill={deriveMaterialTones(upperSleeveColor).shadow}
+                        opacity="0.26"
+                      />
+                      {config.outfitStyle === 'chef-apron' && (
+                        <rect
+                          x="133.5"
+                          y="159"
+                          width="18"
+                          height="7.5"
+                          rx="2.8"
+                          fill="#f8fafc"
+                          stroke="#64748b"
+                          strokeWidth="1.25"
+                        />
+                      )}
+                      {config.outfitStyle === 'pocket-shirt' && (
+                        <rect
+                          x="134.5"
+                          y="156"
+                          width="16.5"
+                          height="6"
+                          rx="2"
+                          fill={shadeColor(upperSleeveColor, 14)}
+                        />
+                      )}
+                      {config.outfitStyle === 'tracksuit-zip' && (
+                        <line x1="149" y1="131" x2="148" y2="165" stroke={secondaryTop} strokeWidth="2.8" strokeLinecap="round" />
+                      )}
+                      {renderBoneOverlay('rightShoulder', 143, 129, 142.5, 162, 0, 'Sağ Omuz (Üst Kol)')}
+                      <g transform={`rotate(${rightElbowAngle} 142.5 166)`}>
+                        <path
+                          d="M135 166 A7.5 7.5 0 0 1 150 166 C150 178, 149.2 190, 148.5 202 A6 6 0 0 1 136.5 202 C135.8 190, 135 178, 135 166 Z"
+                          fill={forearmColor}
+                        />
+                        <path
+                          d="M145.5 168 C146.5 179, 146.5 190, 146 201 L148 201 C148.8 190, 149.5 179, 149 168 Z"
+                          fill={deriveMaterialTones(forearmColor).shadow}
+                          opacity="0.38"
+                        />
+                        {config.outfitStyle === 'tracksuit-zip' && (
+                          <line x1="148" y1="167" x2="147" y2="198" stroke={secondaryTop} strokeWidth="2.6" strokeLinecap="round" />
+                        )}
+                        {!isShortOrRolledSleeve && topPat === 'cuff-striped' && (
+                          <rect x="136" y="195" width="13" height="4.5" rx="1.5" fill={secondaryTop} />
+                        )}
+                        {renderBoneOverlay(
+                          'rightElbow',
+                          142.5,
+                          166,
+                          142.5,
+                          199,
+                          rightShoulderAngle,
+                          'Sağ Dirsek (Ön Kol)'
+                        )}
+                        {config.pose === 'phone-call' &&
+                          renderPhoneCallHandProp(142.5, 202, rightWristAngle, animTime)}
+                        {renderArticulatedHand(
+                          'right',
+                          effectiveHandSkinTone,
+                          rightHandGesture,
+                          rightWristAngle,
+                          142.5,
+                          202,
+                          1.0
+                        )}
+                        {(config.handPropSide || 'right') === 'right' &&
+                          renderHandProp(
+                            config.handProp,
+                            'right',
+                            142.5,
+                            202,
+                            rightWristAngle,
+                            rightShoulderAngle + rightElbowAngle,
+                            { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                          )}
+                        <g transform={`rotate(${rightWristAngle} 142.5 202)`}>
+                          {renderBoneOverlay(
+                            'rightWrist',
+                            142.5,
+                            202,
+                            142.5,
+                            216,
+                            rightShoulderAngle + rightElbowAngle,
+                            'Sağ Bilek & El'
+                          )}
+                        </g>
+                      </g>
+                    </g>
+                  ) : null;
+
+                  if (headDirection === 'right') {
+                    return (
+                      <>
+                        {classicTorsoBodyNode}
+                        {classicLeftArmNode}
+                      </>
+                    );
+                  }
+                  if (headDirection === 'left') {
+                    return (
+                      <>
+                        {classicTorsoBodyNode}
+                        {classicRightArmNode}
+                      </>
+                    );
+                  }
+                  return (
+                    <>
+                      {classicTorsoBodyNode}
+                      {classicLeftArmNode}
+                      {classicRightArmNode}
+                    </>
+                  );
+                })()}
+              </g>
+            </g>
+          </g>
+        </g>
+
+        {/* ============================================================
+            3. LINELESS NECK & HEAD WITH FACIAL FEATURES (BAŞ & UZUVLAR)
+           ============================================================ */}
+        <g
+          data-rig-group="head-collar-base"
+          transform={`translate(${collarAnchorInRootSpace.x}, ${collarAnchorInRootSpace.y}) scale(${prop.headScale}) rotate(${torsoCumulativeAngleDeg + legacyHeadTiltAngle + speechHeadTilt}) translate(-110, -114)`}
+        >
+          <g
+            data-canonical-bone="neck"
+            transform={neckAngle !== 0 ? `rotate(${neckAngle} 110 114)` : undefined}
+          >
+            {/* Back Hair Layer */}
+            {!useDicebear && (
+              <g
+                data-rig-group="vector-back-hair-head-carrier"
+                transform={
+                  canonicalHeadAngle !== 0 || speechHeadBobY !== 0
+                    ? `translate(0, ${speechHeadBobY}) rotate(${canonicalHeadAngle} 110 105)`
+                    : undefined
+                }
+              >
+                {renderHairBack(config.hairStyle, config.hairColor)}
+              </g>
+            )}
+
+            {/* Neck (Lineless, anchored at collar 110,114 and tucked deeply into collar) */}
+            <g transform={`translate(110, 114) scale(${neckScaleX}, ${neckScaleY}) translate(-110, -114)`}>
+              <path
+                d="M95 82 L125 82 L123 122 Q110 130 97 122 Z"
+                fill={config.skinTone}
+              />
+              {!useDicebear && (
+                <path
+                  d="M96 102 Q110 112 124 102 L122 115 Q110 120 98 115 Z"
+                  fill={neckShadowTone}
+                />
+              )}
+            </g>
+
+            <g
+              data-canonical-bone="head"
+              transform={
+                canonicalHeadAngle !== 0 || speechHeadBobY !== 0
+                  ? `translate(0, ${speechHeadBobY}) rotate(${canonicalHeadAngle} 110 105)`
+                  : undefined
+              }
+            >
+              {config.photoAvatarMode === 'hybrid-head' && config.photoAvatarUrl ? (
+                renderHybridPhotoHead()
+              ) : isChefPrototypeHead ? (
+                renderChefPrototypeHead()
+              ) : useDicebear ? (
+                <>
+                  {renderDicebearHead()}
+                  {config.accessory !== 'none' &&
+                    config.accessory !== 'tortoise-glasses' &&
+                    config.accessory !== 'wire-glasses' &&
+                    config.accessory !== 'round-glasses' &&
+                    config.accessory !== 'square-glasses' &&
+                    config.accessory !== 'sunglasses' &&
+                    renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
+                </>
+              ) : (
+                <>
+                  {/* Expressive Ears with 3/4 Perspective */}
+                  {renderHeadEars(config.skinTone, earInnerTone, headDirection)}
+
+                  {/* Sculpted Lineless Face Base with 3/4 Angled Head Turn */}
+                  <g fill={config.skinTone}>
+                    {renderFaceShapePath(config.faceShape, headDirection)}
+                  </g>
+
+                  {/* Senior / Adult subtle wisdom & smile lines (from Image 2 Characters 5, 6, 7) */}
+                  {(config.genderAge === 'senior' || config.hairStyle === 'executive-side') && (
+                    <g stroke={wisdomLineTone} strokeWidth="1.4" strokeLinecap="round" fill="none">
+                      <path d="M92 88 Q89 93 92 98" />
+                      <path d="M128 88 Q131 93 128 98" />
+                      {config.genderAge === 'senior' && (
+                        <>
+                          <path d="M96 48 Q110 50 124 48" />
+                          <path d="M88 80 Q94 82 99 80" />
+                          <path d="M121 80 Q126 82 132 80" />
+                        </>
+                      )}
+                    </g>
+                  )}
+
+                  {/* Facial Features with Head Direction Look Shift & In-Place State Morphing */}
+                  <g transform={`translate(${headLookShiftX}, 0)`}>
+                    {/* Defined Facial Contours & Expression Micro-Features */}
+                    {renderFacialSculptAndExpressionDetails(
+                      config.skinTone,
+                      resolvedExpression
+                    )}
+
+                    {/* Eyebrows (Single pair that morphs in-place for expressions) */}
+                    {renderEyebrows(
+                      config.eyebrowStyle,
+                      config.hairStyle === 'bald' || config.hairStyle === 'senior-silver'
+                        ? '#71717a'
+                        : config.hairColor,
+                      resolvedExpression,
+                      isSpeakingNow,
+                      animTime
+                    )}
+
+                    {/* Lineless Eyes (Single pair that shifts pupils & morphs eyelids in-place) */}
+                    {renderEyes(
+                      config.eyeStyle,
+                      config.eyeColor,
+                      config.skinTone,
+                      resolvedExpression,
+                      headDirection,
+                      animTime,
+                      proceduralBlink
+                    )}
+
+                    {/* Lineless Nose (Angled 3/4 profile when headDirection is left/right) */}
+                    {renderNose(config.noseStyle, config.skinTone, headDirection)}
+
+                    {/* Lineless Mouth / Lips / Beard (Single mouth that morphs in-place) */}
+                    {renderMouth(
+                      config.mouthStyle,
+                      config.lipColor,
+                      config.hairColor,
+                      config.skinTone,
+                      resolvedExpression,
+                      Boolean(config.lipSyncEnabled),
+                      animTime,
+                      headDirection,
+                      config.ttsScript,
+                      isFemaleCharacter(config),
+                      config.lipSyncAudioUrl,
+                      config.lipSyncAudioStartTime
+                    )}
+
+                    {/* Classic Glasses (sit neatly behind front bangs) */}
+                    {(config.accessory === 'tortoise-glasses' ||
+                      config.accessory === 'wire-glasses' ||
+                      config.accessory === 'round-glasses' ||
+                      config.accessory === 'square-glasses' ||
+                      config.accessory === 'sunglasses') &&
+                      renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
+                  </g>
+
+                  {/* Front Hair Layer */}
+                  {renderHairFront(config.hairStyle, config.hairColor, headDirection)}
+
+                  {/* Headwear, Jewelry, Neck & Wearable Tech (always visible on top of front hair) */}
+                  {config.accessory !== 'none' &&
+                    config.accessory !== 'tortoise-glasses' &&
+                    config.accessory !== 'wire-glasses' &&
+                    config.accessory !== 'round-glasses' &&
+                    config.accessory !== 'square-glasses' &&
+                    config.accessory !== 'sunglasses' &&
+                    renderAccessory(config.accessory, config.accessoryScale ?? 1, config.accessoryOffsetY ?? 0)}
+                </>
+              )}
+
+              {isSurgeryPose && renderSurgicalHeadGear()}
+
+              {/* Head Tilt 2D Bone Handle */}
+              {!portraitMode &&
+                renderBoneOverlay('headTilt', 110, 114, 110, 42, 0, 'Baş Eğimi (Boyun Eklemi)', true)}
+            </g>
+          </g>
+        </g>
+
+        {/* Action Props Overlay (Laptop, Phone, Idea Bulb, Presentation Pointer, Medical Tool, Dumbbells) */}
+        {!portraitMode && renderActionOverlayProps(config.pose, animTime)}
+      </g>
+    </svg>
+  );
+};

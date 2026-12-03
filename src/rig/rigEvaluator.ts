@@ -1,4 +1,5 @@
 import type {
+  CharacterConfig,
   HeadDirectionType,
   RigJointKey,
 } from '../types/studio.ts';
@@ -7,6 +8,7 @@ import type {
   CharacterRigProfile,
   DroppedBoneMotionReport,
   EvaluatedRigRenderState,
+  ExtendedHandGestureType,
   FootSoleContactSolution,
   GroundCompensationMode,
   HelperEndSiteId,
@@ -15,6 +17,7 @@ import type {
   LegacyJointAnglesSnapshot,
   NeutralPoseGroundEstimate,
   Point2D,
+  PropSocketId,
   RendererRigEvaluationInput,
   RigAnimationLayerInput,
   RigBodyMaskId,
@@ -756,6 +759,54 @@ export function solveNeutralPosePelvisDropEstimate(
   };
 }
 
+function resolveEvaluatedHandGestures(params: {
+  config: CharacterConfig;
+  baseLeft: ExtendedHandGestureType;
+  baseRight: ExtendedHandGestureType;
+  activePropSocket: PropSocketId | null;
+  evaluatedBoneAngles: Readonly<Record<CanonicalBoneId, number>>;
+  layers: readonly RigAnimationLayerInput[];
+}): {
+  leftHandGesture: ExtendedHandGestureType;
+  rightHandGesture: ExtendedHandGestureType;
+} {
+  const { config, activePropSocket, evaluatedBoneAngles, layers } = params;
+  let resolvedLeftHandGesture = params.baseLeft;
+  let resolvedRightHandGesture = params.baseRight;
+
+  if (
+    !config.leftHandGesture &&
+    activePropSocket !== 'leftPropSocket' &&
+    resolvedLeftHandGesture !== 'open' &&
+    Math.abs(evaluatedBoneAngles.leftShoulder) < 20 &&
+    Math.abs(evaluatedBoneAngles.leftElbow) < 20
+  ) {
+    resolvedLeftHandGesture = 'open';
+  }
+  if (
+    !config.rightHandGesture &&
+    activePropSocket !== 'rightPropSocket' &&
+    resolvedRightHandGesture !== 'open' &&
+    Math.abs(evaluatedBoneAngles.rightShoulder) < 20 &&
+    Math.abs(evaluatedBoneAngles.rightElbow) < 20
+  ) {
+    resolvedRightHandGesture = 'open';
+  }
+
+  const sortedGestureLayers = [...layers]
+    .filter((l) => l.enabled !== false && clamp01(l.weight) >= 0.4 && l.stage !== 'L3_PROCEDURAL')
+    .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+  for (const layer of sortedGestureLayers) {
+    if (layer.leftHandGesture) resolvedLeftHandGesture = layer.leftHandGesture;
+    if (layer.rightHandGesture) resolvedRightHandGesture = layer.rightHandGesture;
+  }
+
+  return {
+    leftHandGesture: resolvedLeftHandGesture,
+    rightHandGesture: resolvedRightHandGesture,
+  };
+}
+
 function createZeroLegacyJointAngles(): LegacyJointAnglesSnapshot {
   return {
     headTilt: 0,
@@ -1024,8 +1075,19 @@ export function evaluateCharacterRig(input: RigEvaluationInput): RigEvaluationRe
       : 0;
   }
 
+  const resolvedGestures = resolveEvaluatedHandGestures({
+    config,
+    baseLeft: baseProjection.leftHandGesture,
+    baseRight: baseProjection.rightHandGesture,
+    activePropSocket: baseProjection.activePropSocket,
+    evaluatedBoneAngles,
+    layers,
+  });
+
   return {
     ...baseProjection,
+    leftHandGesture: resolvedGestures.leftHandGesture,
+    rightHandGesture: resolvedGestures.rightHandGesture,
     standardVersion: RIG_STANDARD_VERSION,
     boneAngles: articulatedBoneAngles,
     rootOffset: {
@@ -1484,15 +1546,14 @@ export function evaluateCharacterRigForRenderer(
   const bodyBobY = evaluation.legacyJointAngles.bodyBobY;
 
   // Aktif L1/L2 katmanlarından gelen dinamik el şekillerini (varsa) uygula
-  let resolvedLeftHandGesture = evaluation.leftHandGesture;
-  let resolvedRightHandGesture = evaluation.rightHandGesture;
-  const sortedGestureLayers = [...layers]
-    .filter((l) => l.enabled !== false && clamp01(l.weight) > 0.25 && l.stage !== 'L3_PROCEDURAL')
-    .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
-  for (const layer of sortedGestureLayers) {
-    if (layer.leftHandGesture) resolvedLeftHandGesture = layer.leftHandGesture;
-    if (layer.rightHandGesture) resolvedRightHandGesture = layer.rightHandGesture;
-  }
+  const resolvedGestures = resolveEvaluatedHandGestures({
+    config,
+    baseLeft: evaluation.leftHandGesture,
+    baseRight: evaluation.rightHandGesture,
+    activePropSocket: evaluation.activePropSocket,
+    evaluatedBoneAngles: evaluation.evaluatedBoneAngles,
+    layers,
+  });
 
   return {
     profile,
@@ -1509,8 +1570,8 @@ export function evaluateCharacterRigForRenderer(
     ankleLeveling,
     expression: evaluation.expression,
     headDirection: evaluation.headDirection,
-    leftHandGesture: resolvedLeftHandGesture,
-    rightHandGesture: resolvedRightHandGesture,
+    leftHandGesture: resolvedGestures.leftHandGesture,
+    rightHandGesture: resolvedGestures.rightHandGesture,
     activeHandProp: evaluation.activeHandProp,
     activePropSocket: evaluation.activePropSocket,
   };

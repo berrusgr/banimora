@@ -11,7 +11,9 @@ import test from 'node:test';
 import { buildCharacterRigProfile } from '../rigProfiles.ts';
 import { evaluateCharacterRig } from '../rigEvaluator.ts';
 import { resolveObjectStageTransform } from '../rigKinematics.ts';
-import type { CanvasObject, CharacterConfig } from '../../types/studio.ts';
+import type { CanvasObject, CharacterConfig, Scene } from '../../types/studio.ts';
+import { getSmartActionPackageById } from '../../data/smartActionPackages.ts';
+import { applySmartActionToScene } from '../../utils/smartActionApplier.ts';
 import { resolveEffectiveCharacterConfig } from '../../utils/audioLipSync.ts';
 import {
   buildMotionPathWalkClip,
@@ -410,4 +412,144 @@ test('10. detectObjectMotionConflicts includes walkAlongPath for overlapping L1 
     'utf8'
   );
   assert.ok(panelSrc.includes('detectObjectMotionConflicts(selectedObject, rigProfile)'));
+});
+
+test('11. Walking along Motion Path or locomotion clip auto-faces travel direction without mutating characterConfig.headDirection, then reverts to center', () => {
+  const profile = buildCharacterRigProfile(baseCharConfig, 'char-pro-sinan');
+
+  // 1. Center character walking left-to-right (0..3s) followed by wave-right (3..6s)
+  const ltrChar = makeChar({
+    x: 100,
+    characterConfig: { ...baseCharConfig, headDirection: 'center' },
+    motionPath: {
+      enabled: true,
+      endX: 600,
+      endY: 220,
+      startTime: 0,
+      duration: 3,
+      curve: 'linear',
+      autoFlipX: false,
+      walkAlongPath: true,
+    },
+    timelineData: {
+      motionClips: [
+        {
+          id: 'clip-after-walk-wave',
+          presetId: 'wave-right',
+          name: 'El Sallama',
+          channelId: 'rightArm',
+          mask: 'right-arm',
+          stage: 'L2_GESTURE_AND_IK',
+          startTime: 3,
+          duration: 3,
+        },
+      ],
+    },
+  });
+
+  const ltrDuringWalk = evaluateCharacterTimelineForRig(ltrChar, 1.5, profile);
+  assert.equal(ltrDuringWalk.lookDirectionOverride, 'right');
+  assert.equal(ltrChar.characterConfig?.headDirection, 'center');
+
+  const ltrAfterWalk = evaluateCharacterTimelineForRig(ltrChar, 4.0, profile);
+  assert.equal(ltrAfterWalk.lookDirectionOverride, undefined);
+  assert.equal(ltrChar.characterConfig?.headDirection, 'center');
+
+  // 2. Center character walking right-to-left (0..3s, autoFlipX: false) -> faces left & mirrored stride, then reverts
+  const rtlChar = makeChar({
+    x: 600,
+    characterConfig: { ...baseCharConfig, headDirection: 'center' },
+    motionPath: {
+      enabled: true,
+      endX: 100,
+      endY: 220,
+      startTime: 0,
+      duration: 3,
+      curve: 'linear',
+      autoFlipX: false,
+      walkAlongPath: true,
+    },
+  });
+
+  assert.equal(buildMotionPathWalkClip(rtlChar)?.mirrored, true);
+  const rtlDuringWalk = evaluateCharacterTimelineForRig(rtlChar, 1.5, profile);
+  assert.equal(rtlDuringWalk.lookDirectionOverride, 'left');
+  const rtlAfterWalk = evaluateCharacterTimelineForRig(rtlChar, 3.2, profile);
+  assert.equal(rtlAfterWalk.lookDirectionOverride, undefined);
+
+  // 3. Explicit timeline walk/run clip without motionPath faces 'right' (or 'left' when mirrored) during clip, then reverts
+  const clipWalkChar = makeChar({
+    characterConfig: { ...baseCharConfig, headDirection: 'center' },
+    timelineData: {
+      motionClips: [
+        {
+          id: 'clip-walk-1',
+          presetId: 'walk',
+          name: 'Normal Yürüme',
+          channelId: 'leftLeg',
+          mask: 'full',
+          stage: 'L1_LOCOMOTION',
+          startTime: 0,
+          duration: 3,
+        },
+        {
+          id: 'clip-run-left',
+          presetId: 'run',
+          name: 'Sola Koşma',
+          channelId: 'leftLeg',
+          mask: 'full',
+          stage: 'L1_LOCOMOTION',
+          startTime: 4,
+          duration: 2,
+          mirrored: true,
+        },
+      ],
+    },
+  });
+
+  assert.equal(evaluateCharacterTimelineForRig(clipWalkChar, 1.5, profile).lookDirectionOverride, 'right');
+  assert.equal(evaluateCharacterTimelineForRig(clipWalkChar, 3.5, profile).lookDirectionOverride, undefined);
+  assert.equal(evaluateCharacterTimelineForRig(clipWalkChar, 5.0, profile).lookDirectionOverride, 'left');
+  assert.equal(evaluateCharacterTimelineForRig(clipWalkChar, 6.5, profile).lookDirectionOverride, undefined);
+
+  // 4. Smart action walking keeps characterConfig.headDirection as 'center', while stationary computer work sets 'right'
+  const baseScene: Scene = {
+    id: 'scene-smart-dir',
+    name: 'Sahne 1',
+    duration: 10,
+    background: { id: 'bg-1', name: 'Açık', style: '#ffffff' },
+    transition: { type: 'none', duration: 0 },
+    objects: [
+      makeChar({
+        characterConfig: { ...baseCharConfig, headDirection: 'center' },
+      }),
+    ],
+    audioClips: [],
+  };
+
+  const suitcasePkg = getSmartActionPackageById('smart-carry-suitcase')!;
+  assert.ok(suitcasePkg);
+  const suitcaseRes = applySmartActionToScene({
+    scene: baseScene,
+    characterId: 'char-walk-1',
+    actionPackage: suitcasePkg,
+    mode: 'prepare-scene',
+    currentTime: 0,
+  });
+  const suitcaseChar = suitcaseRes.scene.objects.find((o) => o.id === 'char-walk-1')!;
+  assert.equal(suitcaseChar.characterConfig?.headDirection, 'center');
+  assert.equal(evaluateCharacterTimelineForRig(suitcaseChar, 1.5, profile).lookDirectionOverride, 'right');
+  assert.equal(evaluateCharacterTimelineForRig(suitcaseChar, 6.0, profile).lookDirectionOverride, undefined);
+
+  const pcPkg = getSmartActionPackageById('smart-computer-work')!;
+  assert.ok(pcPkg);
+  const pcRes = applySmartActionToScene({
+    scene: baseScene,
+    characterId: 'char-walk-1',
+    actionPackage: pcPkg,
+    mode: 'prepare-scene',
+    currentTime: 0,
+  });
+  const pcChar = pcRes.scene.objects.find((o) => o.id === 'char-walk-1')!;
+  assert.equal(pcChar.characterConfig?.headDirection, 'right');
 });

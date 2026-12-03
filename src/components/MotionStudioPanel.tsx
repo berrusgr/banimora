@@ -749,8 +749,18 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
 
     const prev: CharacterTimelineData = selectedObject.timelineData ?? {};
     const resetPosePatch =
-      selectedObject.characterConfig && selectedObject.characterConfig.pose !== 'idle'
-        ? { characterConfig: { ...selectedObject.characterConfig, pose: 'idle' as const } }
+      selectedObject.characterConfig &&
+      (selectedObject.characterConfig.pose !== 'idle' ||
+        Boolean(selectedObject.characterConfig.leftHandGesture) ||
+        Boolean(selectedObject.characterConfig.rightHandGesture))
+        ? {
+            characterConfig: {
+              ...selectedObject.characterConfig,
+              pose: 'idle' as const,
+              leftHandGesture: undefined,
+              rightHandGesture: undefined,
+            },
+          }
         : {};
     onUpdateObject(selectedObject.id, {
       ...resetPosePatch,
@@ -1589,11 +1599,15 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                           const prevTd: CharacterTimelineData = selectedObject.timelineData ?? {};
                           const resetPosePatch =
                             selectedObject.characterConfig &&
-                            selectedObject.characterConfig.pose !== 'idle'
+                            (selectedObject.characterConfig.pose !== 'idle' ||
+                              Boolean(selectedObject.characterConfig.leftHandGesture) ||
+                              Boolean(selectedObject.characterConfig.rightHandGesture))
                               ? {
                                   characterConfig: {
                                     ...selectedObject.characterConfig,
                                     pose: 'idle' as const,
+                                    leftHandGesture: undefined,
+                                    rightHandGesture: undefined,
                                   },
                                 }
                               : {};

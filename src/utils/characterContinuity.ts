@@ -76,7 +76,11 @@ export function captureFinalCharacterRigPose(
     rightKnee: round2(bones.rightKnee ?? 0),
   };
 
+  const keepSeatedPose =
+    (cfg.pose === 'sit' || cfg.pose === 'typing') && Math.abs(bones.leftHip ?? 0) > 25;
+
   return {
+    pose: keepSeatedPose ? cfg.pose : 'idle',
     rigMode: 'hybrid',
     customJointAngles,
     expression: bridge.expressionOverride ?? cfg.expression,
@@ -107,12 +111,14 @@ export function createContinuedCharacterObject(
 
   const nextCharConfig = cloneCharacterConfig(sourceObj.characterConfig);
   if (nextCharConfig) {
-    // Sahne-içi ses senkronizasyonu bir sonraki sahneye otomatik taşınmaz
+    // Sahne-içi ses senkronizasyonu ve geçici el jestleri bir sonraki sahneye otomatik taşınmaz
     nextCharConfig.lipSyncEnabled = false;
     nextCharConfig.lipSyncAudioClips = undefined;
     nextCharConfig.lipSyncAudioUrl = undefined;
     nextCharConfig.lipSyncAudioName = undefined;
     nextCharConfig.lipSyncAudioStartTime = undefined;
+    nextCharConfig.leftHandGesture = undefined;
+    nextCharConfig.rightHandGesture = undefined;
 
     let poseEvolved = false;
     if (options?.evolvePose) {
@@ -133,7 +139,20 @@ export function createContinuedCharacterObject(
       const capturedPose = captureFinalCharacterRigPose(sourceObj, endTimeSec);
       if (capturedPose) {
         Object.assign(nextCharConfig, capturedPose);
+      } else if (
+        nextCharConfig.pose !== 'sit' &&
+        nextCharConfig.pose !== 'typing' &&
+        (sourceObj.timelineData?.motionClips?.length ?? 0) > 0
+      ) {
+        nextCharConfig.pose = 'idle';
       }
+    } else if (
+      !poseEvolved &&
+      options?.preserveFinalPose === false &&
+      nextCharConfig.pose !== 'sit' &&
+      nextCharConfig.pose !== 'typing'
+    ) {
+      nextCharConfig.pose = 'idle';
     }
   }
 

@@ -42,6 +42,17 @@ import { sampleEightFrameWalkCycle } from '../data/motionPresets';
 import {
   computeTorsoChainWorldTransform,
 } from '../rig/rigKinematics';
+import {
+  computeAdditiveLifeLayer,
+  computeSpeechVisemeEnergy,
+  isEnhancedRigPilot,
+} from '../rig/enhancedRigPilot';
+import {
+  buildSmoothBentArmPath,
+  buildSmoothBentLegPath,
+  computeHandPalmScaleX,
+  computeSecondaryMotionSway,
+} from '../rig/smoothLimbDeformer';
 
 export { evaluateCharacterRig, evaluateCharacterRigForRenderer };
 
@@ -4601,7 +4612,8 @@ export function renderArticulatedHand(
   anchorX: number,
   anchorY: number,
   scale = 1.0,
-  jointPinNode?: React.ReactNode
+  jointPinNode?: React.ReactNode,
+  palmScaleX = 1.0
 ): React.ReactNode {
   const fingerCrease = shadeColor(skinTone, -26);
   const palmShadow = shadeColor(skinTone, -14);
@@ -4725,7 +4737,7 @@ export function renderArticulatedHand(
 
   return (
     <g transform={`translate(${anchorX}, ${anchorY}) rotate(${wristAngle})`}>
-      <g transform={`scale(${dir * scale}, ${scale})`}>{renderHandGeometry()}</g>
+      <g transform={`scale(${dir * scale * palmScaleX}, ${scale})`}>{renderHandGeometry()}</g>
       {jointPinNode}
     </g>
   );
@@ -5716,20 +5728,52 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
     prevSpeakRef.current = isSpeakingNow;
   }, [config.expression, isSpeakingNow]);
 
-  // Head bob & tilt while speaking (±2.5deg sine tilt, 1-2px nod)
+  const isPilotEnhanced = isEnhancedRigPilot(assetId);
+  const pilotSpeechEnergy =
+    isPilotEnhanced && isSpeakingNow && animTime > 0
+      ? computeSpeechVisemeEnergy(
+          resolveVisemeAtTime(
+            config.ttsScript,
+            animTime,
+            true,
+            config.lipSyncAudioUrl,
+            config.lipSyncAudioStartTime
+          )
+        )
+      : 0;
+  const pilotLife =
+    isPilotEnhanced && !showJointPins
+      ? computeAdditiveLifeLayer(animTime, isSpeakingNow, pilotSpeechEnergy)
+      : null;
+
+  // Head bob & tilt while speaking (±2.5deg sine tilt, 1-2px nod; pilot uses viseme energy)
   const speechHeadTilt =
-    isSpeakingNow && animTime > 0 ? Math.sin(animTime * 3.8) * 2.5 : 0;
+    isSpeakingNow && animTime > 0
+      ? isPilotEnhanced
+        ? pilotLife!.headDeg
+        : Math.sin(animTime * 3.8) * 2.5
+      : 0;
   const speechHeadBobY =
-    isSpeakingNow && animTime > 0 ? Math.sin(animTime * 6.4) * 1.6 : 0;
+    isSpeakingNow && animTime > 0
+      ? isPilotEnhanced
+        ? pilotSpeechEnergy * 1.4
+        : Math.sin(animTime * 6.4) * 1.6
+      : 0;
   const speechBrowLiftY =
-    isSpeakingNow && animTime > 0 ? -1.5 - Math.abs(Math.sin(animTime * 9.5)) * 1.5 : 0;
+    isSpeakingNow && animTime > 0
+      ? isPilotEnhanced
+        ? -pilotSpeechEnergy * 2.2
+        : -1.5 - Math.abs(Math.sin(animTime * 9.5)) * 1.5
+      : 0;
 
   const dicebearHeadSvg = useMemo(() => {
     if (!useDicebear || (config.photoAvatarMode === 'hybrid-head' && config.photoAvatarUrl)) {
       return '';
     }
-    return buildDicebearHeadInnerSvg(config, resolvedExpression, animTime, proceduralBlink);
-  }, [useDicebear, config, resolvedExpression, animTime, proceduralBlink]);
+    return buildDicebearHeadInnerSvg(config, resolvedExpression, animTime, proceduralBlink, {
+      enabled: isPilotEnhanced,
+    });
+  }, [useDicebear, config, resolvedExpression, animTime, proceduralBlink, isPilotEnhanced]);
 
   const activeDicebearTop =
     config.dicebearTop || mapHairStyleToDicebearTop(config.hairStyle || 'short-modern');
@@ -5745,16 +5789,25 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
   const pelvisAngle = renderState.svgBoneAngles.pelvis;
   const spineAngle = renderState.svgBoneAngles.spine;
   const chestAngle = renderState.svgBoneAngles.chest;
-  const neckAngle = renderState.svgBoneAngles.neck;
+  const neckAngle = renderState.svgBoneAngles.neck + (pilotLife?.neckDeg ?? 0);
   const canonicalHeadAngle = renderState.canonicalHeadAngleDeg;
-  const legacyHeadTiltAngle = renderState.legacyHeadTiltDeg;
+  const secondarySwayDeg =
+    isPilotEnhanced && !showJointPins
+      ? computeSecondaryMotionSway(animTime, renderState.bodyBobY)
+      : 0;
+  const legacyHeadTiltAngle =
+    renderState.legacyHeadTiltDeg +
+    (pilotLife && !isSpeakingNow ? pilotLife.headDeg : 0) +
+    secondarySwayDeg * 0.45;
 
-  const leftShoulderAngle = renderState.svgBoneAngles.leftShoulder;
+  const leftShoulderAngle =
+    renderState.svgBoneAngles.leftShoulder + (pilotLife?.leftShoulderDeg ?? 0);
   const leftElbowAngle = renderState.svgBoneAngles.leftElbow;
-  const leftWristAngle = renderState.svgBoneAngles.leftWrist;
-  const rightShoulderAngle = renderState.svgBoneAngles.rightShoulder;
+  const leftWristAngle = renderState.svgBoneAngles.leftWrist + (pilotLife?.leftWristDeg ?? 0);
+  const rightShoulderAngle =
+    renderState.svgBoneAngles.rightShoulder + (pilotLife?.rightShoulderDeg ?? 0);
   const rightElbowAngle = renderState.svgBoneAngles.rightElbow;
-  const rightWristAngle = renderState.svgBoneAngles.rightWrist;
+  const rightWristAngle = renderState.svgBoneAngles.rightWrist + (pilotLife?.rightWristDeg ?? 0);
 
   const leftHipAngle = renderState.svgBoneAngles.leftHip;
   const leftKneeAngle = renderState.svgBoneAngles.leftKnee;
@@ -5763,7 +5816,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
   const rightKneeAngle = renderState.svgBoneAngles.rightKnee;
   const rightAnkleAngle = renderState.svgBoneAngles.rightAnkle;
 
-  const bodyBobY = renderState.bodyBobY;
+  const bodyBobY = renderState.bodyBobY + (pilotLife?.bodyBobY ?? 0);
 
   const torsoChain = useMemo(
     () =>
@@ -6544,103 +6597,141 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                   /* LEFT LEG */
                   <g key="left-leg" transform={`rotate(${leftHipAngle} 89 168)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
                     <circle cx="89" cy="168" r={bStyle === 'skirt' ? 12.5 : isFeminineTrousers ? 13.5 : 14.5} fill={bStyle === 'skirt' ? config.skinTone : config.bottomColor} />
-                    {bStyle === 'shorts' ? (
-                      <>
-                        <path
-                          d="M74 168 C72 188, 73 204, 75 216 L102 216 C103 204, 105 188, 104 168 Z"
-                          fill={config.bottomColor}
-                          stroke={deriveMaterialTones(config.bottomColor).stroke}
-                          strokeWidth="1.4"
-                        />
-                        <rect x="74.5" y="213" width="28" height="4" rx="1.5" fill={pantsShade} />
-                        <path
-                          d="M76 216 C75 228, 76 238, 77 246 L100 246 C101 238, 102 228, 101 216 Z"
-                          fill={config.skinTone}
-                          stroke={deriveMaterialTones(config.skinTone).stroke}
-                          strokeWidth="1.2"
-                        />
-                      </>
-                    ) : bStyle === 'skirt' ? (
-                      <>
-                        <path
-                          d="M76 168 C75 192, 77 222, 80 246 L97 246 C99 222, 101 192, 102 168 Z"
-                          fill={config.skinTone}
-                        />
-                        {/* Soft feminine inner-thigh cel shadow */}
-                        <path
-                          d="M93 170 C95 194, 94 222, 93 245 L96.5 245 C98.5 222, 100 194, 100.5 170 Z"
-                          fill={deriveMaterialTones(config.skinTone).shadow}
-                          opacity="0.35"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <path
-                          d={
-                            isFeminineTrousers
-                              ? 'M75 168 C73.5 190, 76 220, 79.5 246 L98 246 C100.5 220, 102.5 190, 103 168 Z'
-                              : 'M74 168 C71 190, 72 220, 76 246 L101 246 C104 220, 105 190, 104 168 Z'
-                          }
-                          fill={config.bottomColor}
-                        />
-                        {/* Inner-thigh cel shadow */}
-                        <path
-                          d={
-                            isFeminineTrousers
-                              ? 'M94 170 C96 192, 95 220, 93.5 245 L97.5 245 C100 220, 101.5 192, 101.5 170 Z'
-                              : 'M95 170 C97 192, 97 220, 95 245 L100 245 C103 220, 104 192, 103 170 Z'
-                          }
-                          fill={deriveMaterialTones(config.bottomColor).shadow}
-                          opacity="0.45"
-                        />
-                      </>
-                    )}
-                    {bStyle === 'joggers' && (
-                      <line
-                        x1={isFeminineTrousers ? 76.5 : 75.5}
-                        y1="168"
-                        x2={isFeminineTrousers ? 80 : 77.5}
-                        y2="246"
-                        stroke={secondaryTop}
-                        strokeWidth="2.4"
-                      />
-                    )}
-                    {renderBoneOverlay('leftHip', 89, 168, 89, 240, 0, 'Sol Kalça (Üst Bacak)')}
-                    <g transform={`rotate(${leftKneeAngle} 89 246)`}>
-                      <circle cx="88.5" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
-                      {bStyle === 'skirt' ? (
+                    {(() => {
+                      const useSmoothLeftLeg =
+                        isPilotEnhanced &&
+                        !isBareCalf &&
+                        bStyle !== 'joggers';
+                      const smoothLeftLeg = useSmoothLeftLeg
+                        ? buildSmoothBentLegPath({
+                            hipX: 89,
+                            hipY: 168,
+                            kneeX: 89,
+                            kneeY: 246,
+                            shinLen: 68,
+                            kneeAngleDeg: leftKneeAngle,
+                            thighRadius: isFeminineTrousers ? 13.2 : 14.4,
+                            kneeRadius: isFeminineTrousers ? 9.4 : 11.6,
+                            ankleRadius: isFeminineTrousers ? 6.4 : 9.2,
+                          })
+                        : null;
+                      return (
                         <>
-                          <path
-                            d="M80 246 C78 260, 78.5 272, 81 288 C82.5 298, 83.5 307, 83.5 314 L93.5 314 C94 306, 95 297, 96.5 287 C98.5 272, 99 260, 97 246 Z"
-                            fill={calfColor}
-                          />
-                          <path
-                            d="M92.5 248 C94.5 262, 94.5 274, 92.5 289 C91.5 298, 91 306, 90.5 313 L93 313 C93.5 306, 94.5 297, 96 287 C98 272, 98.5 260, 96.5 248 Z"
-                            fill={deriveMaterialTones(calfColor).shadow}
-                            opacity="0.35"
-                          />
-                          <path d="M85 245 Q88.5 247.5 92 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
-                        </>
-                      ) : (
-                        <>
-                          <path
-                            d={
-                              isFeminineTrousers
-                                ? 'M79.5 246 C77.5 262, 78 278, 81 294 C82 302, 82.5 308, 82.5 314 L94.5 314 C95 307, 96 299, 97 290 C99 275, 100 262, 98 246 Z'
-                                : 'M76 246 C74 268, 75 292, 78 314 L97 314 C100 292, 102 268, 101 246 Z'
-                            }
-                            fill={calfColor}
-                          />
-                          {/* Knee fold & calf cel-shadow */}
-                          <path
-                            d={
-                              isFeminineTrousers
-                                ? 'M92.5 248 C94.5 264, 94 278, 92 293 C91.5 301, 91 307, 90.5 313 L94 313 C94.5 306, 95.5 298, 96.5 289 C98.5 274, 99.5 262, 97.5 248 Z'
-                                : 'M93 248 C95 270, 94 292, 91 313 L96 313 C99 292, 101 270, 100 248 Z'
-                            }
-                            fill={deriveMaterialTones(calfColor).shadow}
-                            opacity="0.45"
-                          />
+                          {smoothLeftLeg ? (
+                            <>
+                              <path d={smoothLeftLeg.sleevePath} fill={config.bottomColor} />
+                              <path
+                                d={smoothLeftLeg.creasePath}
+                                fill="none"
+                                stroke={pantsShade}
+                                strokeWidth="1.2"
+                                strokeLinecap="round"
+                                opacity={smoothLeftLeg.creaseOpacity}
+                              />
+                            </>
+                          ) : bStyle === 'shorts' ? (
+                            <>
+                              <path
+                                d="M74 168 C72 188, 73 204, 75 216 L102 216 C103 204, 105 188, 104 168 Z"
+                                fill={config.bottomColor}
+                                stroke={deriveMaterialTones(config.bottomColor).stroke}
+                                strokeWidth="1.4"
+                              />
+                              <rect x="74.5" y="213" width="28" height="4" rx="1.5" fill={pantsShade} />
+                              <path
+                                d="M76 216 C75 228, 76 238, 77 246 L100 246 C101 238, 102 228, 101 216 Z"
+                                fill={config.skinTone}
+                                stroke={deriveMaterialTones(config.skinTone).stroke}
+                                strokeWidth="1.2"
+                              />
+                            </>
+                          ) : bStyle === 'skirt' ? (
+                            <>
+                              <path
+                                d="M76 168 C75 192, 77 222, 80 246 L97 246 C99 222, 101 192, 102 168 Z"
+                                fill={config.skinTone}
+                              />
+                              {/* Soft feminine inner-thigh cel shadow */}
+                              <path
+                                d="M93 170 C95 194, 94 222, 93 245 L96.5 245 C98.5 222, 100 194, 100.5 170 Z"
+                                fill={deriveMaterialTones(config.skinTone).shadow}
+                                opacity="0.35"
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <path
+                                d={
+                                  isFeminineTrousers
+                                    ? 'M75 168 C73.5 190, 76 220, 79.5 246 L98 246 C100.5 220, 102.5 190, 103 168 Z'
+                                    : 'M74 168 C71 190, 72 220, 76 246 L101 246 C104 220, 105 190, 104 168 Z'
+                                }
+                                fill={config.bottomColor}
+                              />
+                              {/* Inner-thigh cel shadow */}
+                              <path
+                                d={
+                                  isFeminineTrousers
+                                    ? 'M94 170 C96 192, 95 220, 93.5 245 L97.5 245 C100 220, 101.5 192, 101.5 170 Z'
+                                    : 'M95 170 C97 192, 97 220, 95 245 L100 245 C103 220, 104 192, 103 170 Z'
+                                }
+                                fill={deriveMaterialTones(config.bottomColor).shadow}
+                                opacity="0.45"
+                              />
+                            </>
+                          )}
+                          {bStyle === 'joggers' && (
+                            <line
+                              x1={isFeminineTrousers ? 76.5 : 75.5}
+                              y1="168"
+                              x2={isFeminineTrousers ? 80 : 77.5}
+                              y2="246"
+                              stroke={secondaryTop}
+                              strokeWidth="2.4"
+                            />
+                          )}
+                          {renderBoneOverlay('leftHip', 89, 168, 89, 240, 0, 'Sol Kalça (Üst Bacak)')}
+                          <g transform={`rotate(${leftKneeAngle} 89 246)`}>
+                            {!smoothLeftLeg && (
+                              <circle cx="88.5" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
+                            )}
+                            {bStyle === 'skirt' ? (
+                              <>
+                                <path
+                                  d="M80 246 C78 260, 78.5 272, 81 288 C82.5 298, 83.5 307, 83.5 314 L93.5 314 C94 306, 95 297, 96.5 287 C98.5 272, 99 260, 97 246 Z"
+                                  fill={calfColor}
+                                />
+                                <path
+                                  d="M92.5 248 C94.5 262, 94.5 274, 92.5 289 C91.5 298, 91 306, 90.5 313 L93 313 C93.5 306, 94.5 297, 96 287 C98 272, 98.5 260, 96.5 248 Z"
+                                  fill={deriveMaterialTones(calfColor).shadow}
+                                  opacity="0.35"
+                                />
+                                <path d="M85 245 Q88.5 247.5 92 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
+                              </>
+                            ) : (
+                              <>
+                                {!smoothLeftLeg && (
+                                  <>
+                                    <path
+                                      d={
+                                        isFeminineTrousers
+                                          ? 'M79.5 246 C77.5 262, 78 278, 81 294 C82 302, 82.5 308, 82.5 314 L94.5 314 C95 307, 96 299, 97 290 C99 275, 100 262, 98 246 Z'
+                                          : 'M76 246 C74 268, 75 292, 78 314 L97 314 C100 292, 102 268, 101 246 Z'
+                                      }
+                                      fill={calfColor}
+                                    />
+                                    {/* Knee fold & calf cel-shadow */}
+                                    <path
+                                      d={
+                                        isFeminineTrousers
+                                          ? 'M92.5 248 C94.5 264, 94 278, 92 293 C91.5 301, 91 307, 90.5 313 L94 313 C94.5 306, 95.5 298, 96.5 289 C98.5 274, 99.5 262, 97.5 248 Z'
+                                          : 'M93 248 C95 270, 94 292, 91 313 L96 313 C99 292, 101 270, 100 248 Z'
+                                      }
+                                      fill={deriveMaterialTones(calfColor).shadow}
+                                      opacity="0.45"
+                                    />
+                                  </>
+                                )}
                           {/* Tailored trouser hem cuff & break fold (only for trousers) */}
                           {!isBareCalf && (
                             <>
@@ -6693,6 +6784,9 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         'Sol Diz (Alt Bacak)'
                       )}
                     </g>
+                        </>
+                      );
+                    })()}
                   </g>
                 );
 
@@ -6700,100 +6794,138 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                   /* RIGHT LEG */
                   <g key="right-leg" transform={`rotate(${rightHipAngle} 119 168)`} strokeLinejoin={ILLUSTRATION_TOKENS.lineJoin} strokeLinecap={ILLUSTRATION_TOKENS.lineCap}>
                     <circle cx="119" cy="168" r={bStyle === 'skirt' ? 12.5 : isFeminineTrousers ? 13.5 : 14.5} fill={bStyle === 'skirt' ? config.skinTone : config.bottomColor} />
-                    {bStyle === 'shorts' ? (
-                      <>
-                        <path
-                          d="M104 168 C103 188, 104 204, 105 216 L131 216 C133 204, 135 188, 134 168 Z"
-                          fill={config.bottomColor}
-                          stroke={deriveMaterialTones(config.bottomColor).stroke}
-                          strokeWidth="1.4"
-                        />
-                        <rect x="104.5" y="213" width="27" height="4" rx="1.5" fill={pantsShade} />
-                        <path
-                          d="M106 216 C105 228, 106 238, 106 246 L130 246 C130 238, 131 228, 130 216 Z"
-                          fill={config.skinTone}
-                          stroke={deriveMaterialTones(config.skinTone).stroke}
-                          strokeWidth="1.2"
-                        />
-                      </>
-                    ) : bStyle === 'skirt' ? (
-                      <>
-                        <path
-                          d="M106 168 C106.5 192, 108 222, 109.5 246 L126.5 246 C128.5 222, 130.5 192, 132 168 Z"
-                          fill={config.skinTone}
-                        />
-                        <path
-                          d="M122.5 170 C124 194, 123.5 222, 122.5 245 L126 245 C128 222, 130 194, 131 170 Z"
-                          fill={deriveMaterialTones(config.skinTone).shadow}
-                          opacity="0.35"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <path
-                          d={
-                            isFeminineTrousers
-                              ? 'M105 168 C104.5 190, 106.5 220, 108.5 246 L127 246 C130 220, 132.5 190, 132.5 168 Z'
-                              : 'M104 168 C103 190, 104 220, 106 246 L130 246 C133 220, 135 190, 134 168 Z'
-                          }
-                          fill={config.bottomColor}
-                        />
-                        <path
-                          d={
-                            isFeminineTrousers
-                              ? 'M122.5 170 C124.5 192, 124 220, 122.5 245 L126.5 245 C129 220, 131.5 192, 131 170 Z'
-                              : 'M124 170 C126 192, 126 220, 124 245 L129 245 C132 220, 134 192, 133 170 Z'
-                          }
-                          fill={deriveMaterialTones(config.bottomColor).shadow}
-                          opacity="0.45"
-                        />
-                      </>
-                    )}
-                    {bStyle === 'joggers' && (
-                      <line
-                        x1={isFeminineTrousers ? 131 : 132}
-                        y1="168"
-                        x2={isFeminineTrousers ? 126.5 : 128.5}
-                        y2="246"
-                        stroke={secondaryTop}
-                        strokeWidth="2.4"
-                      />
-                    )}
-                    {renderBoneOverlay('rightHip', 119, 168, 118, 240, 0, 'Sağ Kalça (Üst Bacak)')}
-                    <g transform={`rotate(${rightKneeAngle} 118 246)`}>
-                      <circle cx="118" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
-                      {bStyle === 'skirt' ? (
+                    {(() => {
+                      const useSmoothRightLeg =
+                        isPilotEnhanced &&
+                        !isBareCalf &&
+                        bStyle !== 'joggers';
+                      const smoothRightLeg = useSmoothRightLeg
+                        ? buildSmoothBentLegPath({
+                            hipX: 119,
+                            hipY: 168,
+                            kneeX: 118,
+                            kneeY: 246,
+                            shinLen: 68,
+                            kneeAngleDeg: rightKneeAngle,
+                            thighRadius: isFeminineTrousers ? 13.2 : 14.4,
+                            kneeRadius: isFeminineTrousers ? 9.4 : 11.6,
+                            ankleRadius: isFeminineTrousers ? 6.4 : 9.2,
+                          })
+                        : null;
+                      return (
                         <>
-                          <path
-                            d="M109.5 246 C108.5 260, 109 272, 111 287 C112.5 297, 113 306, 113 314 L123 314 C123.5 307, 124.5 298, 126 288 C128 272, 128.5 260, 126.5 246 Z"
-                            fill={calfColor}
-                          />
-                          <path
-                            d="M122 248 C124 262, 123.5 274, 121.5 289 C120.5 298, 120 306, 119.5 313 L122.5 313 C123 306, 124 297, 125.5 287 C127.5 272, 128 260, 126 248 Z"
-                            fill={deriveMaterialTones(calfColor).shadow}
-                            opacity="0.35"
-                          />
-                          <path d="M114.5 245 Q118 247.5 121.5 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
-                        </>
-                      ) : (
-                        <>
-                          <path
-                            d={
-                              isFeminineTrousers
-                                ? 'M108.5 246 C107.5 262, 108 278, 110.5 294 C111.5 302, 112 308, 112 314 L124 314 C124.5 307, 125.5 299, 126.5 290 C128.5 275, 129 262, 127 246 Z'
-                                : 'M106 246 C104 268, 105 292, 106 314 L124 314 C128 292, 131 268, 130 246 Z'
-                            }
-                            fill={calfColor}
-                          />
-                          <path
-                            d={
-                              isFeminineTrousers
-                                ? 'M121 248 C123 264, 122 278, 120 293 C119.5 301, 119 307, 118.5 313 L123 313 C124 306, 125 298, 126 289 C128 274, 128.5 262, 126.5 248 Z'
-                                : 'M121 248 C123 270, 121 292, 119 313 L123 313 C127 292, 129 270, 129 248 Z'
-                            }
-                            fill={deriveMaterialTones(calfColor).shadow}
-                            opacity="0.45"
-                          />
+                          {smoothRightLeg ? (
+                            <>
+                              <path d={smoothRightLeg.sleevePath} fill={config.bottomColor} />
+                              <path
+                                d={smoothRightLeg.creasePath}
+                                fill="none"
+                                stroke={pantsShade}
+                                strokeWidth="1.2"
+                                strokeLinecap="round"
+                                opacity={smoothRightLeg.creaseOpacity}
+                              />
+                            </>
+                          ) : bStyle === 'shorts' ? (
+                            <>
+                              <path
+                                d="M104 168 C103 188, 104 204, 105 216 L131 216 C133 204, 135 188, 134 168 Z"
+                                fill={config.bottomColor}
+                                stroke={deriveMaterialTones(config.bottomColor).stroke}
+                                strokeWidth="1.4"
+                              />
+                              <rect x="104.5" y="213" width="27" height="4" rx="1.5" fill={pantsShade} />
+                              <path
+                                d="M106 216 C105 228, 106 238, 106 246 L130 246 C130 238, 131 228, 130 216 Z"
+                                fill={config.skinTone}
+                                stroke={deriveMaterialTones(config.skinTone).stroke}
+                                strokeWidth="1.2"
+                              />
+                            </>
+                          ) : bStyle === 'skirt' ? (
+                            <>
+                              <path
+                                d="M106 168 C106.5 192, 108 222, 109.5 246 L126.5 246 C128.5 222, 130.5 192, 132 168 Z"
+                                fill={config.skinTone}
+                              />
+                              <path
+                                d="M122.5 170 C124 194, 123.5 222, 122.5 245 L126 245 C128 222, 130 194, 131 170 Z"
+                                fill={deriveMaterialTones(config.skinTone).shadow}
+                                opacity="0.35"
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <path
+                                d={
+                                  isFeminineTrousers
+                                    ? 'M105 168 C104.5 190, 106.5 220, 108.5 246 L127 246 C130 220, 132.5 190, 132.5 168 Z'
+                                    : 'M104 168 C103 190, 104 220, 106 246 L130 246 C133 220, 135 190, 134 168 Z'
+                                }
+                                fill={config.bottomColor}
+                              />
+                              <path
+                                d={
+                                  isFeminineTrousers
+                                    ? 'M122.5 170 C124.5 192, 124 220, 122.5 245 L126.5 245 C129 220, 131.5 192, 131 170 Z'
+                                    : 'M124 170 C126 192, 126 220, 124 245 L129 245 C132 220, 134 192, 133 170 Z'
+                                }
+                                fill={deriveMaterialTones(config.bottomColor).shadow}
+                                opacity="0.45"
+                              />
+                            </>
+                          )}
+                          {bStyle === 'joggers' && (
+                            <line
+                              x1={isFeminineTrousers ? 131 : 132}
+                              y1="168"
+                              x2={isFeminineTrousers ? 126.5 : 128.5}
+                              y2="246"
+                              stroke={secondaryTop}
+                              strokeWidth="2.4"
+                            />
+                          )}
+                          {renderBoneOverlay('rightHip', 119, 168, 118, 240, 0, 'Sağ Kalça (Üst Bacak)')}
+                          <g transform={`rotate(${rightKneeAngle} 118 246)`}>
+                            {!smoothRightLeg && (
+                              <circle cx="118" cy="246" r={bStyle === 'skirt' ? 8.5 : isFeminineTrousers ? 9.2 : 11.5} fill={calfColor} />
+                            )}
+                            {bStyle === 'skirt' ? (
+                              <>
+                                <path
+                                  d="M109.5 246 C108.5 260, 109 272, 111 287 C112.5 297, 113 306, 113 314 L123 314 C123.5 307, 124.5 298, 126 288 C128 272, 128.5 260, 126.5 246 Z"
+                                  fill={calfColor}
+                                />
+                                <path
+                                  d="M122 248 C124 262, 123.5 274, 121.5 289 C120.5 298, 120 306, 119.5 313 L122.5 313 C123 306, 124 297, 125.5 287 C127.5 272, 128 260, 126 248 Z"
+                                  fill={deriveMaterialTones(calfColor).shadow}
+                                  opacity="0.35"
+                                />
+                                <path d="M114.5 245 Q118 247.5 121.5 245" fill="none" stroke={deriveMaterialTones(calfColor).shadow} strokeWidth="0.9" opacity="0.22" strokeLinecap="round" />
+                              </>
+                            ) : (
+                              <>
+                                {!smoothRightLeg && (
+                                  <>
+                                    <path
+                                      d={
+                                        isFeminineTrousers
+                                          ? 'M108.5 246 C107.5 262, 108 278, 110.5 294 C111.5 302, 112 308, 112 314 L124 314 C124.5 307, 125.5 299, 126.5 290 C128.5 275, 129 262, 127 246 Z'
+                                          : 'M106 246 C104 268, 105 292, 106 314 L124 314 C128 292, 131 268, 130 246 Z'
+                                      }
+                                      fill={calfColor}
+                                    />
+                                    <path
+                                      d={
+                                        isFeminineTrousers
+                                          ? 'M121 248 C123 264, 122 278, 120 293 C119.5 301, 119 307, 118.5 313 L123 313 C124 306, 125 298, 126 289 C128 274, 128.5 262, 126.5 248 Z'
+                                          : 'M121 248 C123 270, 121 292, 119 313 L123 313 C127 292, 129 270, 129 248 Z'
+                                      }
+                                      fill={deriveMaterialTones(calfColor).shadow}
+                                      opacity="0.45"
+                                    />
+                                  </>
+                                )}
                           {!isBareCalf && (
                             <>
                               <rect
@@ -6845,6 +6977,9 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         'Sağ Diz (Alt Bacak)'
                       )}
                     </g>
+                        </>
+                      );
+                    })()}
                   </g>
                 );
 
@@ -7316,41 +7451,76 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                       </g>
                     );
 
+                    const rightSmoothArm = isPilotEnhanced
+                      ? buildSmoothBentArmPath({
+                          shoulderX: 131,
+                          shoulderY: 80,
+                          elbowX: 133.5,
+                          elbowY: 118,
+                          forearmLen: 41,
+                          elbowAngleDeg: rightElbowAngle,
+                          upperRadius: 7.5,
+                          elbowRadius: 7.0,
+                          wristRadius: 5.4,
+                        })
+                      : null;
+
                     const rightArmNode = (
                       /* RIGHT ARM / VIEWER'S RIGHT (Concentric seamless shoulder socket + natural length) */
                       <g key="slender-right-arm" transform={`rotate(${rightShoulderAngle} 131 80)`}>
-                        {/* Upper Sleeve */}
-                        <path
-                          d="M123.5 80 A7.5 7.5 0 0 1 138.5 80 C140 93, 140.8 106, 140.5 118 A7 7 0 0 1 126.5 118 C125.8 106, 123.5 93, 123.5 80 Z"
-                          fill={config.topColor}
-                        />
-                        <path
-                          d="M137 93 C138.5 101, 138.8 109, 138 117 L140 117 C140.8 109, 140.8 100, 139 92 Z"
-                          fill={deriveMaterialTones(config.topColor).shadow}
-                          opacity="0.18"
-                        />
+                        {rightSmoothArm ? (
+                          <>
+                            <circle cx="131" cy="80" r="7.6" fill={config.topColor} />
+                            <path d={rightSmoothArm.sleevePath} fill={config.topColor} />
+                            <path
+                              d={rightSmoothArm.creasePath}
+                              fill="none"
+                              stroke={shirtShade}
+                              strokeWidth="1.05"
+                              strokeLinecap="round"
+                              opacity={rightSmoothArm.creaseOpacity}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            {/* Upper Sleeve */}
+                            <path
+                              d="M123.5 80 A7.5 7.5 0 0 1 138.5 80 C140 93, 140.8 106, 140.5 118 A7 7 0 0 1 126.5 118 C125.8 106, 123.5 93, 123.5 80 Z"
+                              fill={config.topColor}
+                            />
+                            <path
+                              d="M137 93 C138.5 101, 138.8 109, 138 117 L140 117 C140.8 109, 140.8 100, 139 92 Z"
+                              fill={deriveMaterialTones(config.topColor).shadow}
+                              opacity="0.18"
+                            />
+                          </>
+                        )}
                         {renderBoneOverlay('rightShoulder', 131, 82, 133.5, 114, 0, 'Sağ Omuz (Üst Kol)')}
                         {/* Elbow & Forearm */}
                         <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
-                          <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
-                          <path
-                            d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
-                            fill={config.topColor}
-                          />
-                          {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
-                          <path
-                            d="M129.5 116.5 Q133.5 118.5 137 116.5 M130.5 120.5 Q133.5 122 136 120.5"
-                            fill="none"
-                            stroke={shirtShade}
-                            strokeWidth="0.9"
-                            strokeLinecap="round"
-                            opacity="0.35"
-                          />
-                          <path
-                            d="M136.5 120 C137.5 133, 137.5 146, 136.5 158 L138.2 158 C139.5 146, 140 133, 139.5 120 Z"
-                            fill={deriveMaterialTones(config.topColor).shadow}
-                            opacity="0.28"
-                          />
+                          {!rightSmoothArm && (
+                            <>
+                              <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
+                              <path
+                                d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
+                                fill={config.topColor}
+                              />
+                              {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
+                              <path
+                                d="M129.5 116.5 Q133.5 118.5 137 116.5 M130.5 120.5 Q133.5 122 136 120.5"
+                                fill="none"
+                                stroke={shirtShade}
+                                strokeWidth="0.9"
+                                strokeLinecap="round"
+                                opacity="0.35"
+                              />
+                              <path
+                                d="M136.5 120 C137.5 133, 137.5 146, 136.5 158 L138.2 158 C139.5 146, 140 133, 139.5 120 Z"
+                                fill={deriveMaterialTones(config.topColor).shadow}
+                                opacity="0.28"
+                              />
+                            </>
+                          )}
                           {/* Shirt cuff */}
                           <rect
                             x="127.5"
@@ -7381,7 +7551,11 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                             rightWristAngle,
                             133.5,
                             159,
-                            1.12
+                            1.12,
+                            undefined,
+                            isPilotEnhanced
+                              ? computeHandPalmScaleX(rightWristAngle, rightElbowAngle)
+                              : 1.0
                           )}
                           {(config.handPropSide || 'right') === 'right' &&
                             renderHandProp(
@@ -7466,31 +7640,64 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                       </g>
                     );
 
+                    const leftSmoothArm = isPilotEnhanced
+                      ? buildSmoothBentArmPath({
+                          shoulderX: 75,
+                          shoulderY: 80,
+                          elbowX: 74,
+                          elbowY: 118,
+                          forearmLen: 41,
+                          elbowAngleDeg: leftElbowAngle,
+                          upperRadius: 7.5,
+                          elbowRadius: 7.0,
+                          wristRadius: 5.8,
+                        })
+                      : null;
+
                     const leftArmNode = (
                       /* LEFT ARM / VIEWER'S LEFT (Concentric seamless shoulder socket) */
                       <g key="slender-left-arm" transform={`rotate(${leftShoulderAngle} 75 80)`}>
-                        {/* Upper Arm */}
-                        <path
-                          d="M67.5 80 A7.5 7.5 0 0 1 82.5 80 L81 118 A7 7 0 0 1 67 118 Z"
-                          fill={config.topColor}
-                        />
+                        {leftSmoothArm ? (
+                          <>
+                            <circle cx="75" cy="80" r="7.6" fill={config.topColor} />
+                            <path d={leftSmoothArm.sleevePath} fill={config.topColor} />
+                            <path
+                              d={leftSmoothArm.creasePath}
+                              fill="none"
+                              stroke={shirtShade}
+                              strokeWidth="1.05"
+                              strokeLinecap="round"
+                              opacity={leftSmoothArm.creaseOpacity}
+                            />
+                          </>
+                        ) : (
+                          /* Upper Arm */
+                          <path
+                            d="M67.5 80 A7.5 7.5 0 0 1 82.5 80 L81 118 A7 7 0 0 1 67 118 Z"
+                            fill={config.topColor}
+                          />
+                        )}
                         {renderBoneOverlay('leftShoulder', 75, 80, 74, 114, 0, 'Sol Omuz (Üst Kol)')}
                         {/* Elbow & Forearm */}
                         <g transform={`rotate(${leftElbowAngle} 74 118)`}>
-                          <circle cx="74" cy="118" r="7" fill={config.topColor} />
-                          <path
-                            d="M67 118 L81 118 L79 159 L67 159 Z"
-                            fill={config.topColor}
-                          />
-                          {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
-                          <path
-                            d="M70.5 116.5 Q74 118.5 77.5 116.5 M71.5 120.5 Q74 122 76.5 120.5"
-                            fill="none"
-                            stroke={shirtShade}
-                            strokeWidth="0.9"
-                            strokeLinecap="round"
-                            opacity="0.35"
-                          />
+                          {!leftSmoothArm && (
+                            <>
+                              <circle cx="74" cy="118" r="7" fill={config.topColor} />
+                              <path
+                                d="M67 118 L81 118 L79 159 L67 159 Z"
+                                fill={config.topColor}
+                              />
+                              {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
+                              <path
+                                d="M70.5 116.5 Q74 118.5 77.5 116.5 M71.5 120.5 Q74 122 76.5 120.5"
+                                fill="none"
+                                stroke={shirtShade}
+                                strokeWidth="0.9"
+                                strokeLinecap="round"
+                                opacity="0.35"
+                              />
+                            </>
+                          )}
                           {/* Buttoned Cuff */}
                           <rect
                             x="66"
@@ -7529,7 +7736,11 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                             leftWristAngle,
                             73,
                             159.5,
-                            1.12
+                            1.12,
+                            undefined,
+                            isPilotEnhanced
+                              ? computeHandPalmScaleX(leftWristAngle, leftElbowAngle)
+                              : 1.0
                           )}
                           {config.handPropSide === 'left' &&
                             renderHandProp(

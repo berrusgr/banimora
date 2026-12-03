@@ -2,6 +2,29 @@ import { createAvatar } from '@dicebear/core';
 import { avataaars } from '@dicebear/collection';
 import type { CharacterConfig, CharacterExpressionType } from '../types/studio';
 import { resolveVisemeFromAudio } from './audioLipSync';
+import {
+  computeContinuousBlinkAmount,
+  computeDicebearHeadParallax,
+  computeParametricBrowOffset,
+  computeSpeechVisemeEnergy,
+} from '../rig/enhancedRigPilot';
+
+// Faz 0: Statik Dicebear taban SVG önbelleği (her animasyon karesinde createAvatar tekrarını önler)
+const DICEBEAR_BASE_SVG_CACHE = new Map<string, string>();
+const DICEBEAR_BASE_SVG_CACHE_LIMIT = 120;
+
+function getCachedBaseDicebearSvg(opts: Record<string, unknown>): string {
+  const key = JSON.stringify(opts);
+  const hit = DICEBEAR_BASE_SVG_CACHE.get(key);
+  if (hit !== undefined) return hit;
+  const svg = createAvatar(avataaars, opts as any).toString();
+  if (DICEBEAR_BASE_SVG_CACHE.size >= DICEBEAR_BASE_SVG_CACHE_LIMIT) {
+    const oldestKey = DICEBEAR_BASE_SVG_CACHE.keys().next().value;
+    if (oldestKey !== undefined) DICEBEAR_BASE_SVG_CACHE.delete(oldestKey);
+  }
+  DICEBEAR_BASE_SVG_CACHE.set(key, svg);
+  return svg;
+}
 
 export interface DicebearOptionItem {
   id: string;
@@ -502,10 +525,17 @@ function renderCustomIrisEyesInner(
   irisStyle: string,
   eyeColorHex: string,
   headDirection: string | undefined,
-  skinToneHex?: string
+  skinToneHex?: string,
+  enhancedEye?: {
+    blinkAmount?: number;
+    gazeLeadX?: number;
+    leftEyeScaleX?: number;
+    rightEyeScaleX?: number;
+  }
 ): string {
   const irisColor = `#${stripHash(eyeColorHex, '2b6cb0')}`;
   const skinColor = `#${stripHash(skinToneHex, 'f1c27d')}`;
+  const blinkAmount = Math.max(0, Math.min(1, enhancedEye?.blinkAmount ?? 0));
   const isBright = irisStyle === 'iris-bright';
   const isLashes = irisStyle === 'iris-lashes';
   const isSlanted = irisStyle === 'iris-slanted';
@@ -526,15 +556,20 @@ function renderCustomIrisEyesInner(
   const ry = isBright ? 9.6 : isSlanted ? 5.2 : isFocused || isSerious ? 6.2 : 7.2;
   const irisR = isBright ? 6.4 : isSlanted ? 4.4 : isFocused || isSerious ? 4.8 : 5.2;
   const pupilR = isBright ? 3.1 : isSlanted ? 2.1 : 2.4;
-  const gazeShiftX = isSide
-    ? headDirection === 'left'
-      ? -3.2
-      : 3.2
-    : headDirection === 'left'
-      ? -1.6
-      : headDirection === 'right'
-        ? 1.6
-        : 0;
+  const gazeShiftX =
+    typeof enhancedEye?.gazeLeadX === 'number'
+      ? isSide
+        ? enhancedEye.gazeLeadX * 1.4
+        : enhancedEye.gazeLeadX
+      : isSide
+        ? headDirection === 'left'
+          ? -3.2
+          : 3.2
+        : headDirection === 'left'
+          ? -1.6
+          : headDirection === 'right'
+            ? 1.6
+            : 0;
 
   const drawSingleEye = (cx: number, isRightEye: boolean) => {
     const cy = 22;
@@ -627,6 +662,15 @@ function renderCustomIrisEyesInner(
         : `<path d="M${cx - rx} ${cy - 1} Q${cx} ${cy - ry * 1.15} ${cx + rx} ${cy - 1}" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
     }
 
+    // Faz 3: Yumuşak parametrik göz kapağı kapanışı (0 = açık, 1 = kapalı)
+    let blinkOverlay = '';
+    if (blinkAmount > 0.02) {
+      const lidBottomY = cy - ry + blinkAmount * (ry * 2 + 1.5);
+      blinkOverlay =
+        `<rect x="${cx - rx - 0.8}" y="${cy - ry - 2}" width="${(rx + 0.8) * 2}" height="${Math.max(0, lidBottomY - (cy - ry - 2)).toFixed(2)}" fill="${skinColor}"/>` +
+        `<path d="M${cx - rx} ${lidBottomY.toFixed(2)} Q${cx} ${(lidBottomY + 1.4 * blinkAmount).toFixed(2)} ${cx + rx} ${lidBottomY.toFixed(2)}" stroke="#1e293b" stroke-width="2.1" stroke-linecap="round" fill="none"/>`;
+    }
+
     const eyeInner = [
       `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>`,
       `<circle cx="${cx + gazeShiftX}" cy="${isSleepy ? cy + 2 : isHooded ? cy + 0.8 : cy}" r="${irisR}" fill="${irisColor}"/>`,
@@ -634,14 +678,23 @@ function renderCustomIrisEyesInner(
       `<circle cx="${cx + gazeShiftX - 1.7}" cy="${cy - 1.8}" r="${isBright ? 1.7 : 1.35}" fill="#ffffff"/>`,
       isBright ? `<circle cx="${cx + gazeShiftX + 1.8}" cy="${cy + 1.6}" r="0.85" fill="#ffffff" opacity="0.85"/>` : '',
       lidOverlay,
+      blinkOverlay,
       lashesSvg,
     ].join('');
 
+    const eyeScaleX = isRightEye
+      ? (enhancedEye?.rightEyeScaleX ?? 1)
+      : (enhancedEye?.leftEyeScaleX ?? 1);
+    const wrappedScale =
+      Math.abs(eyeScaleX - 1) > 0.005
+        ? `<g transform="translate(${cx} ${cy}) scale(${eyeScaleX} 1) translate(${-cx} ${-cy})">${eyeInner}</g>`
+        : eyeInner;
+
     if (isSlanted) {
       const tiltDeg = isRightEye ? -11 : 11;
-      return `<g transform="rotate(${tiltDeg} ${cx} ${cy})">${eyeInner}</g>`;
+      return `<g transform="rotate(${tiltDeg} ${cx} ${cy})">${wrappedScale}</g>`;
     }
-    return eyeInner;
+    return wrappedScale;
   };
 
   return `${drawSingleEye(30, false)}${drawSingleEye(82, true)}`;
@@ -795,14 +848,21 @@ function applyCustomIrisEyesToSvg(
   irisStyle: string | undefined,
   eyeColorHex: string | undefined,
   headDirection: string | undefined,
-  skinToneHex?: string
+  skinToneHex?: string,
+  enhancedEye?: {
+    blinkAmount?: number;
+    gazeLeadX?: number;
+    leftEyeScaleX?: number;
+    rightEyeScaleX?: number;
+  }
 ): string {
   if (!irisStyle) return svg;
   const inner = renderCustomIrisEyesInner(
     irisStyle,
     eyeColorHex || '#2b6cb0',
     headDirection,
-    skinToneHex
+    skinToneHex,
+    enhancedEye
   );
   return svg.replace(
     /<g transform="translate\(76 90\)">[\s\S]*?<\/g>/,
@@ -967,26 +1027,59 @@ function applyCustomEyebrowsToSvg(
   );
 }
 
+export interface EnhancedDicebearHeadOptions {
+  enabled?: boolean;
+  continuousYaw?: number;
+}
+
 export function buildDicebearHeadInnerSvg(
   config: Partial<CharacterConfig>,
   resolvedExpression?: CharacterExpressionType,
   animTime = 0,
-  forceBlink = false
+  forceBlink = false,
+  enhancedOptions?: EnhancedDicebearHeadOptions
 ): string {
+  const isEnhanced = Boolean(enhancedOptions?.enabled);
   const { _customIrisStyle, _customEyebrowStyle, ...opts } = resolveDicebearOptions(
     config,
     resolvedExpression,
-    animTime,
-    forceBlink
+    isEnhanced ? 0 : animTime,
+    isEnhanced ? false : forceBlink
   );
-  const avatar = createAvatar(avataaars, opts);
-  let svg = avatar.toString();
+  let svg = getCachedBaseDicebearSvg(opts as Record<string, unknown>);
+
+  const dir = config.headDirection || 'center';
+  const parallax = isEnhanced
+    ? computeDicebearHeadParallax(dir, enhancedOptions?.continuousYaw)
+    : null;
+  const blinkAmount = isEnhanced
+    ? computeContinuousBlinkAmount(animTime, forceBlink)
+    : 0;
+  const activeViseme = config.lipSyncEnabled
+    ? resolveVisemeAtTime(
+        config.ttsScript,
+        animTime,
+        true,
+        config.lipSyncAudioUrl,
+        config.lipSyncAudioStartTime
+      )
+    : 'closed';
+  const speechEnergy = isEnhanced ? computeSpeechVisemeEnergy(activeViseme) : 0;
+
   svg = applyCustomIrisEyesToSvg(
     svg,
     _customIrisStyle,
     config.eyeColor,
-    config.headDirection,
-    config.skinTone
+    dir,
+    config.skinTone,
+    isEnhanced && parallax
+      ? {
+          blinkAmount,
+          gazeLeadX: parallax.gazeLeadX,
+          leftEyeScaleX: parallax.leftEyeScaleX,
+          rightEyeScaleX: parallax.rightEyeScaleX,
+        }
+      : undefined
   );
   svg = applyCustomEyebrowsToSvg(
     svg,
@@ -995,10 +1088,7 @@ export function buildDicebearHeadInnerSvg(
     config.hairStyle
   );
   svg = applyAnatomicalMouthToSvg(svg, config, animTime, resolvedExpression);
-  svg = applyCustomNoseToSvg(svg, config.noseStyle, config.headDirection);
-  const dir = config.headDirection || 'center';
-  const faceShift = dir === 'left' ? -11 : dir === 'right' ? 11 : 0;
-  const noseShift = dir === 'left' ? -13 : dir === 'right' ? 13 : 0;
+  svg = applyCustomNoseToSvg(svg, config.noseStyle, dir);
 
   svg = svg
     .replace(/^<svg[^>]*>/, '')
@@ -1015,14 +1105,46 @@ export function buildDicebearHeadInnerSvg(
       'v1q24 5 48 0v-1'
     );
 
-  if (faceShift !== 0) {
+  if (isEnhanced && parallax) {
+    const browParam = computeParametricBrowOffset(resolvedExpression, speechEnergy);
+    const browY = Number((82 + browParam.offsetY).toFixed(2));
     svg = svg
-      .replace('transform="translate(78 134)"', `transform="translate(${78 + faceShift} 134)"`)
-      .replace('transform="translate(104 122)"', `transform="translate(${104 + noseShift} 122)"`)
-      .replace('transform="translate(76 90)"', `transform="translate(${76 + faceShift} 90)"`)
-      .replace('transform="translate(76 82)"', `transform="translate(${76 + faceShift} 82)"`)
-      .replace('transform="translate(49 72)"', `transform="translate(${49 + faceShift} 72)"`)
-      .replace('transform="translate(62 42)"', `transform="translate(${62 + faceShift} 42)"`);
+      .replace(
+        'transform="translate(78 134)"',
+        `transform="translate(${78 + parallax.mouthShiftX} 134)"`
+      )
+      .replace(
+        'transform="translate(104 122)"',
+        `transform="translate(${104 + parallax.noseShiftX} 122)"`
+      )
+      .replace(
+        'transform="translate(76 90)"',
+        `transform="translate(${76 + parallax.eyesShiftX} 90)"`
+      )
+      .replace(
+        'transform="translate(76 82)"',
+        `transform="translate(${76 + parallax.browShiftX} ${browY})"`
+      )
+      .replace(
+        'transform="translate(49 72)"',
+        `transform="translate(${49 + parallax.facialHairShiftX} 72)"`
+      )
+      .replace(
+        'transform="translate(62 42)"',
+        `transform="translate(${62 + parallax.glassesShiftX} 42)"`
+      );
+  } else {
+    const faceShift = dir === 'left' ? -11 : dir === 'right' ? 11 : 0;
+    const noseShift = dir === 'left' ? -13 : dir === 'right' ? 13 : 0;
+    if (faceShift !== 0) {
+      svg = svg
+        .replace('transform="translate(78 134)"', `transform="translate(${78 + faceShift} 134)"`)
+        .replace('transform="translate(104 122)"', `transform="translate(${104 + noseShift} 122)"`)
+        .replace('transform="translate(76 90)"', `transform="translate(${76 + faceShift} 90)"`)
+        .replace('transform="translate(76 82)"', `transform="translate(${76 + faceShift} 82)"`)
+        .replace('transform="translate(49 72)"', `transform="translate(${49 + faceShift} 72)"`)
+        .replace('transform="translate(62 42)"', `transform="translate(${62 + faceShift} 42)"`);
+    }
   }
 
   return svg;

@@ -1621,7 +1621,11 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
       );
     }
 
-    if (assetId.startsWith('el-')) {
+    if (
+      assetId.startsWith('el-') &&
+      assetId !== 'el-anim-compass-square' &&
+      assetId !== 'el-anim-square-equilateral'
+    ) {
       return (
         <ElementsSvgRenderer
           assetId={assetId}
@@ -2149,11 +2153,53 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
       case 'el-sci-test-tube':
       case 'el-sci-gear':
       case 'el-sci-flask':
+      case 'el-sci-magnet':
+      case 'el-math-pi':
+      case 'el-math-sigma':
+      case 'el-math-sqrt':
+      case 'el-math-infinity':
+      case 'el-math-angle':
+      case 'el-badge-ribbon':
+      case 'el-badge-shield':
+      case 'el-badge-tag':
+      case 'el-badge-burst':
+      case 'el-badge-bookmark':
+      case 'el-tech-laptop':
+      case 'el-tech-phone':
+      case 'el-tech-tablet':
+      case 'el-tech-monitor':
+      case 'el-tech-headphones':
+      case 'el-tech-watch':
+      case 'el-tech-camera':
+      case 'el-tech-mic':
+      case 'el-ui-browser':
+      case 'el-ui-social-card':
+      case 'el-ui-video-player':
+      case 'el-ui-notification':
+      case 'el-ui-search-bar':
+      case 'el-ui-like-badge':
+      case 'el-life-coffee':
+      case 'el-life-tea':
+      case 'el-life-cookware':
+      case 'el-life-coffee-maker':
+      case 'el-life-cutlery':
+      case 'el-life-bottle':
+      case 'el-life-lamp':
+      case 'el-life-plant':
+      case 'el-life-books':
+        return (
+          <ElementsSvgRenderer
+            assetId={assetId}
+            color={color}
+            secondaryColor={secondaryColor}
+          />
+        );
+
       case 'el-anim-compass-square': {
         // Fixed-compass (single opening R) inscribed square construction driven by animTime
         const cycle = 9.0;
         const elapsed = Math.max(0, animTime - objectStartTime);
-        const t = animTime > 0 ? elapsed % cycle : 7.8; // Static preview shows completed square
+        const t = !isPlaying && elapsed < 0.05 ? 7.8 : elapsed % cycle;
         const cx = 160;
         const cy = 125;
         const R = 68;
@@ -2207,8 +2253,16 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         const inkColor = secondaryColor || '#1E293B';
 
         return (
-          <svg viewBox="0 0 320 250" className="w-full h-full overflow-visible">
-            {/* Subtle whiteboard-friendly clean stage */}
+          <svg viewBox="0 0 320 250" width="100%" height="100%" className="w-full h-full overflow-visible">
+            {/* Crisp whiteboard card surface so it never appears transparent */}
+            <rect x="4" y="4" width="312" height="242" rx="14" fill="#FFFFFF" fillOpacity="0.96" stroke="#CBD5E1" strokeWidth="1.5" />
+            {/* Faint blueprint guide of the full construction */}
+            <g opacity="0.16">
+              <circle cx={cx} cy={cy} r={R} fill="none" stroke={inkColor} strokeWidth="1.6" strokeDasharray="4 4" />
+              <line x1={cx - R} y1={cy} x2={cx + R} y2={cy} stroke="#64748B" strokeWidth="1.2" />
+              <line x1={cx} y1={cy - R} x2={cx} y2={cy + R} stroke="#64748B" strokeWidth="1.2" />
+              <polygon points={`${cx - R},${cy} ${cx},${cy - R} ${cx + R},${cy} ${cx},${cy + R}`} fill="none" stroke={sqColor} strokeWidth="1.6" />
+            </g>
             {/* 1. Main Circle */}
             <circle
               cx={cx}
@@ -2216,12 +2270,12 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               r={R}
               fill="none"
               stroke={inkColor}
-              strokeWidth="2.4"
+              strokeWidth="2.6"
               strokeDasharray={circ}
               strokeDashoffset={circ * (1 - pCircle)}
               strokeLinecap="round"
             />
-            <circle cx={cx} cy={cy} r="2.6" fill={inkColor} />
+            <circle cx={cx} cy={cy} r="2.8" fill={inkColor} />
 
             {/* 2. Horizontal Diameter AB */}
             {pHoriz > 0 && (
@@ -2288,7 +2342,7 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               <polygon
                 points={`${cx - R},${cy} ${cx},${cy - R} ${cx + R},${cy} ${cx},${cy + R}`}
                 fill={sqColor}
-                fillOpacity={0.1 * pFill}
+                fillOpacity={0.14 * pFill}
               />
             )}
             {pSq1 > 0 && (
@@ -2381,14 +2435,14 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         // Exact maximal equilateral triangle AEF inscribed in square ABCD (tan 15° = 2 - sqrt(3))
         const cycle = 9.0;
         const elapsed = Math.max(0, animTime - objectStartTime);
-        const t = animTime > 0 ? elapsed % cycle : 7.6;
+        const t = !isPlaying && elapsed < 0.05 ? 7.6 : elapsed % cycle;
         const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
         const x0 = 90;
         const y0 = 55;
         const S = 140;
-        const tan15 = 2 - Math.sqrt(3); // ~0.267949
-        const offset = S * tan15; // ~37.51
+        const tan15 = 2 - Math.sqrt(3);
+        const offset = S * tan15;
 
         const Ax = x0;
         const Ay = y0;
@@ -2399,23 +2453,22 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         const Dx = x0;
         const Dy = y0 + S;
         const Ex = Bx;
-        const Ey = By + offset; // on BC
-        const Fx = Dx + offset; // on CD
+        const Ey = By + offset;
+        const Fx = Dx + offset;
         const Fy = Dy;
 
-        const pSquare = clamp01(t / 1.4);
-        const pArc = clamp01((t - 1.5) / 1.4);
-        const pGuides = clamp01((t - 3.0) / 1.0);
-        const pSide1 = clamp01((t - 4.1) / 0.7);
-        const pSide2 = clamp01((t - 4.8) / 0.7);
-        const pSide3 = clamp01((t - 5.5) / 0.7);
-        const pFill = clamp01((t - 6.2) / 0.5);
+        // Given square ABCD is always visible immediately; equilateral triangle draws step-by-step
+        const pArc = clamp01((t - 0.8) / 1.4);
+        const pGuides = clamp01((t - 2.3) / 1.0);
+        const pSide1 = clamp01((t - 3.4) / 0.7);
+        const pSide2 = clamp01((t - 4.1) / 0.7);
+        const pSide3 = clamp01((t - 4.8) / 0.7);
+        const pFill = clamp01((t - 5.6) / 0.5);
 
-        const sqPerim = 4 * S;
         const qArcLen = (Math.PI / 2) * S;
 
         // Animated compass tracing quarter arc B -> D around A
-        const showCompass = t >= 1.5 && t < 3.0;
+        const showCompass = t >= 0.8 && t < 2.3;
         const arcAngle = pArc * (Math.PI / 2);
         const px = Ax + S * Math.cos(arcAngle);
         const py = Ay + S * Math.sin(arcAngle);
@@ -2430,7 +2483,11 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         const inkColor = secondaryColor || '#1E293B';
 
         return (
-          <svg viewBox="0 0 320 250" className="w-full h-full overflow-visible">
+          <svg viewBox="0 0 320 250" width="100%" height="100%" className="w-full h-full overflow-visible">
+            {/* Crisp whiteboard card surface so it never appears transparent */}
+            <rect x="4" y="4" width="312" height="242" rx="14" fill="#FFFFFF" fillOpacity="0.96" stroke="#CBD5E1" strokeWidth="1.5" />
+            {/* Faint blueprint guide of the full equilateral triangle inside square */}
+            <polygon points={`${Ax},${Ay} ${Ex},${Ey} ${Fx},${Fy}`} fill="none" stroke={triColor} strokeOpacity="0.18" strokeWidth="1.6" strokeDasharray="4 4" />
             {/* 1. Given Square ABCD */}
             <rect
               x={x0}
@@ -2439,21 +2496,13 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               height={S}
               fill="none"
               stroke={inkColor}
-              strokeWidth="2.3"
-              strokeDasharray={sqPerim}
-              strokeDashoffset={sqPerim * (1 - pSquare)}
+              strokeWidth="2.4"
               strokeLinejoin="round"
             />
-
-            {/* Square vertices labels */}
-            {pSquare >= 0.85 && (
-              <>
-                <text x={Ax - 13} y={Ay - 5} fontSize="11" fontWeight="700" fill={inkColor}>A</text>
-                <text x={Bx + 5} y={By - 5} fontSize="11" fontWeight="700" fill={inkColor}>B</text>
-                <text x={Cx + 5} y={Cy + 12} fontSize="11" fontWeight="700" fill={inkColor}>C</text>
-                <text x={Dx - 13} y={Dy + 12} fontSize="11" fontWeight="700" fill={inkColor}>D</text>
-              </>
-            )}
+            <text x={Ax - 13} y={Ay - 5} fontSize="11" fontWeight="700" fill={inkColor}>A</text>
+            <text x={Bx + 5} y={By - 5} fontSize="11" fontWeight="700" fill={inkColor}>B</text>
+            <text x={Cx + 5} y={Cy + 12} fontSize="11" fontWeight="700" fill={inkColor}>C</text>
+            <text x={Dx - 13} y={Dy + 12} fontSize="11" fontWeight="700" fill={inkColor}>D</text>
 
             {/* 2. Quarter construction arc centered at A with radius S */}
             {pArc > 0 && (
@@ -2467,7 +2516,7 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               />
             )}
 
-            {/* 3. 15° helper guides & diagonal AC */}
+            {/* 3. Helper diagonal AC */}
             {pGuides > 0 && (
               <line
                 x1={Ax}
@@ -2485,7 +2534,7 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               <polygon
                 points={`${Ax},${Ay} ${Ex},${Ey} ${Fx},${Fy}`}
                 fill={triColor}
-                fillOpacity={0.12 * pFill}
+                fillOpacity={0.14 * pFill}
               />
             )}
             {pSide1 > 0 && (
@@ -2522,7 +2571,6 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               />
             )}
 
-            {/* Vertices E, F and 60° badge */}
             {pSide1 >= 0.95 && (
               <>
                 <circle cx={Ax} cy={Ay} r="3.4" fill={triColor} />
@@ -2537,13 +2585,7 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               </>
             )}
             {pFill >= 0.9 && (
-              <text
-                x={Ax + 30}
-                y={Ay + 36}
-                fontSize="10"
-                fontWeight="700"
-                fill={triColor}
-              >
+              <text x={Ax + 30} y={Ay + 36} fontSize="10" fontWeight="700" fill={triColor}>
                 60°
               </text>
             )}
@@ -2570,48 +2612,6 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
           </svg>
         );
       }
-
-      case 'el-sci-magnet':
-      case 'el-math-pi':
-      case 'el-math-sigma':
-      case 'el-math-sqrt':
-      case 'el-math-infinity':
-      case 'el-math-angle':
-      case 'el-badge-ribbon':
-      case 'el-badge-shield':
-      case 'el-badge-tag':
-      case 'el-badge-burst':
-      case 'el-badge-bookmark':
-      case 'el-tech-laptop':
-      case 'el-tech-phone':
-      case 'el-tech-tablet':
-      case 'el-tech-monitor':
-      case 'el-tech-headphones':
-      case 'el-tech-watch':
-      case 'el-tech-camera':
-      case 'el-tech-mic':
-      case 'el-ui-browser':
-      case 'el-ui-social-card':
-      case 'el-ui-video-player':
-      case 'el-ui-notification':
-      case 'el-ui-search-bar':
-      case 'el-ui-like-badge':
-      case 'el-life-coffee':
-      case 'el-life-tea':
-      case 'el-life-cookware':
-      case 'el-life-coffee-maker':
-      case 'el-life-cutlery':
-      case 'el-life-bottle':
-      case 'el-life-lamp':
-      case 'el-life-plant':
-      case 'el-life-books':
-        return (
-          <ElementsSvgRenderer
-            assetId={assetId}
-            color={color}
-            secondaryColor={secondaryColor}
-          />
-        );
 
       case 'text-rough-speech':
       case 'text-rough-speech-oval':

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Check,
@@ -1026,142 +1027,158 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
             <span>{isLibraryOpen ? 'Hareket Kütüphanesini Gizle' : 'Animasyon Ekle'}</span>
           </button>
 
-          {/* BÜTÜNLEŞİK SAĞ PANEL İÇİ ANİMASYON KÜTÜPHANESİ (Sahneyi Kapatmaz) */}
-          {isLibraryOpen && (
-            <div
-              ref={libraryDrawerRef}
-              data-testid="motion-library-drawer"
-              className="rounded-xl border border-indigo-200 bg-white shadow-sm flex flex-col overflow-hidden"
-            >
-              {/* Arama + Kompakt Filtreler */}
-              <div className="p-2.5 border-b border-slate-200 bg-indigo-50/40 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                    <h3 className="text-[11px] font-bold text-slate-900 truncate">
-                      Hazır Hareket Kütüphanesi
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={closeLibrary}
-                    aria-label="Kütüphaneyi Kapat"
-                    className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-white transition cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Arama Kutusu */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Hareket ara (örn: yürüme, selam, şaşkın)"
-                    className="w-full pl-8 pr-7 py-1.5 text-[11px] rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSearchQuery('');
-                        searchInputRef.current?.focus();
-                      }}
-                      aria-label="Aramayı Temizle"
-                      className="absolute right-2 top-1.5 p-0.5 rounded text-slate-400 hover:text-slate-700"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Hızlı Filtreler: Tümü / Son / Favoriler */}
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory('all')}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition cursor-pointer ${
-                      selectedCategory === 'all'
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    Tümü ({MOTION_PRESETS.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory('recent')}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 transition cursor-pointer ${
-                      selectedCategory === 'recent'
-                        ? 'bg-sky-600 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Clock className="w-2.5 h-2.5" />
-                    <span>Son ({recentIds.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory('favorites')}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 transition cursor-pointer ${
-                      selectedCategory === 'favorites'
-                        ? 'bg-rose-600 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Heart className="w-2.5 h-2.5" />
-                    <span>Favori ({favorites.length})</span>
-                  </button>
-                </div>
-
-                {/* Kompakt Kategori Seçicisi */}
-                <select
-                  value={
-                    selectedCategory !== 'recent' && selectedCategory !== 'favorites'
-                      ? selectedCategory
-                      : 'all'
-                  }
-                  onChange={(e) =>
-                    setSelectedCategory(e.target.value as 'all' | MotionCategoryId)
-                  }
-                  className="w-full px-2 py-1 text-[11px] font-medium rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-indigo-400"
+          {/* KÜÇÜK PENCERE (MODAL) ANİMASYON KÜTÜPHANESİ */}
+          {isLibraryOpen &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-[120] bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4"
+                onClick={closeLibrary}
+              >
+                <div
+                  ref={libraryDrawerRef}
+                  data-testid="motion-library-drawer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-[560px] max-h-[82vh] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
                 >
-                  <option value="all">Tüm Kategoriler ({MOTION_PRESETS.length})</option>
-                  {(Object.keys(MOTION_CATEGORY_LABELS) as MotionCategoryId[]).map((cat) => (
-                    <option key={cat} value={cat}>
-                      {MOTION_CATEGORY_LABELS[cat].split(',')[0]} ({categoryCounts[cat] ?? 0})
-                    </option>
-                  ))}
-                </select>
-
-                {motionFeedback && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10.5px] text-emerald-800 flex items-center gap-1.5">
-                    <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                    <span className="truncate">{motionFeedback}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Kompakt Tek Sütunlu Hareket Kartları */}
-              <div className="max-h-72 overflow-y-auto p-2 bg-slate-50/60 space-y-1.5">
-                {filteredPresets.length === 0 ? (
-                  <div className="py-8 text-center text-slate-400 space-y-1">
-                    <Search className="w-5 h-5 mx-auto text-slate-300" />
-                    <div className="text-[11px] font-medium text-slate-500">
-                      {selectedCategory === 'recent' && recentIds.length === 0
-                        ? 'Henüz son kullanılan hareket yok.'
-                        : selectedCategory === 'favorites' && favorites.length === 0
-                          ? 'Henüz favori hareket eklenmedi.'
-                          : 'Aramaya uygun hareket bulunamadı.'}
+                  {/* Arama + Kompakt Filtreler */}
+                  <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                          <Sparkles className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-[13px] font-bold text-slate-900 truncate">
+                            Hazır Hareket Kütüphanesi
+                          </h3>
+                          <p className="text-[10.5px] text-slate-500">
+                            Hareket arayın, önizleyin veya karaktere ekleyin
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={closeLibrary}
+                        aria-label="Kütüphaneyi Kapat"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
+
+                    {/* Arama + Kategori Satırı */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Hareket ara (örn: yürüme, selam, şaşkın)"
+                          className="w-full pl-8 pr-7 py-1.5 text-[11.5px] rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+                        />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSearchQuery('');
+                              searchInputRef.current?.focus();
+                            }}
+                            aria-label="Aramayı Temizle"
+                            className="absolute right-2 top-1.5 p-0.5 rounded text-slate-400 hover:text-slate-700"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+
+                      <select
+                        value={
+                          selectedCategory !== 'recent' && selectedCategory !== 'favorites'
+                            ? selectedCategory
+                            : 'all'
+                        }
+                        onChange={(e) =>
+                          setSelectedCategory(e.target.value as 'all' | MotionCategoryId)
+                        }
+                        className="sm:w-48 px-2.5 py-1.5 text-[11.5px] font-medium rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-indigo-400 cursor-pointer"
+                      >
+                        <option value="all">Tüm Kategoriler ({MOTION_PRESETS.length})</option>
+                        {(Object.keys(MOTION_CATEGORY_LABELS) as MotionCategoryId[]).map((cat) => (
+                          <option key={cat} value={cat}>
+                            {MOTION_CATEGORY_LABELS[cat].split(',')[0]} ({categoryCounts[cat] ?? 0})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Hızlı Filtreler: Tümü / Son / Favoriler */}
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('all')}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition cursor-pointer ${
+                          selectedCategory === 'all'
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        Tümü ({MOTION_PRESETS.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('recent')}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                          selectedCategory === 'recent'
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Clock className="w-2.5 h-2.5" />
+                        <span>Son ({recentIds.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('favorites')}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                          selectedCategory === 'favorites'
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Heart className="w-2.5 h-2.5" />
+                        <span>Favori ({favorites.length})</span>
+                      </button>
+                    </div>
+
+                    {motionFeedback && (
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-800 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="truncate">{motionFeedback}</span>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  filteredPresets.map((preset) => {
+
+                  {/* 2 Sütunlu Ferah Hareket Kartları */}
+                  <div className="flex-1 min-h-[240px] max-h-[380px] overflow-y-auto p-3 bg-slate-50/60">
+                    {filteredPresets.length === 0 ? (
+                      <div className="py-10 text-center text-slate-400 space-y-1">
+                        <Search className="w-5 h-5 mx-auto text-slate-300" />
+                        <div className="text-[11.5px] font-medium text-slate-500">
+                          {selectedCategory === 'recent' && recentIds.length === 0
+                            ? 'Henüz son kullanılan hareket yok.'
+                            : selectedCategory === 'favorites' && favorites.length === 0
+                              ? 'Henüz favori hareket eklenmedi.'
+                              : 'Aramaya uygun hareket bulunamadı.'}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {filteredPresets.map((preset) => {
                     const compat = checkMotionMaskCompatibility(
                       preset.mask,
                       rigProfile,
@@ -1309,11 +1326,14 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                         </div>
                       </div>
                     );
-                  })
-                )}
-              </div>
-            </div>
-          )}
+                  })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
 
           {/* Aktif Hareketler Özeti (yalnızca klip varsa gösterilir) */}
           {motionClips.length > 0 && (

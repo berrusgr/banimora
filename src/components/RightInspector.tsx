@@ -1486,118 +1486,49 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             {/* CHARACTER STUDIO, ACTIONS, EXPRESSIONS, HEAD DIRECTION & LIP-SYNC */}
             {isArticulatedCharacter && resolvedCharConfig && (
               <div className="p-3 rounded-xl bg-[#faf8f7] border border-[#e06d53]/25 space-y-3.5">
-                {/* 1. HAREKETİ CANLI TEST ET & DUDAK SENKRONU KARTI */}
-                <div className="bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-bold text-slate-500">
-                      Hareketi Canlı Test Et:
+                {/* 1. DUDAK SENKRONU CANLI DURUM KARTI */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateObject(selectedObject.id, {
+                      characterConfig: {
+                        ...resolvedCharConfig,
+                        lipSyncEnabled: !resolvedCharConfig.lipSyncEnabled,
+                      },
+                    })
+                  }
+                  className="w-full text-left rounded-xl border border-violet-200/80 bg-white p-2.5 transition hover:border-violet-300 shadow-2xs cursor-pointer"
+                  title="Dudak senkronunu aç/kapat"
+                >
+                  <div className="flex items-center justify-between text-[10.5px] font-bold text-violet-900">
+                    <span>Dudak Senkronu</span>
+                    <span
+                      className={
+                        resolvedCharConfig.lipSyncEnabled
+                          ? 'text-[#e06d53]'
+                          : 'text-slate-400'
+                      }
+                    >
+                      {resolvedCharConfig.lipSyncEnabled ? 'Aktif' : 'Kapalı'}
                     </span>
-                    {resolvedCharConfig.pose && resolvedCharConfig.pose !== 'idle' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onUpdateObject(selectedObject.id, {
-                            characterConfig: {
-                              ...resolvedCharConfig,
-                              pose: 'idle',
-                              leftHandGesture: undefined,
-                              rightHandGesture: undefined,
-                              rigMode: 'preset',
-                              customJointAngles: undefined,
-                              targetJointAngles: undefined,
-                            },
-                          })
-                        }
-                        className="text-[9.5px] font-bold text-[#e06d53] hover:underline cursor-pointer"
-                      >
-                        Duruşu Sıfırla
-                      </button>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-0.5 h-2">
+                    {[35, 75, 50, 90, 45, 70, 55, 85, 40, 65, 50, 80].map(
+                      (h, i) => (
+                        <span
+                          key={i}
+                          className="flex-1 rounded-full bg-gradient-to-t from-violet-600 to-[#e06d53] transition-all duration-300"
+                          style={{
+                            height: resolvedCharConfig.lipSyncEnabled
+                              ? `${h}%`
+                              : '28%',
+                            opacity: resolvedCharConfig.lipSyncEnabled ? 1 : 0.45,
+                          }}
+                        />
+                      )
                     )}
                   </div>
-
-                  <div className="space-y-1.5">
-                    {(
-                      [
-                        { id: 'wave', label: 'El Salla' },
-                        { id: 'explain', label: 'Konu Anlat' },
-                        { id: 'presentation', label: 'Tahtayı Göster' },
-                        { id: 'cheer', label: 'Kutla' },
-                      ] as const
-                    ).map((poseOpt) => {
-                      const isSelected = resolvedCharConfig.pose === poseOpt.id;
-                      return (
-                        <button
-                          key={poseOpt.id}
-                          type="button"
-                          onClick={() =>
-                            onUpdateObject(selectedObject.id, {
-                              characterConfig: {
-                                ...resolvedCharConfig,
-                                pose: poseOpt.id,
-                                leftHandGesture: undefined,
-                                rightHandGesture: undefined,
-                              },
-                            })
-                          }
-                          className={`w-full flex items-center justify-between rounded-lg border px-3 py-2 text-left text-[11.5px] font-bold transition cursor-pointer ${isSelected
-                              ? 'border-[#e06d53] bg-gradient-to-r from-[#e06d53] to-violet-600 text-white shadow-xs'
-                              : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-violet-300 hover:bg-violet-50/50'
-                            }`}
-                        >
-                          <span className="truncate">{poseOpt.label}</span>
-                          <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${isSelected ? 'bg-white' : 'bg-[#e06d53]'
-                              }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Dudak Senkronu Canlı Durum Kartı */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateObject(selectedObject.id, {
-                        characterConfig: {
-                          ...resolvedCharConfig,
-                          lipSyncEnabled: !resolvedCharConfig.lipSyncEnabled,
-                        },
-                      })
-                    }
-                    className="w-full text-left rounded-lg border border-violet-100 bg-violet-50/70 p-2.5 transition hover:border-violet-200 cursor-pointer"
-                    title="Dudak senkronunu aç/kapat"
-                  >
-                    <div className="flex items-center justify-between text-[10.5px] font-bold text-violet-900">
-                      <span>Dudak Senkronu</span>
-                      <span
-                        className={
-                          resolvedCharConfig.lipSyncEnabled
-                            ? 'text-[#e06d53]'
-                            : 'text-slate-400'
-                        }
-                      >
-                        {resolvedCharConfig.lipSyncEnabled ? 'Aktif' : 'Kapalı'}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-0.5 h-2">
-                      {[35, 75, 50, 90, 45, 70, 55, 85, 40, 65, 50, 80].map(
-                        (h, i) => (
-                          <span
-                            key={i}
-                            className="flex-1 rounded-full bg-gradient-to-t from-violet-600 to-[#e06d53] transition-all duration-300"
-                            style={{
-                              height: resolvedCharConfig.lipSyncEnabled
-                                ? `${h}%`
-                                : '28%',
-                              opacity: resolvedCharConfig.lipSyncEnabled ? 1 : 0.45,
-                            }}
-                          />
-                        )
-                      )}
-                    </div>
-                  </button>
-                </div>
+                </button>
                 <input
                   ref={lipSyncFileInputRef}
                   type="file"
@@ -1626,81 +1557,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   }}
                   className="hidden"
                 />
-
-                {/* 2. YÜZ İFADELERİ & KAFA YÖNÜ (EXPRESSIONS & HEAD DIRECTION) */}
-                <DesignAccordionSection
-                  isOpen={isSectionOpen('expression')}
-                  onToggle={() => toggleSection('expression')}
-                  containerClassName="bg-white p-2.5 rounded-xl border border-indigo-100"
-                  titleClassName="text-[11px] font-bold text-slate-800"
-                  title={
-                    <>
-                      <Smile className="w-3.5 h-3.5 text-indigo-600" />
-                      Yüz İfadesi & Kafa Yönü
-                    </>
-                  }
-                >
-                  <div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {EXPRESSION_OPTIONS.map((exp) => {
-                        const curExp = resolvedCharConfig.expression || 'neutral';
-                        const isActive = curExp === exp.id;
-                        return (
-                          <button
-                            key={exp.id}
-                            onClick={() =>
-                              onUpdateObject(selectedObject.id, {
-                                characterConfig: {
-                                  ...resolvedCharConfig,
-                                  expression: exp.id,
-                                },
-                              })
-                            }
-                            className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-medium border flex items-center justify-center gap-1 transition-all cursor-pointer ${isActive
-                              ? 'bg-indigo-600 text-white border-indigo-600 font-semibold'
-                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                              }`}
-                          >
-                            <span>{exp.emoji}</span>
-                            <span>{exp.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Kafa Yönü (Sola / Kameraya / Sağa) */}
-                  <div className="pt-2 border-t border-slate-100">
-                    <span className="text-[10.5px] font-bold text-slate-700 block mb-1">
-                      Kafa Yönü (Bakış Açısı)
-                    </span>
-                    <div className="grid grid-cols-3 gap-1">
-                      {HEAD_DIRECTION_OPTIONS.map((dir) => {
-                        const curDir = resolvedCharConfig.headDirection || 'center';
-                        const isActive = curDir === dir.id;
-                        return (
-                          <button
-                            key={dir.id}
-                            onClick={() =>
-                              onUpdateObject(selectedObject.id, {
-                                characterConfig: {
-                                  ...resolvedCharConfig,
-                                  headDirection: dir.id,
-                                },
-                              })
-                            }
-                            className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer ${isActive
-                              ? 'bg-indigo-600 text-white border-indigo-600'
-                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                              }`}
-                          >
-                            {dir.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </DesignAccordionSection>
 
                 {/* 3. DUDAK SENKRONİZASYONU (LIP-SYNC: SES DOSYASI VEYA MİKROFON) */}
                 <DesignAccordionSection
@@ -3386,26 +3242,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
         {/* TAB 2: ANIMATE (ANİMASYON) */}
         {activeTab === 'animate' && (
           <div className="space-y-4">
-            <button
-              onClick={() => onPreviewAnimation(selectedObject)}
-              className={`w-full py-2 px-3 rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer ${isPlaying
-                  ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-600/20'
-                  : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/20'
-                }`}
-            >
-              {isPlaying ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  <span>Durdur</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Seçili Animasyonu Şimdi Oynat</span>
-                </>
-              )}
-            </button>
-
             {/* BANIMORA MOTION STUDIO (T3) */}
             {selectedObject.category === 'characters' && (
               <MotionStudioPanel
@@ -3539,45 +3375,83 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               </DesignAccordionSection>
             )}
 
-            {/* CHARACTER HEAD DIRECTION IN ANIMATION TAB */}
+            {/* CHARACTER EXPRESSION & HEAD DIRECTION IN ANIMATION TAB */}
             {isArticulatedCharacter && resolvedCharConfig && (
-              <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+              <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-indigo-950">
-                    Kafa & Bakış Yönü
+                  <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                    <Smile className="w-3.5 h-3.5 text-indigo-600" />
+                    Yüz İfadesi &amp; Kafa Yönü
                   </span>
                   <span className="text-[10px] text-indigo-600 font-medium">
-                    Varsayılan Bakış
+                    Varsayılan
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {HEAD_DIRECTION_OPTIONS.map((dir) => {
-                    const curDir = resolvedCharConfig.headDirection || 'center';
-                    const isActive = curDir === dir.id;
+
+                {/* Yüz İfadesi */}
+                <div className="grid grid-cols-3 gap-1">
+                  {EXPRESSION_OPTIONS.map((exp) => {
+                    const curExp = resolvedCharConfig.expression || 'neutral';
+                    const isActive = curExp === exp.id;
                     return (
                       <button
-                        key={dir.id}
+                        key={exp.id}
+                        type="button"
                         onClick={() =>
                           onUpdateObject(selectedObject.id, {
                             characterConfig: {
                               ...resolvedCharConfig,
-                              headDirection: dir.id,
+                              expression: exp.id,
                             },
                           })
                         }
-                        className={`py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${isActive
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                          : 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-700'
+                        className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-medium border flex items-center justify-center gap-1 transition-all cursor-pointer ${isActive
+                          ? 'bg-indigo-600 text-white border-indigo-600 font-semibold shadow-xs'
+                          : 'bg-white hover:bg-indigo-50 border-indigo-200/80 text-slate-700'
                           }`}
                       >
-                        {dir.label}
+                        <span>{exp.emoji}</span>
+                        <span className="truncate">{exp.label}</span>
                       </button>
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-indigo-700/80 leading-snug">
-                  Yürüme sırasında karakter otomatik olarak gidiş yönüne döner; yürüyüş bitince bu bakış yönüne geri döner.
-                </p>
+
+                {/* Kafa & Bakış Yönü */}
+                <div className="pt-2 border-t border-indigo-200/70 space-y-1.5">
+                  <span className="text-[10.5px] font-bold text-indigo-950 block">
+                    Kafa &amp; Bakış Yönü
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {HEAD_DIRECTION_OPTIONS.map((dir) => {
+                      const curDir = resolvedCharConfig.headDirection || 'center';
+                      const isActive = curDir === dir.id;
+                      return (
+                        <button
+                          key={dir.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateObject(selectedObject.id, {
+                              characterConfig: {
+                                ...resolvedCharConfig,
+                                headDirection: dir.id,
+                              },
+                            })
+                          }
+                          className={`py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${isActive
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-700'
+                            }`}
+                        >
+                          {dir.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] text-indigo-700/80 leading-snug">
+                    Yürüme sırasında karakter otomatik olarak gidiş yönüne döner; yürüyüş bitince bu bakış yönüne geri döner.
+                  </p>
+                </div>
               </div>
             )}
 

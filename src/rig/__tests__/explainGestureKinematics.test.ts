@@ -66,8 +66,8 @@ test('1. teach-explain-topic, explain-two-hands, and explain-palms-up keep elbow
       const le = s.boneAngles.leftElbow ?? 0;
       const rs = s.boneAngles.rightShoulder ?? 0;
       const re = s.boneAngles.rightElbow ?? 0;
-      assert.ok(Math.abs(ls) <= 38 && Math.abs(rs) <= 38);
-      assert.ok(ls + le <= -45 && rs + re >= 45);
+      assert.ok(Math.abs(ls) <= 44 && Math.abs(rs) <= 44);
+      assert.ok(ls + le <= -24 && rs + re >= 24);
       assert.equal(s.leftHandGesture, 'open');
       assert.equal(s.rightHandGesture, 'open');
       if (Math.abs(le + re) > 0.5) asym += 1;

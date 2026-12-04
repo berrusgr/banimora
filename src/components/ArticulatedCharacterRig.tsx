@@ -8066,6 +8066,21 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                     {(leftHandGesture === 'back-hand' || leftHandGesture === 'chin-rest') && (
                       <g transform={`rotate(${leftShoulderAngle} 75 80)`}>
                         <g transform={`rotate(${leftElbowAngle} 74 118)`}>
+                          <circle cx="74" cy="118" r="7" fill={config.topColor} />
+                          <path
+                            d="M67 118 L81 118 L79 159 L67 159 Z"
+                            fill={config.topColor}
+                          />
+                          <rect
+                            x="66.5"
+                            y="153"
+                            width="13.5"
+                            height="6.5"
+                            rx="1.8"
+                            fill={config.topColor}
+                            stroke={shirtShade}
+                            strokeWidth="0.9"
+                          />
                           {renderArticulatedHand(
                             'left',
                             effectiveHandSkinTone,
@@ -8085,6 +8100,21 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                     {(rightHandGesture === 'back-hand' || rightHandGesture === 'chin-rest') && (
                       <g transform={`rotate(${rightShoulderAngle} 131 80)`}>
                         <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
+                          <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
+                          <path
+                            d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
+                            fill={config.topColor}
+                          />
+                          <rect
+                            x="127"
+                            y="153"
+                            width="13"
+                            height="6.5"
+                            rx="1.8"
+                            fill={config.topColor}
+                            stroke={shirtShade}
+                            strokeWidth="0.9"
+                          />
                           {renderArticulatedHand(
                             'right',
                             effectiveHandSkinTone,

@@ -775,7 +775,6 @@ function resolveEvaluatedHandGestures(params: {
   let resolvedRightHandGesture = params.baseRight;
 
   if (
-    !config.leftHandGesture &&
     activePropSocket !== 'leftPropSocket' &&
     resolvedLeftHandGesture !== 'open' &&
     Math.abs(evaluatedBoneAngles.leftShoulder) < 20 &&
@@ -784,7 +783,6 @@ function resolveEvaluatedHandGestures(params: {
     resolvedLeftHandGesture = 'open';
   }
   if (
-    !config.rightHandGesture &&
     activePropSocket !== 'rightPropSocket' &&
     resolvedRightHandGesture !== 'open' &&
     Math.abs(evaluatedBoneAngles.rightShoulder) < 20 &&

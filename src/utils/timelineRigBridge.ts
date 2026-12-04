@@ -645,18 +645,26 @@ export function evaluateCharacterTimelineForRig(
     lookDirectionOverride = localFaceLeft ? 'left' : 'right';
   }
 
-  // Aktif (bastırılmamış) duygu/ifade ipucu olan kliplerden ifade override'ı (keyframe daha yüksek öncelikli)
+  // Aktif (bastırılmamış) kliplerden ifade/bakış override'ı:
+  // Kullanıcının karakter üzerinde açıkça seçtiği ifade/bakış yönü, preset varsayılan ipucuna baskındır.
   if (td?.motionClips) {
+    const userCharExpr =
+      'characterConfig' in obj ? obj.characterConfig?.expression : undefined;
+    const hasExplicitUserExpr = Boolean(userCharExpr && userCharExpr !== 'neutral');
+
     const activeExprClip = td.motionClips.find((clip) => {
       if (!activeLayerIds.has(`timeline-clip:${clip.id}`)) return false;
       if (clip.poseExpression) return true;
+      if (hasExplicitUserExpr) return false;
       const preset = getMotionPresetById(clip.presetId);
       return Boolean(preset?.expressionHint);
     });
     if (activeExprClip) {
       expressionOverride =
         activeExprClip.poseExpression ??
-        getMotionPresetById(activeExprClip.presetId)?.expressionHint;
+        (hasExplicitUserExpr
+          ? undefined
+          : getMotionPresetById(activeExprClip.presetId)?.expressionHint);
     }
     const activeLookClip = td.motionClips.find(
       (clip) => activeLayerIds.has(`timeline-clip:${clip.id}`) && Boolean(clip.poseLookDirection)

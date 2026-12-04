@@ -1812,8 +1812,8 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                           <span
                             key={s.id}
                             className={`px-1.5 py-0.5 rounded border text-[9.5px] font-semibold ${isHere
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-white text-slate-400 border-slate-200'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-white text-slate-400 border-slate-200'
                               }`}
                           >
                             {idx + 1}. {s.name}
@@ -3284,10 +3284,10 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                                       rightHandGesture: undefined,
                                       ...(act.id === 'idle'
                                         ? {
-                                            rigMode: 'preset' as const,
-                                            customJointAngles: undefined,
-                                            targetJointAngles: undefined,
-                                          }
+                                          rigMode: 'preset' as const,
+                                          customJointAngles: undefined,
+                                          targetJointAngles: undefined,
+                                        }
                                         : {}),
                                     },
                                   })
@@ -3387,14 +3387,33 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                       <button
                         key={exp.id}
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const existingClips = selectedObject.timelineData?.motionClips;
+                          const nextClips = existingClips?.map((clip) => {
+                            const isTargetClip =
+                              clip.id === selectedMotionClipId ||
+                              (clip.enabled !== false &&
+                                currentTime >= clip.startTime &&
+                                currentTime <= clip.startTime + Math.max(0, clip.duration));
+                            return isTargetClip
+                              ? { ...clip, poseExpression: exp.id }
+                              : clip;
+                          });
                           onUpdateObject(selectedObject.id, {
                             characterConfig: {
                               ...resolvedCharConfig,
                               expression: exp.id,
                             },
-                          })
-                        }
+                            ...(nextClips
+                              ? {
+                                  timelineData: {
+                                    ...selectedObject.timelineData,
+                                    motionClips: nextClips,
+                                  },
+                                }
+                              : {}),
+                          });
+                        }}
                         className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-medium border flex items-center justify-center gap-1 transition-all cursor-pointer ${isActive
                           ? 'bg-indigo-600 text-white border-indigo-600 font-semibold shadow-xs'
                           : 'bg-white hover:bg-indigo-50 border-indigo-200/80 text-slate-700'
@@ -3420,14 +3439,33 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                         <button
                           key={dir.id}
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            const existingClips = selectedObject.timelineData?.motionClips;
+                            const nextClips = existingClips?.map((clip) => {
+                              const isTargetClip =
+                                clip.id === selectedMotionClipId ||
+                                (clip.enabled !== false &&
+                                  currentTime >= clip.startTime &&
+                                  currentTime <= clip.startTime + Math.max(0, clip.duration));
+                              return isTargetClip
+                                ? { ...clip, poseLookDirection: dir.id }
+                                : clip;
+                            });
                             onUpdateObject(selectedObject.id, {
                               characterConfig: {
                                 ...resolvedCharConfig,
                                 headDirection: dir.id,
                               },
-                            })
-                          }
+                              ...(nextClips
+                                ? {
+                                    timelineData: {
+                                      ...selectedObject.timelineData,
+                                      motionClips: nextClips,
+                                    },
+                                  }
+                                : {}),
+                            });
+                          }}
                           className={`py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${isActive
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                             : 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-700'

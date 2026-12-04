@@ -120,7 +120,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   )}`;
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto bg-[#faf8f7] text-slate-900 selection:bg-[#e06d53]/20 selection:text-[#9c3b26]">
+    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto bg-[#FFFFFF] text-[#134E4A] selection:bg-[#85CED1]/30 selection:text-[#134E4A]">
       {/* Yumuşak Arka Plan Animasyonları */}
       <style>{`
         @keyframes banimoraFloatSlow {
@@ -146,19 +146,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }
       `}</style>
 
-      {/* Tema Arka Plan Katmanı: Elvan Hanım Süveter Rengi (#e06d53) + Mor/İndigo Tonları */}
+      {/* Tema Arka Plan Katmanı: Saf Beyaz (#FFFFFF) + Aqua Splash (#85CED1) + Buz Mavisi (#F0F9FA) + Sıcak Kum (#E2D9C8) */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
-          className="absolute inset-0 opacity-40"
+          className="absolute inset-0 opacity-45"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 1px 1px, rgb(124 58 237 / 0.16) 1px, transparent 0)',
+              'radial-gradient(circle at 1px 1px, rgb(133 206 209 / 0.28) 1px, transparent 0)',
             backgroundSize: '24px 24px',
           }}
         />
-        <div className="banimora-drift-1 absolute -top-28 -left-20 h-[380px] w-[380px] rounded-full bg-[#e06d53]/20 blur-3xl sm:h-[460px] sm:w-[460px]" />
-        <div className="banimora-drift-2 absolute top-1/5 -right-24 h-[360px] w-[360px] rounded-full bg-violet-400/25 blur-3xl sm:h-[440px] sm:w-[440px]" />
-        <div className="banimora-drift-3 absolute -bottom-28 left-1/4 h-[340px] w-[380px] rounded-full bg-indigo-400/20 blur-3xl" />
+        <div className="banimora-drift-1 absolute -top-28 -left-20 h-[380px] w-[380px] rounded-full bg-[#85CED1]/22 blur-3xl sm:h-[460px] sm:w-[460px]" />
+        <div className="banimora-drift-2 absolute top-1/5 -right-24 h-[360px] w-[360px] rounded-full bg-[#F0F9FA] blur-3xl sm:h-[440px] sm:w-[440px]" />
+        <div className="banimora-drift-3 absolute -bottom-28 left-1/4 h-[340px] w-[380px] rounded-full bg-[#E2D9C8]/35 blur-3xl" />
       </div>
 
       {/* Üst Gezinme Çubuğu (Mobil Uyumlu) */}
@@ -166,13 +166,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="flex items-center gap-2.5 sm:gap-3">
           <BanimoraLogo
             size={38}
-            className="rounded-xl shadow-md shadow-indigo-500/20"
+            className="rounded-xl shadow-md shadow-[#134E4A]/10"
           />
           <div className="flex flex-col">
-            <span className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+            <span className="text-base font-extrabold tracking-tight text-[#134E4A] sm:text-lg">
               Banimora
             </span>
-            <span className="hidden text-[10px] font-semibold tracking-wider text-violet-700/80 uppercase sm:block">
+            <span className="hidden text-[10px] font-semibold tracking-wider text-[#134E4A]/65 uppercase sm:block">
               Eğitim Animasyon Stüdyosu
             </span>
           </div>
@@ -182,25 +182,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <button
             type="button"
             onClick={onOpenDemo}
-            className="hidden items-center gap-1.5 rounded-xl border border-violet-200/80 bg-white/80 px-3.5 py-2 text-xs font-semibold text-violet-700 backdrop-blur-xs transition hover:border-violet-300 hover:bg-violet-50/70 sm:inline-flex cursor-pointer"
+            className="hidden items-center gap-1.5 rounded-xl border border-[#85CED1]/60 bg-[#F0F9FA] px-3.5 py-2 text-xs font-semibold text-[#134E4A] transition hover:border-[#85CED1] hover:bg-[#85CED1]/20 sm:inline-flex cursor-pointer"
           >
-            <Play className="h-3.5 w-3.5 fill-violet-600 text-violet-600" />
+            <Play className="h-3.5 w-3.5 fill-[#134E4A] text-[#134E4A]" />
             Stüdyoyu Dene
           </button>
 
           <button
             type="button"
             onClick={onSignIn}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur-xs transition hover:border-[#e06d53]/50 hover:text-slate-900 sm:px-4 sm:py-2.5 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9C8] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#134E4A] shadow-2xs transition hover:border-[#85CED1] hover:bg-[#F0F9FA] sm:px-4 sm:py-2.5 cursor-pointer"
           >
-            <LogIn className="h-3.5 w-3.5 text-[#e06d53]" />
+            <LogIn className="h-3.5 w-3.5 text-[#85CED1]" />
             <span>Giriş Yap</span>
           </button>
 
           <button
             type="button"
             onClick={onSignUp}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-[#e06d53] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-violet-500/20 transition hover:opacity-95 sm:px-4 sm:py-2.5 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#134E4A] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#134E4A]/20 transition hover:bg-[#0f3f3c] sm:px-4 sm:py-2.5 cursor-pointer"
           >
             <span>Ücretsiz Başla</span>
           </button>
@@ -212,62 +212,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
           {/* SOL SÜTUN: Değer Önerisi, Tema Vurguları ve Eylem Çağrıları */}
           <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#e06d53]/30 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs backdrop-blur-xs">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#e06d53]/15 text-[#c8563d]">
-                <Sparkles className="h-3 w-3" />
-              </span>
-              <span>Öğretmenler İçin Yeni Nesil 2D Animasyon Stüdyosu</span>
-            </div>
-
-            <h1 className="mt-4 text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-4xl lg:text-[42px]">
+            <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-[#134E4A] sm:text-4xl lg:text-[42px]">
               Derslerinizi{' '}
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-[#e06d53] bg-clip-text text-transparent">
+              <span className="text-[#85CED1] drop-shadow-[0_1px_0_rgba(19,78,74,0.12)]">
                 Elvan Öğretmen ve akıllı sahnelerle
               </span>{' '}
               canlandırın.
             </h1>
 
-            <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Teknik bilgi gerektirmeden eklemli öğretmen karakterlerini
-              konuşturun, matematik ve fen araçlarını sahneye sürükleyin,
-              etkileşimli sorular ekleyip saniyeler içinde paylaşın.
-            </p>
-
             {/* Öne Çıkan Özellik Rozetleri */}
-            <div className="mt-5 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200/80 bg-violet-50/80 px-2.5 py-1 text-xs font-semibold text-violet-800">
-                <Wand2 className="h-3.5 w-3.5 text-violet-600" />
+            <div className="mt-6 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#85CED1]/50 bg-[#F0F9FA] px-2.5 py-1 text-xs font-semibold text-[#134E4A]">
+                <Wand2 className="h-3.5 w-3.5 text-[#85CED1]" />
                 Otomatik Dudak Senkronu
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#e06d53]/30 bg-[#e06d53]/10 px-2.5 py-1 text-xs font-semibold text-[#9c3b26]">
-                <Users className="h-3.5 w-3.5 text-[#e06d53]" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2D9C8] bg-[#E2D9C8]/30 px-2.5 py-1 text-xs font-semibold text-[#134E4A]">
+                <Users className="h-3.5 w-3.5 text-[#134E4A]" />
                 Akıllı Karakter Hareketleri
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/80 px-2.5 py-1 text-xs font-semibold text-indigo-800">
-                <Shapes className="h-3.5 w-3.5 text-indigo-600" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#85CED1]/50 bg-[#F0F9FA] px-2.5 py-1 text-xs font-semibold text-[#134E4A]">
+                <Shapes className="h-3.5 w-3.5 text-[#85CED1]" />
                 Etkileşimli Ders Soruları
               </span>
-            </div>
-
-            {/* ADDIE Modeli ile Eğitsel İçerik — Yakında Vurgu Kartı */}
-            <div className="mt-4 rounded-xl border border-[#e06d53]/35 bg-gradient-to-r from-[#fdf6f4] via-white to-violet-50/90 p-3 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#e06d53] to-violet-600 text-white shadow-2xs">
-                    <GraduationCap className="h-4 w-4" />
-                  </span>
-                  <span className="truncate text-xs font-extrabold text-slate-900 sm:text-[13px]">
-                    ADDIE Modeli ile Eğitsel İçerik Tasarımı
-                  </span>
-                </div>
-                <span className="shrink-0 rounded-full bg-gradient-to-r from-[#e06d53] to-violet-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-white uppercase shadow-2xs">
-                  Yakında
-                </span>
-              </div>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">
-                <strong>Analiz • Tasarım • Geliştirme • Uygulama • Değerlendirme</strong>{' '}
-                adımlarıyla kazanım odaklı, pedagojik rehberli ders kurgusu çok yakında sizlerle.
-              </p>
             </div>
 
             {/* Öncelikli 3 Eylem Butonu (Mobil Tam Genişlik, Masaüstü Yan Yana) */}
@@ -276,9 +242,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={onSignUp}
                 data-testid="landing-signup-btn"
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-[#e06d53] px-5 py-3 text-sm font-bold text-white shadow-md shadow-violet-600/20 transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 sm:w-auto cursor-pointer"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#134E4A] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#134E4A]/20 transition hover:bg-[#0f3f3c] focus:outline-none focus:ring-2 focus:ring-[#85CED1] focus:ring-offset-2 sm:w-auto cursor-pointer"
               >
-                <PlusCircle className="h-4 w-4 shrink-0" />
+                <PlusCircle className="h-4 w-4 shrink-0 text-[#85CED1]" />
                 <span>Kayıt Ol</span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
@@ -287,9 +253,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={onSignIn}
                 data-testid="landing-signin-btn"
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-2xs transition hover:border-[#e06d53]/60 hover:bg-[#faf6f5] focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 sm:w-auto cursor-pointer"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-[#FFFFFF] px-5 py-3 text-sm font-bold text-[#134E4A] shadow-2xs transition hover:border-[#85CED1] hover:bg-[#F0F9FA] focus:outline-none focus:ring-2 focus:ring-[#85CED1] focus:ring-offset-2 sm:w-auto cursor-pointer"
               >
-                <FolderOpen className="h-4 w-4 shrink-0 text-[#e06d53]" />
+                <FolderOpen className="h-4 w-4 shrink-0 text-[#85CED1]" />
                 <span>Giriş Yap</span>
               </button>
 
@@ -297,9 +263,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={onOpenDemo}
                 data-testid="landing-demo-btn"
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-violet-200 bg-violet-50/90 px-5 py-3 text-sm font-bold text-violet-800 transition hover:bg-violet-100 focus:outline-none focus:ring-2 focus:ring-violet-300 focus:ring-offset-2 sm:w-auto cursor-pointer"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#85CED1]/60 bg-[#F0F9FA] px-5 py-3 text-sm font-bold text-[#134E4A] transition hover:bg-[#85CED1]/20 focus:outline-none focus:ring-2 focus:ring-[#85CED1] focus:ring-offset-2 sm:w-auto cursor-pointer"
               >
-                <Play className="h-4 w-4 shrink-0 fill-[#e06d53] text-[#e06d53]" />
+                <Play className="h-4 w-4 shrink-0 fill-[#134E4A] text-[#134E4A]" />
                 <span>Demo Görüntüle</span>
               </button>
             </div>
@@ -307,7 +273,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* SAĞ SÜTUN: Canlı Banimora Uygulama Tasarım Ekranı & Hareket Eden Elvan Hanım */}
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-2xl border border-violet-200/90 bg-white shadow-2xl shadow-violet-950/10 ring-1 ring-[#e06d53]/15">
+            <div className="overflow-hidden rounded-2xl border border-[#85CED1]/50 bg-[#FFFFFF] shadow-2xl shadow-[#134E4A]/10 ring-1 ring-[#E2D9C8]/40">
               {/* 1. Uygulama Üst Çubuğu (TopHeader Simülasyonu) */}
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-900 px-3 py-2 text-white sm:px-4 sm:py-2.5">
                 <div className="flex items-center gap-2 min-w-0">
@@ -322,11 +288,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <span className="hidden items-center gap-1 rounded-md bg-gradient-to-r from-[#e06d53]/25 to-violet-500/25 px-2 py-0.5 text-[10px] font-bold text-[#ffb4a2] border border-[#e06d53]/40 sm:inline-flex">
-                    <GraduationCap className="h-3 w-3 text-[#e06d53]" />
-                    <span>ADDIE Modu • Yakında</span>
-                  </span>
-                  <span className="hidden rounded-md bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200 border border-violet-400/30 sm:inline-block">
+                  <span className="hidden rounded-md bg-[#85CED1]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F0F9FA] border border-[#85CED1]/40 sm:inline-block">
                     Sahne 1 / 3
                   </span>
                   <button
@@ -765,42 +727,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Alt 3 Temel İşlem Kartı (Elvan Hanım Süveter Rengi & Mor Tema Uyumlu, Mobil Duyarlı) */}
+        {/* Alt 3 Temel İşlem Kartı (Aqua Splash & Saf Beyaz Minimal Tema) */}
         <section className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-3 sm:gap-6">
-          <div className="group rounded-2xl border border-[#e06d53]/25 bg-white/90 p-5 shadow-sm backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-[#e06d53]/50 hover:shadow-md">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e06d53]/15 text-[#c8563d]">
+          <div className="group rounded-2xl border border-[#85CED1]/45 bg-[#F0F9FA]/75 p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#85CED1] hover:bg-[#F0F9FA] hover:shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#85CED1]/25 text-[#134E4A]">
               <PlusCircle className="h-5 w-5" />
             </div>
-            <h2 className="mt-3.5 text-base font-bold text-slate-900">
+            <h2 className="mt-3.5 text-base font-bold text-[#134E4A]">
               Yeni animasyon oluştur
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#134E4A]/75 sm:text-sm">
               Ücretsiz hesap açarak veya demoyu deneyerek Elvan Öğretmen ve diğer
               eğitim karakterleriyle ilk ders sahnenizi hemen hazırlayın.
             </p>
           </div>
 
-          <div className="group rounded-2xl border border-violet-200/90 bg-white/90 p-5 shadow-sm backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+          <div className="group rounded-2xl border border-[#E2D9C8] bg-[#FFFFFF] p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#85CED1] hover:bg-[#F0F9FA]/50 hover:shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E2D9C8]/55 text-[#134E4A]">
               <FolderOpen className="h-5 w-5" />
             </div>
-            <h2 className="mt-3.5 text-base font-bold text-slate-900">
+            <h2 className="mt-3.5 text-base font-bold text-[#134E4A]">
               Mevcut projelerine ulaş
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#134E4A]/75 sm:text-sm">
               Hesabınıza giriş yaparak bulutta veya cihazınızda kaydettiğiniz
               tüm ders animasyonlarını tek ekrandan yönetin.
             </p>
           </div>
 
-          <div className="group rounded-2xl border border-indigo-200/90 bg-white/90 p-5 shadow-sm backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+          <div className="group rounded-2xl border border-[#85CED1]/45 bg-[#F0F9FA]/75 p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#85CED1] hover:bg-[#F0F9FA] hover:shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#85CED1]/25 text-[#134E4A]">
               <Clock className="h-5 w-5" />
             </div>
-            <h2 className="mt-3.5 text-base font-bold text-slate-900">
+            <h2 className="mt-3.5 text-base font-bold text-[#134E4A]">
               Son çalışmalarına devam et
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#134E4A]/75 sm:text-sm">
               Yarım kalan sahnelerinizi, zaman çizelgesi kurgunuzu ve etkileşimli
               sorularınızı kaldığınız yerden düzenlemeye devam edin.
             </p>

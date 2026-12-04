@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AddieProjectData,
-  AddieStage,
   AnimationComboPreset,
   AudioClip,
   CanvasObject,
@@ -45,11 +43,6 @@ import { ProjectConflictDialog } from './components/ProjectConflictDialog';
 import { WatchShareModal } from './components/WatchShareModal';
 import { useAuth } from './contexts/AuthContext';
 import { CharacterStudioModal } from './components/CharacterStudioModal';
-import {
-  AddieProjectInfoModal,
-  ProjectModeSelectorModal,
-} from './components/AddieProjectModals';
-import { AddieProgressBar, AddieStageModal } from './components/AddieGuidanceUI';
 import { InteractionQuestionModal } from './components/InteractionQuestionModal';
 import { PlayerSettingsModal } from './components/PlayerSettingsModal';
 import { StudentPlayerView } from './components/StudentPlayerView';
@@ -69,8 +62,6 @@ import { soundEngine } from './utils/soundEffects';
 import { MAX_TOTAL_PROJECT_DURATION } from './utils/animationEngine';
 import {
   BanimoraProjectFile,
-  createDefaultAddieData,
-  createDefaultAddieProgress,
   downloadProjectJson,
   generateNewProjectId,
   normalizeProjectEducationalMetadata,
@@ -294,13 +285,6 @@ function App() {
   const [recoveredAutoSave, setRecoveredAutoSave] = useState<BanimoraProjectFile | null>(null);
   const [educationalMetadata, setEducationalMetadata] =
     useState<ProjectEducationalMetadata>({ mode: 'classic' });
-  const [isModeSelectorOpen, setIsModeSelectorOpen] = useState<boolean>(true);
-  const [modeSelectorCanDismiss, setModeSelectorCanDismiss] = useState(false);
-  const [addieModalState, setAddieModalState] = useState<{
-    isOpen: boolean;
-    mode: 'create' | 'edit';
-  }>({ isOpen: false, mode: 'create' });
-  const [isAddieStageModalOpen, setIsAddieStageModalOpen] = useState(false);
   const [interactionModalState, setInteractionModalState] = useState<{
     isOpen: boolean;
     questionId: string | null;
@@ -1928,7 +1912,6 @@ function App() {
         setCustomBackgrounds(demo.customBackgrounds);
         setCustomAudioClips(demo.customAudioClips);
         setEducationalMetadata(demo.educationalMetadata);
-        setIsModeSelectorOpen(false);
         setRecoveredAutoSave(null);
         setIsProjectsModalOpen(false);
         setIsExportOpen(false);
@@ -1954,7 +1937,6 @@ function App() {
     if (prev === false && isAuthenticated) {
       // Başarılı giriş veya kayıt sonrası doğrudan Dashboard proje yönetim ekranına yönlendir
       setIsAuthModalOpen(false);
-      setIsModeSelectorOpen(false);
       navigateEntryIntent('dashboard');
     } else if (prev === true && !isAuthenticated) {
       // Çıkış yapıldığında karşılama ekranına dön
@@ -1965,102 +1947,12 @@ function App() {
   }, [isAuthLoading, isAuthenticated, navigateEntryIntent]);
 
   const handleOpenNewProjectSelector = useCallback(() => {
-    setModeSelectorCanDismiss(true);
-    setIsModeSelectorOpen(true);
-  }, []);
-
-  const handleSelectProjectModeFromStart = useCallback(
-    (selectedMode: ProjectMode) => {
-      if (selectedMode === 'classic') {
-        if (modeSelectorCanDismiss) {
-          resetToFreshProject('Yeni Proje', { mode: 'classic' });
-        } else {
-          setEducationalMetadata((prev) =>
-            switchProjectModePreservingData(prev, 'classic')
-          );
-        }
-        setIsModeSelectorOpen(false);
-        return;
-      }
-
-      setIsModeSelectorOpen(false);
-      setAddieModalState({ isOpen: true, mode: 'create' });
-    },
-    [modeSelectorCanDismiss, resetToFreshProject]
-  );
-
-  const handleCancelAddieModal = useCallback(() => {
-    const wasCreate = addieModalState.mode === 'create';
-    setAddieModalState({ isOpen: false, mode: 'edit' });
-    if (wasCreate) {
-      setIsModeSelectorOpen(true);
-    }
-  }, [addieModalState.mode]);
-
-  const handleSubmitAddieModal = useCallback(
-    (data: AddieProjectData) => {
-      if (addieModalState.mode === 'create') {
-        resetToFreshProject(data.title || 'Yeni Eğitsel Proje', {
-          mode: 'addie',
-          addieData: data,
-        });
-      } else {
-        setEducationalMetadata((prev) => ({
-          ...prev,
-          mode: 'addie',
-          addieData: data,
-        }));
-      }
-      setAddieModalState({ isOpen: false, mode: 'edit' });
-    },
-    [addieModalState.mode, resetToFreshProject]
-  );
+    resetToFreshProject('Yeni Proje', { mode: 'classic' });
+  }, [resetToFreshProject]);
 
   const handleChangeProjectMode = useCallback((nextMode: ProjectMode) => {
     setEducationalMetadata((prev) => switchProjectModePreservingData(prev, nextMode));
   }, []);
-
-  const handleOpenAddieInfo = useCallback(() => {
-    setAddieModalState({ isOpen: true, mode: 'edit' });
-  }, []);
-
-  const handleUpdateAddieData = useCallback(
-    (updater: (prev: AddieProjectData) => AddieProjectData) => {
-      setEducationalMetadata((prev) => {
-        const base = prev.addieData ?? createDefaultAddieData(projectName);
-        const nextAddie = updater(base);
-        return {
-          ...prev,
-          addieData: nextAddie,
-        };
-      });
-    },
-    [projectName]
-  );
-
-  const handleSelectAddieStage = useCallback(
-    (stage: AddieStage) => {
-      handleUpdateAddieData((prev) => {
-        const prevProg = prev.progress ?? createDefaultAddieProgress();
-        const nextStatus =
-          prevProg.stageStatus[stage] === 'not-started'
-            ? 'in-progress'
-            : prevProg.stageStatus[stage];
-        return {
-          ...prev,
-          progress: {
-            currentStage: stage,
-            stageStatus: {
-              ...prevProg.stageStatus,
-              [stage]: nextStatus,
-            },
-          },
-        };
-      });
-      setIsAddieStageModalOpen(true);
-    },
-    [handleUpdateAddieData]
-  );
 
   // Faz 3 Etkileşim Editörü bağlantısı
   const handleOpenInteractionEditor = useCallback((questionId: string | null = null) => {
@@ -2159,7 +2051,6 @@ function App() {
     setEducationalMetadata(
       normalizeProjectEducationalMetadata(loaded.educationalMetadata)
     );
-    setIsModeSelectorOpen(false);
     if (typeof loaded.zoom === 'number') setZoom(loaded.zoom);
     if (typeof loaded.showGrid === 'boolean') setShowGrid(loaded.showGrid);
     if (typeof loaded.loopPlayback === 'boolean') setLoopPlayback(loaded.loopPlayback);
@@ -2860,8 +2751,6 @@ function App() {
     const freshMetadata: ProjectEducationalMetadata = { mode: 'classic' };
     resetToFreshProject(freshName, freshMetadata);
     const newId = currentProjectIdRef.current;
-    setModeSelectorCanDismiss(false);
-    setIsModeSelectorOpen(true);
     navigateEntryIntent('studio', newId ?? undefined);
 
     if (newId && isAuthenticated && !isDemoMode) {
@@ -3524,7 +3413,6 @@ function App() {
           initialTab={authModalTab}
           onAuthSuccess={() => {
             setIsAuthModalOpen(false);
-            setIsModeSelectorOpen(false);
             navigateEntryIntent('dashboard');
           }}
           onClose={() => {
@@ -3901,7 +3789,6 @@ function App() {
         isAuthenticated={isDemoMode ? false : isAuthenticated}
         isCloudSaving={isHeaderCloudSaving}
         onSaveActiveToCloud={isDemoMode ? undefined : handleSaveActiveToCloud}
-        onOpenAddieInfo={handleOpenAddieInfo}
         onOpenInteractionEditor={() => handleOpenInteractionEditor(null)}
         onOpenStudentPlayer={handleEnterStudentPlayer}
         onOpenPlayerSettings={() => setIsPlayerSettingsOpen(true)}
@@ -3939,13 +3826,6 @@ function App() {
           )
         }
       />
-
-      {educationalMetadata.mode === 'addie' && (
-        <AddieProgressBar
-          progress={educationalMetadata.addieData?.progress}
-          onSelectStage={handleSelectAddieStage}
-        />
-      )}
 
       {projectNotice && (
         <div
@@ -4367,33 +4247,6 @@ function App() {
         onFpsChange={setProjectFps}
       />
 
-      {/* 8. PROJECT MODE SELECTOR & ADDIE PROJECT INFO MODALS */}
-      <ProjectModeSelectorModal
-        isOpen={isModeSelectorOpen}
-        canDismiss={modeSelectorCanDismiss}
-        onSelectMode={handleSelectProjectModeFromStart}
-        onClose={() => setIsModeSelectorOpen(false)}
-      />
-
-      <AddieProjectInfoModal
-        isOpen={addieModalState.isOpen}
-        mode={addieModalState.mode}
-        initialData={
-          addieModalState.mode === 'create'
-            ? createDefaultAddieData('')
-            : educationalMetadata.addieData ?? createDefaultAddieData(projectName)
-        }
-        onCancel={handleCancelAddieModal}
-        onSubmit={handleSubmitAddieModal}
-      />
-
-      <AddieStageModal
-        isOpen={isAddieStageModalOpen && educationalMetadata.mode === 'addie'}
-        addieData={educationalMetadata.addieData ?? createDefaultAddieData(projectName)}
-        onClose={() => setIsAddieStageModalOpen(false)}
-        onUpdateAddieData={handleUpdateAddieData}
-      />
-
       <InteractionQuestionModal
         isOpen={interactionModalState.isOpen && educationalMetadata.mode === 'addie'}
         sceneId={activeScene.id}
@@ -4501,7 +4354,6 @@ function App() {
         initialTab={authModalTab}
         onAuthSuccess={() => {
           setIsAuthModalOpen(false);
-          setIsModeSelectorOpen(false);
           navigateEntryIntent('dashboard');
         }}
         onClose={() => {

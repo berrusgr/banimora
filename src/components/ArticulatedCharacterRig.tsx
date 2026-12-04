@@ -4737,6 +4737,25 @@ export function renderArticulatedHand(
           </g>
         );
 
+      case 'chin-rest':
+        return (
+          <g>
+            {/* Classic thinking chin-rest hand: index extended along jaw + thumb supporting chin, other fingers curled */}
+            <path
+              d="M3.4 0 L-3.4 0 C-4.8 2.6, -5.2 5.8, -4.6 8.8 C-3.8 10.8, -2.0 11.4, -0.4 11.0 L1.0 17.6 C1.3 18.8, 3.1 18.4, 2.9 17.1 L2.0 10.6 C3.4 9.6, 5.4 8.2, 6.4 6.6 C7.2 5.4, 5.8 4.2, 4.8 5.2 C4.2 5.8, 3.6 5.8, 3.6 4.4 C3.8 2.6, 3.8 1.2, 3.4 0 Z"
+              fill={skinTone}
+            />
+            <path
+              d="M-3.0 6.2 Q-1.2 5.4 0.8 6.4"
+              fill="none"
+              stroke={palmShadow}
+              strokeWidth="0.8"
+              strokeLinecap="round"
+              opacity="0.4"
+            />
+          </g>
+        );
+
       case 'count-3':
         return (
           <g>
@@ -6611,8 +6630,8 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
               data-canonical-bone="pelvis"
               transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 104 168)` : undefined}
             >
-              {/* Arka kol (sağa/sola bakarken gövde, kemer, kalça ve bacakların arkasında) */}
-              {(headDirection === 'right' || headDirection === 'left') && (
+              {/* Arka kol (sağa/sola bakarken gövde, kemer, kalça ve bacakların arkasında; önde jest yapıyorsa öne alınır) */}
+              {((headDirection === 'right' && rightElbowAngle <= 55) || (headDirection === 'left' && leftElbowAngle >= -55)) && (
                 <g
                   transform={spineAngle !== 0 ? `rotate(${spineAngle} 104 144)` : undefined}
                 >
@@ -7858,6 +7877,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                       return (
                         <>
                           {torsoBodyNode}
+                          {rightElbowAngle > 55 ? rightArmNode : null}
                           {leftArmNode}
                         </>
                       );
@@ -7866,6 +7886,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                       return (
                         <>
                           {torsoBodyNode}
+                          {leftElbowAngle < -55 ? leftArmNode : null}
                           {rightArmNode}
                         </>
                       );

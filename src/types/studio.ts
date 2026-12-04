@@ -360,6 +360,7 @@ export type HandGestureType =
   | 'thumbs-up'
   | 'ok'
   | 'back-hand'
+  | 'chin-rest'
   | 'count-3'
   | 'count-4'
   | 'fist'

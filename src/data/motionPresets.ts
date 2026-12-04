@@ -872,18 +872,35 @@ const HAND_ARM_PRESETS: MotionPresetDefinition[] = [
     cyclesPerSec: 2.8,
     defaultDuration: 2.2,
   }),
-  makeArmOrBodyPose({
+  {
     id: 'greet-gentle',
     name: 'Nazik Selamlama',
     category: 'hand-arm',
-    description: 'Sol elle yumuşak ve nazik el sallama (sağ elde nesne tutarken ideal).',
-    side: 'left',
-    leftShoulder: [98, 8],
-    leftElbow: [46, 14],
-    leftWrist: [0, 12],
-    cyclesPerSec: 1.6,
+    description: 'Gülümseyerek sağ eli avuç içi tam görünür şekilde bir kez yukarı kaldırıp indirme.',
+    defaultChannelId: 'leftArm',
+    mask: 'left-arm',
+    stage: 'L2_GESTURE_AND_IK',
+    lockProcedural: true,
     defaultDuration: 2.4,
-  }),
+    cyclesPerSec: 0.416,
+    supportsMirroring: true,
+    defaultBlendInSec: 0.14,
+    defaultBlendOutSec: 0.16,
+    sample: (phase01, intensity) => {
+      // Smooth single raise and lower (0 -> 1 -> 0)
+      const raise = Math.sin(Math.max(0, Math.min(1, phase01)) * Math.PI);
+      const eased = raise * raise * (3 - 2 * raise);
+      return {
+        boneAngles: {
+          leftShoulder: 128 * eased * intensity,
+          leftElbow: 36 * eased * intensity,
+          leftWrist: 0,
+        },
+        leftHandGesture: 'wave',
+        expressionHint: 'happy',
+      };
+    },
+  },
   makeArmOrBodyPose({
     id: 'wave-goodbye',
     name: 'Vedalaşma',
@@ -989,12 +1006,12 @@ const HAND_ARM_PRESETS: MotionPresetDefinition[] = [
       const wristL = Math.cos((phase01 - 0.28) * tau);
       return {
         boneAngles: {
-          rightShoulder: -22 - 4 * (0.5 + 0.5 * leadR) * intensity,
-          rightElbow: 118 + 12 * leadR * intensity,
-          rightWrist: 8 + 6 * wristR * intensity,
-          leftShoulder: 22 + 4 * (0.5 + 0.5 * followL) * intensity,
-          leftElbow: -118 - 12 * followL * intensity,
-          leftWrist: -8 - 6 * wristL * intensity,
+          rightShoulder: -16 - 4 * (0.5 + 0.5 * leadR) * intensity,
+          rightElbow: 90 + 12 * leadR * intensity,
+          rightWrist: 6 + 6 * wristR * intensity,
+          leftShoulder: 16 + 4 * (0.5 + 0.5 * followL) * intensity,
+          leftElbow: -90 - 12 * followL * intensity,
+          leftWrist: -6 - 6 * wristL * intensity,
         },
         leftHandGesture: 'open',
         rightHandGesture: 'open',
@@ -1024,9 +1041,9 @@ const HAND_ARM_PRESETS: MotionPresetDefinition[] = [
 
       // Left arm: together (+10, -124) -> apart (+38, -156)
       // Right arm: together (-10, +124) -> apart (-38, +156)
-      const shoulderMag = (10 + 28 * openAmt) * intensity;
-      const elbowMag = (124 + 32 * openAmt) * intensity;
-      const wristMag = (8 + 14 * openAmt) * intensity;
+      const shoulderMag = (22 + 20 * openAmt) * intensity;
+      const elbowMag = (132 + 22 * openAmt) * intensity;
+      const wristMag = (6 + 12 * openAmt) * intensity;
 
       return {
         boneAngles: {
@@ -1318,17 +1335,18 @@ const TEACHING_PRESETS: MotionPresetDefinition[] = [
     tags: ['açıklama', 'anlatım', 'öğretmen', 'konuşma', 'iki el'],
     sample: (phase01, intensity) => {
       const tau = Math.PI * 2;
-      // Opposite-phase 90°-quadrature shoulder+elbow motion traces smooth circles in front of chest
-      const wR = phase01 * tau;
-      const wL = (phase01 + 0.5) * tau;
+      // Accelerated inside-to-outside circular sweep on each side without hands crossing midline
+      const accel = (p: number) => (p + 0.14 * Math.sin(p * tau)) * tau;
+      const wR = accel(phase01);
+      const wL = accel((phase01 + 0.04) % 1);
       return {
         boneAngles: {
-          rightShoulder: -18 - 8 * Math.cos(wR) * intensity,
-          rightElbow: 116 + 20 * Math.sin(wR) * intensity,
-          rightWrist: 12 * Math.cos(wR - 0.4) * intensity,
-          leftShoulder: 18 + 8 * Math.cos(wL) * intensity,
-          leftElbow: -116 - 20 * Math.sin(wL) * intensity,
-          leftWrist: -12 * Math.cos(wL - 0.4) * intensity,
+          rightShoulder: (-26 - 10 * Math.cos(wR)) * intensity,
+          rightElbow: (96 + 18 * Math.sin(wR)) * intensity,
+          rightWrist: (10 * Math.cos(wR - 0.35)) * intensity,
+          leftShoulder: (26 + 10 * Math.cos(wL)) * intensity,
+          leftElbow: (-96 - 18 * Math.sin(wL)) * intensity,
+          leftWrist: (-10 * Math.cos(wL - 0.35)) * intensity,
         },
         leftHandGesture: 'open',
         rightHandGesture: 'open',
@@ -1518,17 +1536,36 @@ const TEACHING_PRESETS: MotionPresetDefinition[] = [
       };
     },
   },
-  makeArmOrBodyPose({
+  {
     id: 'list-items',
     name: 'Parmakla Maddeleri Sıralama',
     category: 'teaching',
-    description: 'Madde madde anlatırken belirgin ritmik el hareketi.',
-    side: 'left',
-    leftShoulder: [36, 10],
-    leftElbow: [68, 12],
-    leftWrist: [6, 10],
-    cyclesPerSec: 1.5,
-  }),
+    description: 'Madde madde anlatırken parmakları sırayla 1-2-3 şeklinde açarak sıralama.',
+    defaultChannelId: 'leftArm',
+    mask: 'left-arm',
+    stage: 'L2_GESTURE_AND_IK',
+    lockProcedural: true,
+    defaultDuration: 2.4,
+    cyclesPerSec: 0.416,
+    supportsMirroring: true,
+    defaultBlendInSec: 0.16,
+    defaultBlendOutSec: 0.18,
+    sample: (phase01, intensity) => {
+      // 3 discrete item beats: 1 (point) -> 2 (peace) -> 3 (count-3)
+      const itemIdx = Math.min(2, Math.floor(phase01 * 3));
+      const subPhase = (phase01 * 3) % 1;
+      const beat = Math.sin(Math.min(1, subPhase * 2.2) * Math.PI);
+      const gestures: Array<'point' | 'peace' | 'count-3'> = ['point', 'peace', 'count-3'];
+      return {
+        boneAngles: {
+          leftShoulder: (42 + 6 * beat) * intensity,
+          leftElbow: (116 + 12 * beat) * intensity,
+          leftWrist: (4 + 8 * beat) * intensity,
+        },
+        leftHandGesture: gestures[itemIdx],
+      };
+    },
+  },
   makeArmOrBodyPose({
     id: 'celebrate-result',
     name: 'Bir Sonucu Kutlama',
@@ -2713,11 +2750,17 @@ const THINKING_PRESETS: MotionPresetDefinition[] = [
     id: 'think-chin',
     name: 'Çeneyi Tutma',
     category: 'thinking',
-    description: 'El çenede derin odaklanma pozu.',
-    side: 'right',
-    rightShoulder: [-40, 2],
-    rightElbow: [-98, 2],
-    headTilt: [-5, 2],
+    description: 'Bir kol gövde önünde diğer dirseği desteklerken elin çenede durduğu düşünme pozu.',
+    side: 'both',
+    leftShoulder: [10, 1],
+    leftElbow: [-150, -1],
+    leftWrist: [12, 1],
+    rightShoulder: [-12, -1],
+    rightElbow: [100, 1],
+    rightWrist: [6, 0],
+    leftHandGesture: 'chin-rest',
+    rightHandGesture: 'hold',
+    headTilt: [-6, 1.5],
     expressionHint: 'thinking',
     mode: 'hold',
   }),
@@ -2725,11 +2768,13 @@ const THINKING_PRESETS: MotionPresetDefinition[] = [
     id: 'scratch-head',
     name: 'Başını Kaşıma',
     category: 'thinking',
-    description: 'Eli başın yanına götürüp hafifçe sallama.',
+    description: 'Eli başın arkasına yakın tutup hafifçe başını kaşıma.',
     side: 'right',
-    rightShoulder: [-112, 4],
-    rightElbow: [-108, 12],
-    headTilt: [8, 3],
+    rightShoulder: [-136, -3],
+    rightElbow: [-114, -6],
+    rightWrist: [-10, -8],
+    rightHandGesture: 'back-hand',
+    headTilt: [8, 2],
     expressionHint: 'thinking',
     cyclesPerSec: 2.2,
   }),
@@ -2737,10 +2782,12 @@ const THINKING_PRESETS: MotionPresetDefinition[] = [
     id: 'touch-forehead',
     name: 'Alnına Dokunma',
     category: 'thinking',
-    description: 'Alna dokunarak bir şeyi hatırlamaya çalışma.',
+    description: 'Elin dış yüzeyi karşıya bakacak şekilde alnın önüne dokunma.',
     side: 'left',
-    leftShoulder: [96, 3],
-    leftElbow: [106, 4],
+    leftShoulder: [134, 3],
+    leftElbow: [112, 4],
+    leftWrist: [6, 2],
+    leftHandGesture: 'back-hand',
     expressionHint: 'thinking',
     mode: 'bell',
     oneShot: true,
@@ -2756,16 +2803,37 @@ const THINKING_PRESETS: MotionPresetDefinition[] = [
     expressionHint: 'thinking',
     mode: 'hold',
   }),
-  makeFullOrTorsoPose({
+  {
     id: 'look-around',
     name: 'Etrafına Bakma',
     category: 'thinking',
-    description: 'Sağa ve sola göz gezdirme baş hareketi.',
-    mask: 'head-only',
-    neck: [0, 6],
-    head: [0, 14],
-    cyclesPerSec: 0.65,
-  }),
+    description: 'Sağ el kaş hizasında siper ederek sırayla sağa, düze, sola ve tekrar düze bakma.',
+    defaultChannelId: 'torso',
+    mask: 'upper-body',
+    stage: 'L2_GESTURE_AND_IK',
+    lockProcedural: true,
+    defaultDuration: 3.2,
+    cyclesPerSec: 0.3125,
+    supportsMirroring: true,
+    defaultBlendInSec: 0.16,
+    defaultBlendOutSec: 0.18,
+    sample: (phase01, intensity) => {
+      // 0 -> right (+1) -> center (0) -> left (-1) -> center (0)
+      const scan = Math.sin(phase01 * Math.PI * 2);
+      return {
+        boneAngles: {
+          spine: 4 * scan * intensity,
+          neck: 6 * scan * intensity,
+          head: 14 * scan * intensity,
+          // Character's right arm (viewer's left) raised to eyebrow visor pose, side-profile palm down
+          leftShoulder: (128 + 3 * scan) * intensity,
+          leftElbow: (122 - 3 * scan) * intensity,
+          leftWrist: 20 * intensity,
+        },
+        leftHandGesture: 'open',
+      };
+    },
+  },
   makeFullOrTorsoPose({
     id: 'notice-something',
     name: 'Bir Şeyi Fark Etme',
@@ -2947,9 +3015,9 @@ const CELEBRATION_PRESETS: MotionPresetDefinition[] = [
       const clap = Math.pow(rawClap, 1.35);
       const openAmt = 1 - clap;
 
-      const shoulderMag = (10 + 28 * openAmt) * intensity;
-      const elbowMag = (124 + 32 * openAmt) * intensity;
-      const wristMag = (8 + 14 * openAmt) * intensity;
+      const shoulderMag = (22 + 20 * openAmt) * intensity;
+      const elbowMag = (132 + 22 * openAmt) * intensity;
+      const wristMag = (6 + 12 * openAmt) * intensity;
 
       return {
         boneAngles: {
@@ -3102,24 +3170,28 @@ const TEACHER_EXTRA_PRESETS: MotionPresetDefinition[] = [
     id: 'count-fingers-123',
     name: 'Parmakla 1-2-3 Sayma',
     category: 'teaching',
-    description: 'Sağ elle 1-2-3 vurgulu ritmik sayma ve hafif baş onayı.',
+    description: '1-2-3 parmakları sırayla açarak ritmik sayma.',
     defaultChannelId: 'rightArm',
     mask: 'right-arm',
     stage: 'L2_GESTURE_AND_IK',
     defaultDuration: 2.4,
     lockProcedural: true,
-    cyclesPerSec: 0.9,
+    cyclesPerSec: 0.416,
     supportsMirroring: true,
     tags: ['sayma', 'parmak', '123', 'öğretmen', 'matematik'],
     sample: (phase01, intensity) => {
-      const step = Math.sin(phase01 * Math.PI * 6);
-      const lift = -78 - 18 * Math.max(0, step) * intensity;
+      // 3 discrete beats: 1 (point) -> 2 (peace) -> 3 (count-3)
+      const countIdx = Math.min(2, Math.floor(phase01 * 3));
+      const subPhase = (phase01 * 3) % 1;
+      const beat = Math.sin(Math.min(1, subPhase * 2.2) * Math.PI);
+      const gestures: Array<'point' | 'peace' | 'count-3'> = ['point', 'peace', 'count-3'];
       return {
         boneAngles: {
-          rightShoulder: lift,
-          rightElbow: -72 + 16 * step * intensity,
-          rightWrist: 14 * step * intensity,
+          rightShoulder: (-44 - 6 * beat) * intensity,
+          rightElbow: (-118 - 10 * beat) * intensity,
+          rightWrist: (-4 - 6 * beat) * intensity,
         },
+        rightHandGesture: gestures[countIdx],
       };
     },
   },
@@ -3197,15 +3269,15 @@ const TEACHER_EXTRA_PRESETS: MotionPresetDefinition[] = [
       const c = Math.cos(phase01 * Math.PI * 2);
       return {
         boneAngles: {
-          leftShoulder: 16 + 5 * s * intensity,
-          leftElbow: 114 + 12 * s * intensity,
-          leftWrist: 14 + 5 * c * intensity,
-          rightShoulder: -16 - 5 * (-s) * intensity,
-          rightElbow: -114 - 12 * (-s) * intensity,
-          rightWrist: -14 - 5 * (-c) * intensity,
+          leftShoulder: 22 + 4 * s * intensity,
+          leftElbow: -96 - 10 * s * intensity,
+          leftWrist: -6 - 5 * c * intensity,
+          rightShoulder: -22 - 4 * (-s) * intensity,
+          rightElbow: 96 + 10 * (-s) * intensity,
+          rightWrist: 6 + 5 * (-c) * intensity,
         },
-        leftHandGesture: 'wave',
-        rightHandGesture: 'wave',
+        leftHandGesture: 'open',
+        rightHandGesture: 'open',
       };
     },
   },

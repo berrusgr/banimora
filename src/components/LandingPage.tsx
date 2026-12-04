@@ -120,7 +120,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div
-      className="banimora-landing relative min-h-screen w-full overflow-x-hidden overflow-y-auto text-[#191538] selection:bg-[#7C3AED]/20 selection:text-[#191538]"
+      className="banimora-landing relative h-screen w-full overflow-x-hidden overflow-y-auto text-[#191538] selection:bg-[#7C3AED]/20 selection:text-[#191538]"
       style={
         {
           '--lp-midnight': '#191538',
@@ -213,54 +213,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             'linear-gradient(90deg, #191538 0%, #29205C 52%, #1E1747 100%)',
         }}
       >
-        <div className="mx-auto flex h-[76px] w-full max-w-[1440px] items-center justify-between px-4 sm:h-[80px] sm:px-6 lg:px-10">
-          {/* Sol: Yeni Banimora Gradient Logo + Ayırıcı + Gerçek Sayfa İçi Bağlantılar */}
-          <div className="flex items-center gap-4 lg:gap-6">
-            <div className="flex items-center gap-3">
-              <BanimoraLandingLogo
-                size={40}
-                className="shadow-md shadow-[#7C3AED]/30"
-              />
-              <div className="flex flex-col leading-tight">
-                <span className="text-[18px] font-extrabold tracking-tight text-white">
-                  Banimora
-                </span>
-                <span className="hidden text-[10px] font-semibold tracking-[0.14em] text-[#C4B5FD] uppercase sm:block">
-                  Eğitim Animasyon Stüdyosu
-                </span>
-              </div>
-            </div>
-
-            <span
-              className="hidden h-7 w-px bg-white/15 md:inline-block"
-              aria-hidden="true"
+        <div className="mx-auto flex h-[56px] w-full max-w-[1440px] items-center justify-between px-4 sm:h-[60px] sm:px-6 lg:px-10">
+          {/* Sol: Yeni Banimora Gradient Logo */}
+          <div className="flex items-center gap-2.5">
+            <BanimoraLandingLogo
+              size={34}
+              className="shadow-md shadow-[#7C3AED]/30"
             />
-
-            <nav
-              aria-label="Ana gezinme"
-              className="hidden items-center gap-6 md:flex"
-            >
-              <a
-                href="#canli-demo"
-                className="text-[14px] font-semibold text-white/80 transition-colors duration-200 hover:text-white focus:outline-none focus:text-white"
-              >
-                Canlı Demo
-              </a>
-              <a
-                href="#ozellikler"
-                className="text-[14px] font-semibold text-white/80 transition-colors duration-200 hover:text-white focus:outline-none focus:text-white"
-              >
-                Özellikler
-              </a>
-            </nav>
+            <div className="flex flex-col leading-tight">
+              <span className="text-[16px] font-extrabold tracking-tight text-white">
+                Banimora
+              </span>
+              <span className="hidden text-[9.5px] font-semibold tracking-[0.14em] text-[#C4B5FD] uppercase sm:block">
+                Eğitim Animasyon Stüdyosu
+              </span>
+            </div>
           </div>
 
           {/* Sağ: Aksiyon Butonları */}
-          <div className="hidden items-center gap-2.5 sm:flex">
+          <div className="hidden items-center gap-2 sm:flex">
             <button
               type="button"
               onClick={onOpenDemo}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F3E8FF] px-4 text-[14px] font-semibold text-[#29205C] transition duration-200 hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#C4B5FD] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#F3E8FF] px-3.5 text-[13px] font-semibold text-[#29205C] transition duration-200 hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#C4B5FD] cursor-pointer"
             >
               <Play className="h-3.5 w-3.5 fill-[#7C3AED] text-[#7C3AED]" />
               <span>Stüdyoyu Dene</span>
@@ -270,7 +245,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               type="button"
               onClick={onSignIn}
               data-testid="landing-signin-btn"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#191538] shadow-xs transition duration-200 hover:-translate-y-0.5 hover:bg-[#F7F5FC] focus:outline-none focus:ring-2 focus:ring-[#C4B5FD] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#191538] shadow-xs transition duration-200 hover:-translate-y-0.5 hover:bg-[#F7F5FC] focus:outline-none focus:ring-2 focus:ring-[#C4B5FD] cursor-pointer"
             >
               <LogIn className="h-3.5 w-3.5 text-[#7C3AED]" />
               <span>Giriş Yap</span>
@@ -279,7 +254,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={onSignUp}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-[14px] font-bold text-white shadow-md shadow-[#FF6474]/25 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[#FF805C] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold text-white shadow-md shadow-[#FF6474]/25 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[#FF805C] cursor-pointer"
               style={{
                 background: 'linear-gradient(135deg, #FF6474 0%, #FF805C 100%)',
               }}
@@ -302,23 +277,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         {/* Mobil Açılır Menü */}
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-[#191538] px-4 py-4 sm:hidden">
+          <div className="border-t border-white/10 bg-[#191538] px-4 py-3.5 sm:hidden">
             <div className="flex flex-col gap-2.5">
-              <a
-                href="#canli-demo"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10"
-              >
-                Canlı Demo
-              </a>
-              <a
-                href="#ozellikler"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10"
-              >
-                Özellikler
-              </a>
-              <div className="mt-1 grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -360,21 +321,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         )}
       </header>
 
-      {/* Ana Hero Alanı (Maks. 1440px, Masaüstünde %42 Sol / %58 Sağ) */}
-      <main className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:px-10 lg:pt-10 xl:pt-12">
-        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-12">
+      {/* Ana Hero Alanı (Maks. 1440px, Masaüstünde %42 Sol / %58 Sağ — Tek Ekrana Sığan Kompakt Yerleşim) */}
+      <main className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pb-8 pt-4 sm:px-6 sm:pt-5 lg:px-10 lg:pt-6">
+        <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8 xl:gap-10">
           {/* SOL SÜTUN (%42 -> 5/12): Üst Etiket, Yeni Slogan, Açıklama, 3 Özellik, 2 CTA */}
           <div className="banimora-fade-up lg:col-span-5">
             {/* 6.1 Küçük Üst Etiket */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E0F5] bg-[#F3E8FF]/90 px-3.5 py-1.5 text-[13px] font-semibold text-[#7C3AED] shadow-2xs">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#7C3AED] text-white">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E0F5] bg-[#F3E8FF]/90 px-3 py-1 text-[12.5px] font-semibold text-[#7C3AED] shadow-2xs">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#7C3AED] text-white">
                 <Play className="h-2.5 w-2.5 fill-white text-white ml-0.5" />
               </span>
               <span>Animasyonla güçlenen eğitim içerikleri</span>
             </div>
 
             {/* 6.2 Yeni Ana Slogan */}
-            <h1 className="mt-4 text-[34px] font-extrabold leading-[1.1] tracking-[-0.025em] text-[#191538] sm:text-[44px] lg:text-[48px] xl:text-[56px]">
+            <h1 className="mt-3 text-[32px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#191538] sm:text-[38px] lg:text-[42px] xl:text-[48px]">
               <span className="block">Ders içeriklerinizi</span>
               <span
                 className="block bg-clip-text text-transparent"
@@ -398,49 +359,49 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </h1>
 
             {/* 6.3 Açıklama Metni */}
-            <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-[#525773] sm:text-[17.5px]">
+            <p className="mt-3 max-w-[520px] text-[14.5px] leading-[1.55] text-[#525773] sm:text-[15.5px]">
               Banimora ile öğretmen karakterleri, sahne tabanlı anlatım ve etkileşimli
               öğeleri tek bir stüdyoda birleştirin. Konuları daha anlaşılır, dikkat
               çekici ve akılda kalıcı hale getirin.
             </p>
 
             {/* 6.4 Özellik Göstergeleri (3 Pastel Kart) */}
-            <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="flex items-center gap-2.5 rounded-xl border border-[#E6E0F5] bg-[#F3E8FF]/65 px-3 py-2.5 transition duration-200 hover:border-[#C4B5FD]">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#7C3AED] shadow-2xs">
-                  <Volume2 className="h-4 w-4" />
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="flex items-center gap-2 rounded-xl border border-[#E6E0F5] bg-[#F3E8FF]/65 px-2.5 py-2 transition duration-200 hover:border-[#C4B5FD]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#7C3AED] shadow-2xs">
+                  <Volume2 className="h-3.5 w-3.5" />
                 </span>
-                <span className="text-[12.5px] font-bold leading-snug text-[#191538]">
+                <span className="text-[12px] font-bold leading-tight text-[#191538]">
                   Otomatik Dudak Senkronu
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5 rounded-xl border border-[#FFD6DC] bg-[#FFF0F2]/80 px-3 py-2.5 transition duration-200 hover:border-[#FF6474]/60">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#FF6474] shadow-2xs">
-                  <Users className="h-4 w-4" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#FFD6DC] bg-[#FFF0F2]/80 px-2.5 py-2 transition duration-200 hover:border-[#FF6474]/60">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#FF6474] shadow-2xs">
+                  <Users className="h-3.5 w-3.5" />
                 </span>
-                <span className="text-[12.5px] font-bold leading-snug text-[#191538]">
+                <span className="text-[12px] font-bold leading-tight text-[#191538]">
                   Akıllı Karakter Hareketleri
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5 rounded-xl border border-[#E6E0F5] bg-[#F3E8FF]/65 px-3 py-2.5 transition duration-200 hover:border-[#9333EA]/50">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#9333EA] shadow-2xs">
-                  <Layers className="h-4 w-4" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#E6E0F5] bg-[#F3E8FF]/65 px-2.5 py-2 transition duration-200 hover:border-[#9333EA]/50">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#9333EA] shadow-2xs">
+                  <Layers className="h-3.5 w-3.5" />
                 </span>
-                <span className="text-[12.5px] font-bold leading-snug text-[#191538]">
+                <span className="text-[12px] font-bold leading-tight text-[#191538]">
                   Etkileşimli Ders Akışları
                 </span>
               </div>
             </div>
 
-            {/* 6.5 Hero Aksiyon Butonları (2 Temel Buton, 54px Yükseklik) */}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            {/* 6.5 Hero Aksiyon Butonları (2 Temel Buton) */}
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={onSignUp}
                 data-testid="landing-signup-btn"
-                className="inline-flex h-[54px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[16px] px-7 text-[16px] font-bold text-white shadow-lg shadow-[#7C3AED]/25 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] focus:ring-offset-2 sm:w-auto cursor-pointer"
+                className="inline-flex h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[14px] px-6 text-[15px] font-bold text-white shadow-lg shadow-[#7C3AED]/25 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] focus:ring-offset-2 sm:w-auto cursor-pointer"
                 style={{
                   background:
                     'linear-gradient(135deg, #FF6474 0%, #B34ACB 52%, #7C3AED 100%)',
@@ -454,7 +415,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={onOpenDemo}
                 data-testid="landing-demo-btn"
-                className="inline-flex h-[54px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[16px] border border-[#E6E0F5] bg-[#FFFFFF] px-6 text-[16px] font-bold text-[#191538] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#C4B5FD] hover:bg-[#F7F5FC] focus:outline-none focus:ring-2 focus:ring-[#C4B5FD] focus:ring-offset-2 sm:w-auto cursor-pointer"
+                className="inline-flex h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border border-[#E6E0F5] bg-[#FFFFFF] px-5 text-[15px] font-bold text-[#191538] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#C4B5FD] hover:bg-[#F7F5FC] focus:outline-none focus:ring-2 focus:ring-[#C4B5FD] focus:ring-offset-2 sm:w-auto cursor-pointer"
               >
                 <Play className="h-4 w-4 shrink-0 fill-[#7C3AED] text-[#7C3AED]" />
                 <span>Demo Görüntüle</span>
@@ -930,18 +891,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* 9. Alt Bölümdeki Üç Kart (İkon Solda, Metin Sağda, Alt Renkli Vurgu Çizgili) */}
         <section
           id="ozellikler"
-          className="mt-12 grid scroll-mt-24 gap-5 sm:mt-14 md:grid-cols-3 lg:gap-6"
+          className="mt-6 grid scroll-mt-20 gap-4 sm:mt-7 md:grid-cols-3 lg:gap-5"
         >
           {/* Kart 1 — Yeni animasyon oluştur */}
-          <div className="group relative flex items-start gap-4 overflow-hidden rounded-[20px] border border-[#E6E0F5] bg-[#FFFFFF] p-6 shadow-sm shadow-[#191538]/5 transition duration-200 hover:-translate-y-0.5 hover:border-[#C4B5FD] hover:shadow-md">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F3E8FF] text-[#7C3AED]">
-              <Play className="h-5 w-5 fill-[#7C3AED] text-[#7C3AED] ml-0.5" />
+          <div className="group relative flex items-start gap-3.5 overflow-hidden rounded-[18px] border border-[#E6E0F5] bg-[#FFFFFF] p-4 lg:p-5 shadow-sm shadow-[#191538]/5 transition duration-200 hover:-translate-y-0.5 hover:border-[#C4B5FD] hover:shadow-md">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3E8FF] text-[#7C3AED]">
+              <Play className="h-4 w-4 fill-[#7C3AED] text-[#7C3AED] ml-0.5" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] font-bold leading-snug text-[#191538]">
+              <h2 className="text-[16px] font-bold leading-snug text-[#191538]">
                 Yeni animasyon oluştur
               </h2>
-              <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#525773]">
+              <p className="mt-1 text-[13px] leading-snug text-[#525773]">
                 Ücretsiz hesap açarak veya demoyu deneyerek Elvan Öğretmen ve diğer
                 eğitim karakterleriyle ilk ders sahnenizi hemen hazırlayın.
               </p>
@@ -955,15 +916,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Kart 2 — Mevcut projelerine ulaş */}
-          <div className="group relative flex items-start gap-4 overflow-hidden rounded-[20px] border border-[#E6E0F5] bg-[#FFFFFF] p-6 shadow-sm shadow-[#191538]/5 transition duration-200 hover:-translate-y-0.5 hover:border-[#FF6474]/50 hover:shadow-md">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0F2] text-[#FF6474]">
-              <FolderOpen className="h-5 w-5" />
+          <div className="group relative flex items-start gap-3.5 overflow-hidden rounded-[18px] border border-[#E6E0F5] bg-[#FFFFFF] p-4 lg:p-5 shadow-sm shadow-[#191538]/5 transition duration-200 hover:-translate-y-0.5 hover:border-[#FF6474]/50 hover:shadow-md">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0F2] text-[#FF6474]">
+              <FolderOpen className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] font-bold leading-snug text-[#191538]">
+              <h2 className="text-[16px] font-bold leading-snug text-[#191538]">
                 Mevcut projelerine ulaş
               </h2>
-              <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#525773]">
+              <p className="mt-1 text-[13px] leading-snug text-[#525773]">
                 Hesabınıza giriş yaparak bulutta veya cihazınızda kaydettiğiniz
                 tüm ders animasyonlarını tek ekrandan yönetin.
               </p>
@@ -977,15 +938,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Kart 3 — Son çalışmalarına devam et */}
-          <div className="group relative flex items-start gap-4 overflow-hidden rounded-[20px] border border-[#E6E0F5] bg-[#FFFFFF] p-6 shadow-sm shadow-[#191538]/5 transition duration-200 hover:-translate-y-0.5 hover:border-[#C4B5FD] hover:shadow-md">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F3E8FF] text-[#9333EA]">
-              <Clock className="h-5 w-5" />
+          <div className="group relative flex items-start gap-3.5 overflow-hidden rounded-[18px] border border-[#E6E0F5] bg-[#FFFFFF] p-4 lg:p-5 shadow-sm shadow-[#191538]/5 transition duration-200 hover:-translate-y-0.5 hover:border-[#C4B5FD] hover:shadow-md">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3E8FF] text-[#9333EA]">
+              <Clock className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] font-bold leading-snug text-[#191538]">
+              <h2 className="text-[16px] font-bold leading-snug text-[#191538]">
                 Son çalışmalarına devam et
               </h2>
-              <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#525773]">
+              <p className="mt-1 text-[13px] leading-snug text-[#525773]">
                 Yarım kalan sahnelerinizi, zaman çizelgesi kurgunuzu ve etkileşimli
                 sorularınızı kaldığınız yerden düzenlemeye devam edin.
               </p>

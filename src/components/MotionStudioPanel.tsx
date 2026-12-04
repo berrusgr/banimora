@@ -107,7 +107,7 @@ export interface MotionStudioPanelProps {
   smartActionsContent?: React.ReactNode;
 }
 
-type StudioTab = 'library' | 'poses' | 'combos' | 'actions' | 'advanced';
+type StudioTab = 'library' | 'poses' | 'actions' | 'combos';
 
 const CHANNEL_LABELS: Record<CharacterChannelId, string> = {
   root: 'Root / Sahne',
@@ -575,11 +575,6 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
   const [poseFeedback, setPoseFeedback] = useState<string | null>(null);
   const [motionFeedback, setMotionFeedback] = useState<string | null>(null);
 
-  // Gelişmiş keyframe hızlı ekleme state
-  const [kfChannel, setKfChannel] = useState<CharacterChannelId>('headNeck');
-  const [kfInterp, setKfInterp] = useState<KeyframeInterpolation>('ease-in-out');
-  const [kfBoneDeg, setKfBoneDeg] = useState<number>(0);
-
   const effectiveCharConfig: CharacterConfig = useMemo(
     () =>
       selectedObject.characterConfig ||
@@ -888,45 +883,6 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
     setEditingPkgId(null);
   };
 
-  const handleAddQuickKeyframe = () => {
-    const t = Number(currentTime.toFixed(2));
-    const newKf: ChannelKeyframe = {
-      id: `kf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      time: t,
-      interpolation: kfInterp,
-      value:
-        kfChannel === 'root'
-          ? { x: selectedObject.x, y: selectedObject.y, rotation: selectedObject.rotation }
-          : kfChannel === 'expression'
-            ? { expression: effectiveCharConfig.expression, lookDirection: effectiveCharConfig.headDirection }
-            : kfChannel === 'lipSync'
-              ? { talking: Boolean(effectiveCharConfig.lipSyncEnabled) }
-              : kfChannel === 'headNeck'
-                ? { bones: { head: kfBoneDeg, neck: Math.round(kfBoneDeg * 0.4) } }
-                : kfChannel === 'leftArm'
-                  ? { bones: { leftShoulder: kfBoneDeg, leftElbow: Math.round(kfBoneDeg * 0.5) } }
-                  : kfChannel === 'rightArm'
-                    ? { bones: { rightShoulder: kfBoneDeg, rightElbow: Math.round(kfBoneDeg * 0.5) } }
-                    : kfChannel === 'leftLeg'
-                      ? { bones: { leftHip: kfBoneDeg, leftKnee: Math.max(0, kfBoneDeg) } }
-                      : kfChannel === 'rightLeg'
-                        ? { bones: { rightHip: kfBoneDeg, rightKnee: Math.max(0, kfBoneDeg) } }
-                        : { bones: { spine: kfBoneDeg } },
-    };
-
-    updateTimelineData((prev) => {
-      const existing = prev.channelKeyframes?.[kfChannel] ?? [];
-      const filtered = existing.filter((k) => Math.abs(k.time - t) > 0.04);
-      return {
-        ...prev,
-        channelKeyframes: {
-          ...(prev.channelKeyframes ?? {}),
-          [kfChannel]: [...filtered, newKf].sort((a, b) => a.time - b.time),
-        },
-      };
-    });
-  };
-
   return (
     <div className="rounded-xl border border-indigo-200 bg-gradient-to-b from-indigo-50/70 to-white p-2.5 space-y-2.5">
       {/* Başlık */}
@@ -935,9 +891,9 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         <span className="text-xs font-bold text-slate-800">Hareket Kütüphanesi</span>
       </div>
 
-      {/* Mod Sekmeleri (Hareketler / Pozlar / Paket / Eylemler / Kanallar) */}
+      {/* Mod Sekmeleri (Hareket / Poz / Eylem / Paket) */}
       <div
-        className={`grid ${smartActionsContent ? 'grid-cols-5' : 'grid-cols-4'} gap-0.5 bg-slate-100 p-0.5 rounded-lg`}
+        className={`grid ${smartActionsContent ? 'grid-cols-4' : 'grid-cols-3'} gap-0.5 bg-slate-100 p-0.5 rounded-lg`}
       >
         <button
           type="button"
@@ -948,7 +904,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Hareketler
+          Hareket
         </button>
         <button
           type="button"
@@ -959,8 +915,21 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Pozlar
+          Poz
         </button>
+        {smartActionsContent && (
+          <button
+            type="button"
+            onClick={() => setStudioTab('actions')}
+            className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
+              studioTab === 'actions'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Eylem
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setStudioTab('combos')}
@@ -976,30 +945,6 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
               {motionClips.length}
             </span>
           )}
-        </button>
-        {smartActionsContent && (
-          <button
-            type="button"
-            onClick={() => setStudioTab('actions')}
-            className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
-              studioTab === 'actions'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Eylemler
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setStudioTab('advanced')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
-            studioTab === 'advanced'
-              ? 'bg-white text-indigo-700 shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          Kanallar
         </button>
       </div>
 
@@ -1852,111 +1797,6 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* C. GELİŞMİŞ KANALLAR & KEYFRAME */}
-      {studioTab === 'advanced' && (
-        <div className="space-y-2">
-          <div className="rounded-lg border border-slate-200 bg-white p-2 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-indigo-600" /> Hızlı Keyframe Ekle
-              </span>
-              <span className="text-[10px] font-mono text-indigo-600">
-                {currentTime.toFixed(2)}s
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-              <label className="space-y-0.5">
-                <span className="text-slate-500">Kanal</span>
-                <select
-                  value={kfChannel}
-                  onChange={(e) => setKfChannel(e.target.value as CharacterChannelId)}
-                  className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[10px]"
-                >
-                  {(Object.keys(CHANNEL_LABELS) as CharacterChannelId[]).map((ch) => (
-                    <option key={ch} value={ch}>
-                      {CHANNEL_LABELS[ch]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-slate-500">Geçiş Eğrisi</span>
-                <select
-                  value={kfInterp}
-                  onChange={(e) => setKfInterp(e.target.value as KeyframeInterpolation)}
-                  className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[10px]"
-                >
-                  <option value="linear">Doğrusal (Linear)</option>
-                  <option value="ease-in-out">Yumuşak (Ease In/Out)</option>
-                  <option value="ease-out">Yavaşlayan (Ease Out)</option>
-                  <option value="spring">Yaylı (Spring)</option>
-                  <option value="hold">Sabit (Hold)</option>
-                </select>
-              </label>
-            </div>
-
-            {['torso', 'headNeck', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'].includes(
-              kfChannel
-            ) && (
-              <label className="block space-y-0.5 text-[10px]">
-                <span className="text-slate-500">Eklem Açısı: {kfBoneDeg}°</span>
-                <input
-                  type="range"
-                  min={-140}
-                  max={140}
-                  step={2}
-                  value={kfBoneDeg}
-                  onChange={(e) => setKfBoneDeg(Number(e.target.value))}
-                  className="w-full accent-indigo-600"
-                />
-              </label>
-            )}
-
-            <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-              <label className="space-y-0.5">
-                <span className="text-slate-500">Bakış Yönü</span>
-                <select
-                  value={effectiveCharConfig.headDirection ?? 'center'}
-                  onChange={(e) =>
-                    onUpdateObject(selectedObject.id, {
-                      characterConfig: {
-                        ...effectiveCharConfig,
-                        headDirection: e.target.value as HeadDirectionType,
-                      },
-                    })
-                  }
-                  className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[10px]"
-                >
-                  <option value="center">Karşıya</option>
-                  <option value="left">Sola</option>
-                  <option value="right">Sağa</option>
-                </select>
-              </label>
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={handleAddQuickKeyframe}
-                  className="w-full py-1 px-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center justify-center gap-1"
-                >
-                  <Plus className="w-3 h-3" /> Keyframe Ekle
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {onOpenAdvancedTimeline && (
-            <button
-              type="button"
-              onClick={onOpenAdvancedTimeline}
-              className="w-full py-1.5 px-2.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold"
-            >
-              Timeline&apos;da Gelişmiş Karakter Kanallarını Aç
-            </button>
           )}
         </div>
       )}

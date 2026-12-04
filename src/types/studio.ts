@@ -1273,6 +1273,9 @@ export interface StageMotionPreviewRequest {
   mirrored?: boolean;
   speed?: number;
   intensity?: number;
+  poseBones?: Partial<Record<CanonicalBoneId, number>>;
+  poseExpression?: CharacterExpressionType;
+  poseLookDirection?: HeadDirectionType;
 }
 
 export type ProjectMode = 'classic' | 'addie';

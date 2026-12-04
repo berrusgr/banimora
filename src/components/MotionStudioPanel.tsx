@@ -1459,6 +1459,21 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
           ? allPoses.find((p) => p.id === previewPoseId) ?? null
           : null;
 
+        const setPoseStagePreview = (pose: SavedCharacterPose | null) => {
+          setPreviewPoseId(pose ? pose.id : null);
+          if (pose) {
+            onStageMotionPreviewChange?.({
+              objectId: selectedObject.id,
+              presetId: 'pose-preview',
+              poseBones: pose.bones,
+              poseExpression: pose.expression,
+              poseLookDirection: pose.lookDirection,
+            });
+          } else {
+            onStageMotionPreviewChange?.(null);
+          }
+        };
+
         const addPoseToTimeline = (pose: SavedCharacterPose) => {
           const existingClips = selectedObject.timelineData?.motionClips ?? [];
           const curOverlaps = existingClips.some(
@@ -1615,7 +1630,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                           return (
                             <div
                               key={pose.id}
-                              onClick={() => setPreviewPoseId(pose.id)}
+                              onClick={() => setPoseStagePreview(pose)}
                               className={`rounded-xl border p-2.5 transition space-y-2 cursor-pointer ${
                                 isPreviewing
                                   ? 'border-indigo-500 bg-indigo-50/80 ring-1 ring-indigo-500/30'
@@ -1676,7 +1691,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setPreviewPoseId(isPreviewing ? null : pose.id);
+                                    setPoseStagePreview(isPreviewing ? null : pose);
                                   }}
                                   className={`flex-1 py-1 px-2 rounded-md border text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                                     isPreviewing
@@ -1709,8 +1724,8 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                     {/* Canlı Poz Önizleme Alt Çubuğu */}
                     <div className="px-4 py-3 border-t border-slate-200 bg-white">
                       {previewPose ? (
-                        <div className="flex items-center gap-3">
-                          <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-28 h-36 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 p-1">
                             <ArticulatedCharacterRig
                               assetId={selectedObject.assetId}
                               config={{
@@ -1747,7 +1762,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                           <span>Önizlemek için yukarıdan bir poz seçin.</span>
                           <button
                             type="button"
-                            onClick={() => setIsPoseLibraryOpen(false)}
+                            onClick={() => {
+                              setIsPoseLibraryOpen(false);
+                              setPoseStagePreview(null);
+                            }}
                             className="px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer"
                           >
                             Kapat

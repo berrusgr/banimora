@@ -1631,8 +1631,43 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                   ? getMotionPresetById(stageMotionPreview.presetId)
                   : undefined;
 
+              const hasPosePreview =
+                !isPlaying &&
+                Boolean(stageMotionPreview?.poseBones) &&
+                stageMotionPreview?.objectId === obj.id;
+
               const timelineRig =
-                obj.category === 'characters' && previewPreset
+                obj.category === 'characters' && hasPosePreview && stageMotionPreview?.poseBones
+                  ? evaluateCharacterTimelineForRig(
+                      {
+                        ...obj,
+                        timelineData: {
+                          channelKeyframes: {
+                            torso: [
+                              {
+                                id: 'stage-pose-preview-kf',
+                                time: 0,
+                                interpolation: 'hold',
+                                value: {
+                                  bones: stageMotionPreview.poseBones,
+                                  expression: stageMotionPreview.poseExpression,
+                                  lookDirection: stageMotionPreview.poseLookDirection,
+                                },
+                              },
+                            ],
+                          },
+                          motionClips: [],
+                        },
+                      },
+                      0,
+                      buildCharacterRigProfile(
+                        effectiveCharConfig ||
+                          DEFAULT_CHARACTER_CONFIGS[obj.assetId] ||
+                          DEFAULT_CHARACTER_CONFIGS['char-pro-sinan'],
+                        obj.assetId
+                      )
+                    )
+                  : obj.category === 'characters' && previewPreset
                   ? evaluateCharacterTimelineForRig(
                       {
                         ...obj,

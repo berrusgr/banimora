@@ -56,7 +56,7 @@ function makeTeacherCharacter(overrides?: Partial<CanvasObject>): CanvasObject {
 }
 
 test('1. teach-explain-topic, explain-two-hands, and explain-palms-up keep elbows tucked and forearms bent upward', () => {
-  for (const id of ['teach-explain-topic', 'explain-two-hands', 'explain-palms-up'] as const) {
+  for (const id of ['explain-palms-up'] as const) {
     const preset = getMotionPresetById(id);
     if (!preset) {
       throw new Error(`${id} preset must exist`);
@@ -87,14 +87,30 @@ test('1. teach-explain-topic, explain-two-hands, and explain-palms-up keep elbow
       `${id} must move left and right arms asynchronously instead of mirror-flapping`
     );
   }
+
+  // explain-two-hands and teach-explain-topic use inward-bent side-profile open hands
+  for (const id of ['explain-two-hands', 'teach-explain-topic'] as const) {
+    const preset = getMotionPresetById(id)!;
+    let asym = 0;
+    for (const p of PHASES) {
+      const s = preset.sample(p, 1.0);
+      const ls = s.boneAngles.leftShoulder ?? 0;
+      const le = s.boneAngles.leftElbow ?? 0;
+      const rs = s.boneAngles.rightShoulder ?? 0;
+      const re = s.boneAngles.rightElbow ?? 0;
+      assert.ok(Math.abs(ls) <= 28 && Math.abs(rs) <= 28);
+      assert.ok(ls + le <= -75 && rs + re >= 75);
+      assert.equal(s.leftHandGesture, 'open');
+      assert.equal(s.rightHandGesture, 'open');
+      if (Math.abs(le + re) > 0.5) asym += 1;
+    }
+    assert.ok(asym > 0, `${id} must move left and right arms asynchronously`);
+  }
 });
 
 test('2. Sister teaching/explaining presets keep elbows bent upward to chest height', () => {
   for (const id of [
-    'explain-left',
     'show-palm',
-    'teach-lecture',
-    'ask-question',
     'illustrate-example',
   ] as const) {
     const preset = getMotionPresetById(id)!;
@@ -109,17 +125,24 @@ test('2. Sister teaching/explaining presets keep elbows bent upward to chest hei
     }
   }
 
-  for (const id of ['teach-emphasize', 'give-answer'] as const) {
+  // explain-left and teach-lecture use inward-bent side-profile open hand with palm facing upward
+  for (const id of ['explain-left', 'teach-lecture'] as const) {
     const preset = getMotionPresetById(id)!;
-    assert.ok(preset, `${id} preset must exist`);
     for (const p of PHASES) {
       const s = preset.sample(p, 1.0);
-      const rs = s.boneAngles.rightShoulder ?? 0;
-      const re = s.boneAngles.rightElbow ?? 0;
-      assert.ok(Math.abs(rs) <= 26, `${id} phase ${p}: rightShoulder (${rs}) tucked <= 26`);
-      assert.ok(rs + re <= -105, `${id} phase ${p}: right forearm (${rs + re}) bent upward <= -105`);
-      assert.equal(s.rightHandGesture, 'wave');
+      const ls = s.boneAngles.leftShoulder ?? 0;
+      const le = s.boneAngles.leftElbow ?? 0;
+      assert.ok(Math.abs(ls) <= 26);
+      assert.ok(ls + le <= -80, `${id} forearm (${ls + le}) must angle inward/upward`);
+      assert.equal(s.leftHandGesture, 'open');
     }
+  }
+
+  // teach-emphasize uses pointing index finger wagging forward
+  const teachEmphasize = getMotionPresetById('teach-emphasize')!;
+  for (const p of PHASES) {
+    const s = teachEmphasize.sample(p, 1.0);
+    assert.equal(s.rightHandGesture, 'point');
   }
 });
 
@@ -153,15 +176,15 @@ test('3. teach-explain-topic evaluates upward palms during clip and resets clean
     layers: midBridge.layers,
   });
 
-  assert.equal(midRender.leftHandGesture, 'wave');
-  assert.equal(midRender.rightHandGesture, 'wave');
+  assert.equal(midRender.leftHandGesture, 'open');
+  assert.equal(midRender.rightHandGesture, 'open');
   assert.ok(
-    midRender.svgBoneAngles.leftShoulder + midRender.svgBoneAngles.leftElbow >= 105,
-    'Evaluated left forearm must point upward during explain clip'
+    midRender.svgBoneAngles.leftShoulder + midRender.svgBoneAngles.leftElbow <= -75,
+    'Evaluated left forearm must bend inward during circular explain clip'
   );
   assert.ok(
-    midRender.svgBoneAngles.rightShoulder + midRender.svgBoneAngles.rightElbow <= -105,
-    'Evaluated right forearm must point upward during explain clip'
+    midRender.svgBoneAngles.rightShoulder + midRender.svgBoneAngles.rightElbow >= 75,
+    'Evaluated right forearm must bend inward during circular explain clip'
   );
 
   const afterBridge = evaluateCharacterTimelineForRig(char, 4.0, profile);

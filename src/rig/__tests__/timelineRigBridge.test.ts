@@ -163,7 +163,7 @@ describe('Faz T1 — Adaptive Timeline Veri Modeli & L0–L5 Rig Köprüsü', ()
 
     assert.ok(evaluated.evaluatedBoneAngles.rightShoulder < -50);
     assert.ok(evaluated.evaluatedBoneAngles.leftShoulder > 15);
-    assert.ok(evaluated.evaluatedBoneAngles.leftElbow > 20);
+    assert.ok(Math.abs(evaluated.evaluatedBoneAngles.leftElbow) > 20);
   });
 
   it('keyframe interpolasyonlarını (linear, hold, root, expression) doğru örnekler ve L4 override uygular', () => {

@@ -4680,6 +4680,85 @@ export function renderArticulatedHand(
           </g>
         );
 
+      case 'ok':
+        return (
+          <g>
+            {/* Universal OK sign: palm + 3 fanned fingers (-X side) + thumb/index O-ring (+X side) */}
+            <path
+              d="M3.4 0 L-3.4 0 C-4.8 2.6, -5.2 5.8, -4.8 8.6 L-6.8 14.2 C-7.2 15.3, -5.4 16.0, -4.8 14.8 L-3.2 10.6 L-4.2 17.0 C-4.4 18.2, -2.5 18.6, -2.1 17.3 L-1.0 10.8 L-0.8 17.8 C-0.8 19.0, 1.1 19.0, 1.2 17.6 L1.2 10.2 C2.4 9.6, 3.6 7.8, 4.0 5.4 C4.3 3.2, 4.0 1.2, 3.4 0 Z"
+              fill={skinTone}
+            />
+            {/* Thumb + index finger forming an unmistakable open O-ring */}
+            <circle
+              cx="3.6"
+              cy="9.2"
+              r="3.1"
+              fill="none"
+              stroke={skinTone}
+              strokeWidth="2.2"
+            />
+            <circle
+              cx="3.6"
+              cy="9.2"
+              r="2.0"
+              fill="none"
+              stroke={palmShadow}
+              strokeWidth="0.65"
+              opacity="0.45"
+            />
+          </g>
+        );
+
+      case 'back-hand':
+        return (
+          <g>
+            {/* Back/outer surface of the hand facing viewer (palm against forehead/face) */}
+            <path
+              d="M3.6 0 L-3.6 0 C-5.0 2.6, -5.6 6.2, -5.2 10.0 L-4.8 15.8 C-4.7 17.2, -3.2 17.6, -2.5 16.8 C-2.2 17.8, -0.6 18.2, 0.2 17.2 C0.7 18.0, 2.2 17.8, 2.7 16.6 C3.4 17.0, 4.6 16.2, 4.7 14.6 L5.0 9.4 C5.6 6.0, 4.8 2.4, 3.6 0 Z"
+              fill={skinTone}
+            />
+            {/* Subtle knuckle & finger separation lines on the back of the hand */}
+            <path
+              d="M-2.5 10.6 L-2.5 16.2 M0.2 10.2 L0.2 16.6 M2.7 10.6 L2.7 16.0"
+              fill="none"
+              stroke={palmShadow}
+              strokeWidth="0.7"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            <path
+              d="M-3.6 8.8 Q0.0 7.8 3.6 8.8"
+              fill="none"
+              stroke={palmShadow}
+              strokeWidth="0.75"
+              strokeLinecap="round"
+              opacity="0.28"
+            />
+          </g>
+        );
+
+      case 'count-3':
+        return (
+          <g>
+            {/* 3 raised fingers (index, middle, ring), thumb & pinky tucked */}
+            <path
+              d="M3.5 0 L-3.5 0 C-4.8 2.6, -5.2 5.8, -4.6 9.0 C-3.6 10.6, -2.4 10.6, -2.0 10.2 L-3.4 17.2 C-3.6 18.4, -1.7 18.7, -1.3 17.4 L-0.2 10.6 L0.2 18.2 C0.3 19.4, 2.2 19.3, 2.2 18.0 L1.8 10.4 L3.4 17.0 C3.7 18.2, 5.5 17.7, 5.1 16.4 L3.6 9.6 C4.8 7.6, 4.6 3.0, 3.5 0 Z"
+              fill={skinTone}
+            />
+          </g>
+        );
+
+      case 'count-4':
+        return (
+          <g>
+            {/* 4 raised fingers (index, middle, ring, pinky), thumb tucked */}
+            <path
+              d="M3.6 0 L-3.6 0 C-4.8 2.6, -5.4 5.8, -4.8 8.8 L-6.4 14.8 C-6.8 16.0, -5.0 16.6, -4.5 15.3 L-3.0 10.4 L-3.4 17.2 C-3.6 18.4, -1.7 18.7, -1.3 17.4 L-0.2 10.6 L0.2 18.2 C0.3 19.4, 2.2 19.3, 2.2 18.0 L1.8 10.4 L3.4 17.0 C3.7 18.2, 5.5 17.7, 5.1 16.4 L3.8 9.4 C4.8 7.2, 4.6 2.8, 3.6 0 Z"
+              fill={skinTone}
+            />
+          </g>
+        );
+
       case 'peace':
         return (
           <g>
@@ -5732,14 +5811,14 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
   const pilotSpeechEnergy =
     isPilotEnhanced && isSpeakingNow && animTime > 0
       ? computeSpeechVisemeEnergy(
-          resolveVisemeAtTime(
-            config.ttsScript,
-            animTime,
-            true,
-            config.lipSyncAudioUrl,
-            config.lipSyncAudioStartTime
-          )
+        resolveVisemeAtTime(
+          config.ttsScript,
+          animTime,
+          true,
+          config.lipSyncAudioUrl,
+          config.lipSyncAudioStartTime
         )
+      )
       : 0;
   const pilotLife =
     isPilotEnhanced && !showJointPins
@@ -6604,16 +6683,16 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         bStyle !== 'joggers';
                       const smoothLeftLeg = useSmoothLeftLeg
                         ? buildSmoothBentLegPath({
-                            hipX: 89,
-                            hipY: 168,
-                            kneeX: 89,
-                            kneeY: 246,
-                            shinLen: 68,
-                            kneeAngleDeg: leftKneeAngle,
-                            thighRadius: isFeminineTrousers ? 13.2 : 14.4,
-                            kneeRadius: isFeminineTrousers ? 9.4 : 11.6,
-                            ankleRadius: isFeminineTrousers ? 6.4 : 9.2,
-                          })
+                          hipX: 89,
+                          hipY: 168,
+                          kneeX: 89,
+                          kneeY: 246,
+                          shinLen: 68,
+                          kneeAngleDeg: leftKneeAngle,
+                          thighRadius: isFeminineTrousers ? 13.2 : 14.4,
+                          kneeRadius: isFeminineTrousers ? 9.4 : 11.6,
+                          ankleRadius: isFeminineTrousers ? 6.4 : 9.2,
+                        })
                         : null;
                       return (
                         <>
@@ -6732,58 +6811,58 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                                     />
                                   </>
                                 )}
-                          {/* Tailored trouser hem cuff & break fold (only for trousers) */}
-                          {!isBareCalf && (
-                            <>
-                              <rect
-                                x={isFeminineTrousers ? 81.5 : 77}
-                                y="307"
-                                width={isFeminineTrousers ? 14 : 21}
-                                height="6"
-                                rx="1.5"
-                                fill={pantsShade}
-                                opacity="0.72"
+                                {/* Tailored trouser hem cuff & break fold (only for trousers) */}
+                                {!isBareCalf && (
+                                  <>
+                                    <rect
+                                      x={isFeminineTrousers ? 81.5 : 77}
+                                      y="307"
+                                      width={isFeminineTrousers ? 14 : 21}
+                                      height="6"
+                                      rx="1.5"
+                                      fill={pantsShade}
+                                      opacity="0.72"
+                                    />
+                                    <path
+                                      d={isFeminineTrousers ? 'M82.5 309 Q88.5 311 94.5 309' : 'M78 309 Q87.5 311.5 97 309'}
+                                      fill="none"
+                                      stroke={deriveMaterialTones(calfColor).highlight}
+                                      strokeWidth="0.9"
+                                      opacity="0.35"
+                                    />
+                                  </>
+                                )}
+                                <path d="M84 244 Q88.5 246 93 244.5 M85 250 Q88.5 251.5 92 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
+                              </>
+                            )}
+                            {bStyle === 'joggers' && (
+                              <line
+                                x1={isFeminineTrousers ? 80 : 77.5}
+                                y1="246"
+                                x2={isFeminineTrousers ? 83 : 79}
+                                y2="310"
+                                stroke={secondaryTop}
+                                strokeWidth="2.4"
                               />
-                              <path
-                                d={isFeminineTrousers ? 'M82.5 309 Q88.5 311 94.5 309' : 'M78 309 Q87.5 311.5 97 309'}
-                                fill="none"
-                                stroke={deriveMaterialTones(calfColor).highlight}
-                                strokeWidth="0.9"
-                                opacity="0.35"
-                              />
-                            </>
-                          )}
-                          <path d="M84 244 Q88.5 246 93 244.5 M85 250 Q88.5 251.5 92 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
-                        </>
-                      )}
-                      {bStyle === 'joggers' && (
-                        <line
-                          x1={isFeminineTrousers ? 80 : 77.5}
-                          y1="246"
-                          x2={isFeminineTrousers ? 83 : 79}
-                          y2="310"
-                          stroke={secondaryTop}
-                          strokeWidth="2.4"
-                        />
-                      )}
-                      <g
-                        data-canonical-bone="leftAnkle"
-                        transform={leftAnkleAngle !== 0 ? `rotate(${leftAnkleAngle} 89 312)` : undefined}
-                      >
-                        <g transform="translate(76, 312)">
-                          {renderShoeShape('left')}
-                        </g>
-                      </g>
-                      {renderBoneOverlay(
-                        'leftKnee',
-                        89,
-                        246,
-                        89,
-                        312,
-                        leftHipAngle,
-                        'Sol Diz (Alt Bacak)'
-                      )}
-                    </g>
+                            )}
+                            <g
+                              data-canonical-bone="leftAnkle"
+                              transform={leftAnkleAngle !== 0 ? `rotate(${leftAnkleAngle} 89 312)` : undefined}
+                            >
+                              <g transform="translate(76, 312)">
+                                {renderShoeShape('left')}
+                              </g>
+                            </g>
+                            {renderBoneOverlay(
+                              'leftKnee',
+                              89,
+                              246,
+                              89,
+                              312,
+                              leftHipAngle,
+                              'Sol Diz (Alt Bacak)'
+                            )}
+                          </g>
                         </>
                       );
                     })()}
@@ -6801,16 +6880,16 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                         bStyle !== 'joggers';
                       const smoothRightLeg = useSmoothRightLeg
                         ? buildSmoothBentLegPath({
-                            hipX: 119,
-                            hipY: 168,
-                            kneeX: 118,
-                            kneeY: 246,
-                            shinLen: 68,
-                            kneeAngleDeg: rightKneeAngle,
-                            thighRadius: isFeminineTrousers ? 13.2 : 14.4,
-                            kneeRadius: isFeminineTrousers ? 9.4 : 11.6,
-                            ankleRadius: isFeminineTrousers ? 6.4 : 9.2,
-                          })
+                          hipX: 119,
+                          hipY: 168,
+                          kneeX: 118,
+                          kneeY: 246,
+                          shinLen: 68,
+                          kneeAngleDeg: rightKneeAngle,
+                          thighRadius: isFeminineTrousers ? 13.2 : 14.4,
+                          kneeRadius: isFeminineTrousers ? 9.4 : 11.6,
+                          ankleRadius: isFeminineTrousers ? 6.4 : 9.2,
+                        })
                         : null;
                       return (
                         <>
@@ -6926,57 +7005,57 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                                     />
                                   </>
                                 )}
-                          {!isBareCalf && (
-                            <>
-                              <rect
-                                x={isFeminineTrousers ? 111 : 105.5}
-                                y="307"
-                                width={isFeminineTrousers ? 14 : 19.5}
-                                height="6"
-                                rx="1.5"
-                                fill={pantsShade}
-                                opacity="0.72"
+                                {!isBareCalf && (
+                                  <>
+                                    <rect
+                                      x={isFeminineTrousers ? 111 : 105.5}
+                                      y="307"
+                                      width={isFeminineTrousers ? 14 : 19.5}
+                                      height="6"
+                                      rx="1.5"
+                                      fill={pantsShade}
+                                      opacity="0.72"
+                                    />
+                                    <path
+                                      d={isFeminineTrousers ? 'M112 309 Q118 311 124 309' : 'M106.5 309 Q115 311.5 124 309'}
+                                      fill="none"
+                                      stroke={deriveMaterialTones(calfColor).highlight}
+                                      strokeWidth="0.9"
+                                      opacity="0.35"
+                                    />
+                                  </>
+                                )}
+                                <path d="M112 244 Q117.5 246 122 244.5 M113 250 Q117.5 251.5 121 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
+                              </>
+                            )}
+                            {bStyle === 'joggers' && (
+                              <line
+                                x1={isFeminineTrousers ? 126.5 : 128.5}
+                                y1="246"
+                                x2={isFeminineTrousers ? 123.5 : 123}
+                                y2="310"
+                                stroke={secondaryTop}
+                                strokeWidth="2.4"
                               />
-                              <path
-                                d={isFeminineTrousers ? 'M112 309 Q118 311 124 309' : 'M106.5 309 Q115 311.5 124 309'}
-                                fill="none"
-                                stroke={deriveMaterialTones(calfColor).highlight}
-                                strokeWidth="0.9"
-                                opacity="0.35"
-                              />
-                            </>
-                          )}
-                          <path d="M112 244 Q117.5 246 122 244.5 M113 250 Q117.5 251.5 121 250" fill="none" stroke={pantsShade} strokeWidth="0.9" opacity="0.28" strokeLinecap="round" />
-                        </>
-                      )}
-                      {bStyle === 'joggers' && (
-                        <line
-                          x1={isFeminineTrousers ? 126.5 : 128.5}
-                          y1="246"
-                          x2={isFeminineTrousers ? 123.5 : 123}
-                          y2="310"
-                          stroke={secondaryTop}
-                          strokeWidth="2.4"
-                        />
-                      )}
-                      <g
-                        data-canonical-bone="rightAnkle"
-                        transform={rightAnkleAngle !== 0 ? `rotate(${rightAnkleAngle} 118 312)` : undefined}
-                      >
-                        <g transform="translate(105, 312)">
-                          {renderShoeShape('right')}
-                        </g>
-                      </g>
-                      {renderBoneOverlay(
-                        'rightKnee',
-                        118,
-                        246,
-                        118,
-                        312,
-                        rightHipAngle,
-                        'Sağ Diz (Alt Bacak)'
-                      )}
-                    </g>
+                            )}
+                            <g
+                              data-canonical-bone="rightAnkle"
+                              transform={rightAnkleAngle !== 0 ? `rotate(${rightAnkleAngle} 118 312)` : undefined}
+                            >
+                              <g transform="translate(105, 312)">
+                                {renderShoeShape('right')}
+                              </g>
+                            </g>
+                            {renderBoneOverlay(
+                              'rightKnee',
+                              118,
+                              246,
+                              118,
+                              312,
+                              rightHipAngle,
+                              'Sağ Diz (Alt Bacak)'
+                            )}
+                          </g>
                         </>
                       );
                     })()}
@@ -7451,8 +7530,10 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                       </g>
                     );
 
-                    const rightSmoothArm = isPilotEnhanced
-                      ? buildSmoothBentArmPath({
+                    const rightBehindBack = rightHandGesture === 'behind-back';
+                    const rightSmoothArm =
+                      isPilotEnhanced && !rightBehindBack
+                        ? buildSmoothBentArmPath({
                           shoulderX: 131,
                           shoulderY: 80,
                           elbowX: 133.5,
@@ -7463,7 +7544,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                           elbowRadius: 7.0,
                           wristRadius: 5.4,
                         })
-                      : null;
+                        : null;
 
                     const rightArmNode = (
                       /* RIGHT ARM / VIEWER'S RIGHT (Concentric seamless shoulder socket + natural length) */
@@ -7496,152 +7577,156 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                           </>
                         )}
                         {renderBoneOverlay('rightShoulder', 131, 82, 133.5, 114, 0, 'Sağ Omuz (Üst Kol)')}
-                        {/* Elbow & Forearm */}
-                        <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
-                          {!rightSmoothArm && (
-                            <>
-                              <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
-                              <path
-                                d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
-                                fill={config.topColor}
-                              />
-                              {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
-                              <path
-                                d="M129.5 116.5 Q133.5 118.5 137 116.5 M130.5 120.5 Q133.5 122 136 120.5"
-                                fill="none"
-                                stroke={shirtShade}
-                                strokeWidth="0.9"
-                                strokeLinecap="round"
-                                opacity="0.35"
-                              />
-                              <path
-                                d="M136.5 120 C137.5 133, 137.5 146, 136.5 158 L138.2 158 C139.5 146, 140 133, 139.5 120 Z"
-                                fill={deriveMaterialTones(config.topColor).shadow}
-                                opacity="0.28"
-                              />
-                            </>
-                          )}
-                          {/* Shirt cuff */}
-                          <rect
-                            x="127.5"
-                            y="153.5"
-                            width="12"
-                            height="5.5"
-                            rx="1.5"
-                            fill={deriveMaterialTones(config.topColor).highlight}
-                            stroke={shirtShade}
-                            strokeWidth="1.0"
-                          />
-                          {renderBoneOverlay(
-                            'rightElbow',
-                            133.5,
-                            118,
-                            133.5,
-                            156,
-                            rightShoulderAngle,
-                            'Sağ Dirsek (Ön Kol)'
-                          )}
-                          {/* Articulated Right Hand with Clear Fingers & Gestures */}
-                          {config.pose === 'phone-call' &&
-                            renderPhoneCallHandProp(133.5, 159, rightWristAngle, animTime)}
-                          {renderArticulatedHand(
-                            'right',
-                            effectiveHandSkinTone,
-                            rightHandGesture,
-                            rightWristAngle,
-                            133.5,
-                            159,
-                            1.12,
-                            undefined,
-                            isPilotEnhanced
-                              ? computeHandPalmScaleX(rightWristAngle, rightElbowAngle)
-                              : 1.0
-                          )}
-                          {(config.handPropSide || 'right') === 'right' &&
-                            renderHandProp(
-                              config.handProp,
-                              'right',
-                              133.5,
-                              159,
-                              rightWristAngle,
-                              rightShoulderAngle + rightElbowAngle,
-                              { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                        {/* Elbow & Forearm (hidden when tucked behind back) */}
+                        {!rightBehindBack && (
+                          <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
+                            {!rightSmoothArm && (
+                              <>
+                                <circle cx="133.5" cy="118" r="7" fill={config.topColor} />
+                                <path
+                                  d="M126.5 118 C126 132, 127 146, 128.5 159 L138.5 159 C140 146, 141 132, 140.5 118 Z"
+                                  fill={config.topColor}
+                                />
+                                {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
+                                <path
+                                  d="M129.5 116.5 Q133.5 118.5 137 116.5 M130.5 120.5 Q133.5 122 136 120.5"
+                                  fill="none"
+                                  stroke={shirtShade}
+                                  strokeWidth="0.9"
+                                  strokeLinecap="round"
+                                  opacity="0.35"
+                                />
+                                <path
+                                  d="M136.5 120 C137.5 133, 137.5 146, 136.5 158 L138.2 158 C139.5 146, 140 133, 139.5 120 Z"
+                                  fill={deriveMaterialTones(config.topColor).shadow}
+                                  opacity="0.28"
+                                />
+                              </>
                             )}
-                          <g transform={`rotate(${rightWristAngle} 133.5 159)`}>
+                            {/* Shirt cuff */}
+                            <rect
+                              x="127.5"
+                              y="153.5"
+                              width="12"
+                              height="5.5"
+                              rx="1.5"
+                              fill={deriveMaterialTones(config.topColor).highlight}
+                              stroke={shirtShade}
+                              strokeWidth="1.0"
+                            />
                             {renderBoneOverlay(
-                              'rightWrist',
+                              'rightElbow',
+                              133.5,
+                              118,
+                              133.5,
+                              156,
+                              rightShoulderAngle,
+                              'Sağ Dirsek (Ön Kol)'
+                            )}
+                            {/* Articulated Right Hand with Clear Fingers & Gestures */}
+                            {config.pose === 'phone-call' &&
+                              renderPhoneCallHandProp(133.5, 159, rightWristAngle, animTime)}
+                            {renderArticulatedHand(
+                              'right',
+                              effectiveHandSkinTone,
+                              rightHandGesture,
+                              rightWristAngle,
                               133.5,
                               159,
-                              133.5,
-                              173,
-                              rightShoulderAngle + rightElbowAngle,
-                              'Sağ Bilek & El'
+                              1.12,
+                              undefined,
+                              isPilotEnhanced
+                                ? computeHandPalmScaleX(rightWristAngle, rightElbowAngle)
+                                : 1.0
+                            )}
+                            {(config.handPropSide || 'right') === 'right' &&
+                              renderHandProp(
+                                config.handProp,
+                                'right',
+                                133.5,
+                                159,
+                                rightWristAngle,
+                                rightShoulderAngle + rightElbowAngle,
+                                { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                              )}
+                            <g transform={`rotate(${rightWristAngle} 133.5 159)`}>
+                              {renderBoneOverlay(
+                                'rightWrist',
+                                133.5,
+                                159,
+                                133.5,
+                                173,
+                                rightShoulderAngle + rightElbowAngle,
+                                'Sağ Bilek & El'
+                              )}
+                            </g>
+
+                            {/* CHECKLIST CLIPBOARD PROP (Directly from Uploaded Image 3!) */}
+                            {config.pose === 'clipboard' && (
+                              <g transform="translate(136, 155) rotate(112)">
+                                <rect
+                                  x="-26"
+                                  y="-38"
+                                  width="52"
+                                  height="70"
+                                  rx="2"
+                                  fill="#9c6434"
+                                  stroke="#784922"
+                                  strokeWidth="1.5"
+                                />
+                                <path
+                                  d="M-21 -31 L21 -31 L21 26 L-13 26 L-21 18 Z"
+                                  fill="#f8fafc"
+                                />
+                                <path
+                                  d="M-21 18 Q-14 19 -13 26 Z"
+                                  fill="#cbd5e1"
+                                />
+                                <rect
+                                  x="-12"
+                                  y="-35"
+                                  width="24"
+                                  height="6"
+                                  rx="2"
+                                  fill="#94a3b8"
+                                />
+                                <circle cx="0" cy="-35" r="5" fill="#94a3b8" />
+                                <circle cx="0" cy="-35" r="1.6" fill="#475569" />
+                                {[-16, -2, 12].map((rowY, rIdx) => (
+                                  <g key={rIdx} transform={`translate(0, ${rowY})`}>
+                                    <rect x="-15" y="-4" width="18" height="2.6" rx="1" fill="#cbd5e1" />
+                                    <rect x="-15" y="0.5" width="13" height="2.4" rx="1" fill="#cbd5e1" />
+                                    <rect
+                                      x="8"
+                                      y="-4"
+                                      width="8"
+                                      height="8"
+                                      rx="1"
+                                      fill="#f1f5f9"
+                                      stroke="#94a3b8"
+                                      strokeWidth="1"
+                                    />
+                                    <path
+                                      d="M9.5 -0.2 L11.5 2 L15 -2.5"
+                                      fill="none"
+                                      stroke="#881337"
+                                      strokeWidth="1.7"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                  </g>
+                                ))}
+                              </g>
                             )}
                           </g>
-
-                          {/* CHECKLIST CLIPBOARD PROP (Directly from Uploaded Image 3!) */}
-                          {config.pose === 'clipboard' && (
-                            <g transform="translate(136, 155) rotate(112)">
-                              <rect
-                                x="-26"
-                                y="-38"
-                                width="52"
-                                height="70"
-                                rx="2"
-                                fill="#9c6434"
-                                stroke="#784922"
-                                strokeWidth="1.5"
-                              />
-                              <path
-                                d="M-21 -31 L21 -31 L21 26 L-13 26 L-21 18 Z"
-                                fill="#f8fafc"
-                              />
-                              <path
-                                d="M-21 18 Q-14 19 -13 26 Z"
-                                fill="#cbd5e1"
-                              />
-                              <rect
-                                x="-12"
-                                y="-35"
-                                width="24"
-                                height="6"
-                                rx="2"
-                                fill="#94a3b8"
-                              />
-                              <circle cx="0" cy="-35" r="5" fill="#94a3b8" />
-                              <circle cx="0" cy="-35" r="1.6" fill="#475569" />
-                              {[-16, -2, 12].map((rowY, rIdx) => (
-                                <g key={rIdx} transform={`translate(0, ${rowY})`}>
-                                  <rect x="-15" y="-4" width="18" height="2.6" rx="1" fill="#cbd5e1" />
-                                  <rect x="-15" y="0.5" width="13" height="2.4" rx="1" fill="#cbd5e1" />
-                                  <rect
-                                    x="8"
-                                    y="-4"
-                                    width="8"
-                                    height="8"
-                                    rx="1"
-                                    fill="#f1f5f9"
-                                    stroke="#94a3b8"
-                                    strokeWidth="1"
-                                  />
-                                  <path
-                                    d="M9.5 -0.2 L11.5 2 L15 -2.5"
-                                    fill="none"
-                                    stroke="#881337"
-                                    strokeWidth="1.7"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </g>
-                              ))}
-                            </g>
-                          )}
-                        </g>
+                        )}
                       </g>
                     );
 
-                    const leftSmoothArm = isPilotEnhanced
-                      ? buildSmoothBentArmPath({
+                    const leftBehindBack = leftHandGesture === 'behind-back';
+                    const leftSmoothArm =
+                      isPilotEnhanced && !leftBehindBack
+                        ? buildSmoothBentArmPath({
                           shoulderX: 75,
                           shoulderY: 80,
                           elbowX: 74,
@@ -7652,7 +7737,7 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                           elbowRadius: 7.0,
                           wristRadius: 5.8,
                         })
-                      : null;
+                        : null;
 
                     const leftArmNode = (
                       /* LEFT ARM / VIEWER'S LEFT (Concentric seamless shoulder socket) */
@@ -7678,92 +7763,94 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
                           />
                         )}
                         {renderBoneOverlay('leftShoulder', 75, 80, 74, 114, 0, 'Sol Omuz (Üst Kol)')}
-                        {/* Elbow & Forearm */}
-                        <g transform={`rotate(${leftElbowAngle} 74 118)`}>
-                          {!leftSmoothArm && (
-                            <>
-                              <circle cx="74" cy="118" r="7" fill={config.topColor} />
-                              <path
-                                d="M67 118 L81 118 L79 159 L67 159 Z"
-                                fill={config.topColor}
-                              />
-                              {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
-                              <path
-                                d="M70.5 116.5 Q74 118.5 77.5 116.5 M71.5 120.5 Q74 122 76.5 120.5"
-                                fill="none"
-                                stroke={shirtShade}
-                                strokeWidth="0.9"
-                                strokeLinecap="round"
-                                opacity="0.35"
-                              />
-                            </>
-                          )}
-                          {/* Buttoned Cuff */}
-                          <rect
-                            x="66"
-                            y="153.5"
-                            width="14"
-                            height="5.5"
-                            rx="1.2"
-                            fill={config.topColor}
-                            stroke={shirtShade}
-                            strokeWidth="1.2"
-                          />
-                          <line
-                            x1="67"
-                            y1="156"
-                            x2="79"
-                            y2="156"
-                            stroke={shirtShade}
-                            strokeWidth="1"
-                          />
-                          {renderBoneOverlay(
-                            'leftElbow',
-                            74,
-                            118,
-                            73,
-                            156,
-                            leftShoulderAngle,
-                            'Sol Dirsek (Ön Kol)'
-                          )}
-                          {/* Articulated Left Hand with Clear Fingers & Gestures */}
-                          {config.pose === 'clipboard' &&
-                            renderClipboardPenProp(73, 159.5, leftWristAngle)}
-                          {renderArticulatedHand(
-                            'left',
-                            effectiveHandSkinTone,
-                            leftHandGesture,
-                            leftWristAngle,
-                            73,
-                            159.5,
-                            1.12,
-                            undefined,
-                            isPilotEnhanced
-                              ? computeHandPalmScaleX(leftWristAngle, leftElbowAngle)
-                              : 1.0
-                          )}
-                          {config.handPropSide === 'left' &&
-                            renderHandProp(
-                              config.handProp,
-                              'left',
-                              73,
-                              159.5,
-                              leftWristAngle,
-                              leftShoulderAngle + leftElbowAngle,
-                              { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                        {/* Elbow & Forearm (hidden when tucked behind back) */}
+                        {!leftBehindBack && (
+                          <g transform={`rotate(${leftElbowAngle} 74 118)`}>
+                            {!leftSmoothArm && (
+                              <>
+                                <circle cx="74" cy="118" r="7" fill={config.topColor} />
+                                <path
+                                  d="M67 118 L81 118 L79 159 L67 159 Z"
+                                  fill={config.topColor}
+                                />
+                                {/* Natural elbow fabric creases (stay at elbow joint when bent) */}
+                                <path
+                                  d="M70.5 116.5 Q74 118.5 77.5 116.5 M71.5 120.5 Q74 122 76.5 120.5"
+                                  fill="none"
+                                  stroke={shirtShade}
+                                  strokeWidth="0.9"
+                                  strokeLinecap="round"
+                                  opacity="0.35"
+                                />
+                              </>
                             )}
-                          <g transform={`rotate(${leftWristAngle} 73 159.5)`}>
+                            {/* Buttoned Cuff */}
+                            <rect
+                              x="66"
+                              y="153.5"
+                              width="14"
+                              height="5.5"
+                              rx="1.2"
+                              fill={config.topColor}
+                              stroke={shirtShade}
+                              strokeWidth="1.2"
+                            />
+                            <line
+                              x1="67"
+                              y1="156"
+                              x2="79"
+                              y2="156"
+                              stroke={shirtShade}
+                              strokeWidth="1"
+                            />
                             {renderBoneOverlay(
-                              'leftWrist',
+                              'leftElbow',
+                              74,
+                              118,
+                              73,
+                              156,
+                              leftShoulderAngle,
+                              'Sol Dirsek (Ön Kol)'
+                            )}
+                            {/* Articulated Left Hand with Clear Fingers & Gestures */}
+                            {config.pose === 'clipboard' &&
+                              renderClipboardPenProp(73, 159.5, leftWristAngle)}
+                            {renderArticulatedHand(
+                              'left',
+                              effectiveHandSkinTone,
+                              leftHandGesture,
+                              leftWristAngle,
                               73,
                               159.5,
-                              73,
-                              174,
-                              leftShoulderAngle + leftElbowAngle,
-                              'Sol Bilek & El'
+                              1.12,
+                              undefined,
+                              isPilotEnhanced
+                                ? computeHandPalmScaleX(leftWristAngle, leftElbowAngle)
+                                : 1.0
                             )}
+                            {config.handPropSide === 'left' &&
+                              renderHandProp(
+                                config.handProp,
+                                'left',
+                                73,
+                                159.5,
+                                leftWristAngle,
+                                leftShoulderAngle + leftElbowAngle,
+                                { skinTone: config.skinTone, isSpeaking: Boolean(config.lipSyncEnabled), animTime, calibrationDebug }
+                              )}
+                            <g transform={`rotate(${leftWristAngle} 73 159.5)`}>
+                              {renderBoneOverlay(
+                                'leftWrist',
+                                73,
+                                159.5,
+                                73,
+                                174,
+                                leftShoulderAngle + leftElbowAngle,
+                                'Sol Bilek & El'
+                              )}
+                            </g>
                           </g>
-                        </g>
+                        )}
                       </g>
                     );
 

@@ -358,9 +358,14 @@ export type HandGestureType =
   | 'point'
   | 'wave'
   | 'thumbs-up'
+  | 'ok'
+  | 'back-hand'
+  | 'count-3'
+  | 'count-4'
   | 'fist'
   | 'peace'
-  | 'hold';
+  | 'hold'
+  | 'behind-back';
 
 export type RigJointKey =
   | 'headTilt'

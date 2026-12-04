@@ -104,9 +104,10 @@ export interface MotionStudioPanelProps {
   stageMotionPreview?: StageMotionPreviewRequest | null;
   onStageMotionPreviewChange?: (preview: StageMotionPreviewRequest | null) => void;
   rightOffsetPx?: number;
+  smartActionsContent?: React.ReactNode;
 }
 
-type StudioTab = 'library' | 'poses' | 'combos' | 'advanced';
+type StudioTab = 'library' | 'poses' | 'combos' | 'actions' | 'advanced';
 
 const CHANNEL_LABELS: Record<CharacterChannelId, string> = {
   root: 'Root / Sahne',
@@ -518,6 +519,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
   stageMotionPreview,
   onStageMotionPreviewChange,
   rightOffsetPx = 288,
+  smartActionsContent,
 }) => {
   const [studioTab, setStudioTab] = useState<StudioTab>('library');
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
@@ -933,12 +935,14 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         <span className="text-xs font-bold text-slate-800">Hareket Kütüphanesi</span>
       </div>
 
-      {/* 4 Seviyeli Mod Sekmeleri */}
-      <div className="grid grid-cols-4 gap-1 bg-slate-100 p-0.5 rounded-lg">
+      {/* Mod Sekmeleri (Hareketler / Pozlar / Paket / Eylemler / Kanallar) */}
+      <div
+        className={`grid ${smartActionsContent ? 'grid-cols-5' : 'grid-cols-4'} gap-0.5 bg-slate-100 p-0.5 rounded-lg`}
+      >
         <button
           type="button"
           onClick={() => setStudioTab('library')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition ${
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
             studioTab === 'library'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -949,7 +953,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         <button
           type="button"
           onClick={() => setStudioTab('poses')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition ${
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
             studioTab === 'poses'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -960,7 +964,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         <button
           type="button"
           onClick={() => setStudioTab('combos')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition flex items-center justify-center gap-1 ${
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition flex items-center justify-center gap-0.5 truncate cursor-pointer ${
             studioTab === 'combos'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -973,10 +977,23 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
             </span>
           )}
         </button>
+        {smartActionsContent && (
+          <button
+            type="button"
+            onClick={() => setStudioTab('actions')}
+            className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
+              studioTab === 'actions'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Eylemler
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setStudioTab('advanced')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition ${
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
             studioTab === 'advanced'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -1010,6 +1027,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
       )}
 
       {/* A. ÖĞRETMEN ODAKLI ANİMASYON GÖRÜNÜMÜ */}
+      {studioTab === 'actions' && smartActionsContent && (
+        <div className="space-y-2.5">{smartActionsContent}</div>
+      )}
+
       {studioTab === 'library' && (
         <div className="space-y-2.5">
           {/* Ana CTA: + Animasyon Ekle (Sağ Panel İçi Bütünleşik Kütüphane) */}
@@ -1211,20 +1232,6 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                             })
                           );
                           e.dataTransfer.effectAllowed = 'copy';
-                        }}
-                        onMouseEnter={() => {
-                          if (compat.status === 'unsupported' || pinnedStagePreviewId) return;
-                          onStageMotionPreviewChange?.({
-                            objectId: selectedObject.id,
-                            presetId: preset.id,
-                            mirrored: mirroredPreset,
-                            speed: speedPreset,
-                            intensity: intensityPreset,
-                          });
-                        }}
-                        onMouseLeave={() => {
-                          if (pinnedStagePreviewId) return;
-                          onStageMotionPreviewChange?.(null);
                         }}
                         className={`rounded-lg border p-2 transition space-y-1.5 ${
                           compat.status === 'unsupported'

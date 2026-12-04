@@ -3255,124 +3255,113 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 stageMotionPreview={stageMotionPreview}
                 onStageMotionPreviewChange={onStageMotionPreviewChange}
                 rightOffsetPx={widthPx + 12}
-              />
-            )}
+                smartActionsContent={
+                  isArticulatedCharacter && resolvedCharConfig ? (
+                    <div className="space-y-2.5">
+                      {onApplySmartAction ? (
+                        <SmartActionLibrarySection
+                          selectedObject={selectedObject}
+                          charConfig={resolvedCharConfig}
+                          onApplySmartAction={onApplySmartAction}
+                          pendingSmartActionTrial={pendingSmartActionTrial}
+                          onConfirmSmartAction={onConfirmSmartAction}
+                          onCancelSmartAction={onCancelSmartAction}
+                        />
+                      ) : (
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {CHARACTER_ACTION_CATEGORIES.flatMap((c) => c.actions).map((act) => {
+                            const isPoseActive = resolvedCharConfig.pose === act.id;
+                            return (
+                              <button
+                                key={act.id}
+                                onClick={() =>
+                                  onUpdateObject(selectedObject.id, {
+                                    characterConfig: {
+                                      ...resolvedCharConfig,
+                                      pose: act.id,
+                                      leftHandGesture: undefined,
+                                      rightHandGesture: undefined,
+                                      ...(act.id === 'idle'
+                                        ? {
+                                            rigMode: 'preset' as const,
+                                            customJointAngles: undefined,
+                                            targetJointAngles: undefined,
+                                          }
+                                        : {}),
+                                    },
+                                  })
+                                }
+                                className={`px-2.5 py-2 rounded-lg text-[11px] font-bold text-left border flex items-center justify-between gap-1.5 transition-all cursor-pointer truncate ${isPoseActive
+                                  ? 'border-[#e06d53] bg-gradient-to-r from-[#e06d53] to-violet-600 text-white shadow-xs'
+                                  : 'bg-slate-50/80 hover:border-violet-300 hover:bg-violet-50/50 border-slate-200 text-slate-700'
+                                  }`}
+                              >
+                                <span className="truncate">{act.label}</span>
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${isPoseActive ? 'bg-white' : 'bg-[#e06d53]'
+                                    }`}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
 
-            {/* KARAKTER EYLEMLERİ (AKILLI EYLEM KÜTÜPHANESİ) */}
-            {isArticulatedCharacter && resolvedCharConfig && (
-              <DesignAccordionSection
-                isOpen={isSectionOpen('actions')}
-                onToggle={() => toggleSection('actions')}
-                containerClassName="bg-white p-2.5 rounded-xl border border-indigo-100"
-                titleClassName="text-[11px] font-bold text-slate-800"
-                title={
-                  <>
-                    <Bone className="w-3.5 h-3.5 text-indigo-600" />
-                    Akıllı Eylemler (Actions)
-                  </>
-                }
-              >
-                {onApplySmartAction ? (
-                  <SmartActionLibrarySection
-                    selectedObject={selectedObject}
-                    charConfig={resolvedCharConfig}
-                    onApplySmartAction={onApplySmartAction}
-                    pendingSmartActionTrial={pendingSmartActionTrial}
-                    onConfirmSmartAction={onConfirmSmartAction}
-                    onCancelSmartAction={onCancelSmartAction}
-                  />
-                ) : (
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {CHARACTER_ACTION_CATEGORIES.flatMap((c) => c.actions).map((act) => {
-                      const isPoseActive = resolvedCharConfig.pose === act.id;
-                      return (
-                        <button
-                          key={act.id}
-                          onClick={() =>
-                            onUpdateObject(selectedObject.id, {
-                              characterConfig: {
-                                ...resolvedCharConfig,
-                                pose: act.id,
-                                leftHandGesture: undefined,
-                                rightHandGesture: undefined,
-                                ...(act.id === 'idle'
-                                  ? {
-                                      rigMode: 'preset' as const,
-                                      customJointAngles: undefined,
-                                      targetJointAngles: undefined,
-                                    }
-                                  : {}),
-                              },
-                            })
-                          }
-                          className={`px-2.5 py-2 rounded-lg text-[11px] font-bold text-left border flex items-center justify-between gap-1.5 transition-all cursor-pointer truncate ${isPoseActive
-                            ? 'border-[#e06d53] bg-gradient-to-r from-[#e06d53] to-violet-600 text-white shadow-xs'
-                            : 'bg-slate-50/80 hover:border-violet-300 hover:bg-violet-50/50 border-slate-200 text-slate-700'
-                            }`}
-                        >
-                          <span className="truncate">{act.label}</span>
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${isPoseActive ? 'bg-white' : 'bg-[#e06d53]'
-                              }`}
+                      {/* Action Speed & Intensity Sliders */}
+                      <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                        <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/80">
+                          <div className="flex justify-between text-[10px] mb-0.5">
+                            <span className="font-semibold text-slate-600">Hız (Tempo)</span>
+                            <span className="font-mono font-bold text-indigo-700">
+                              {(resolvedCharConfig.actionSpeed ?? 1.0).toFixed(1)}x
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.3}
+                            max={2.5}
+                            step={0.1}
+                            value={resolvedCharConfig.actionSpeed ?? 1.0}
+                            onChange={(e) =>
+                              onUpdateObject(selectedObject.id, {
+                                characterConfig: {
+                                  ...resolvedCharConfig,
+                                  actionSpeed: Number(e.target.value),
+                                },
+                              })
+                            }
+                            className="w-full accent-indigo-600 cursor-pointer h-1.5"
                           />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Action Speed & Intensity Sliders (Customizable Motion Parameters!) */}
-                <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
-                  <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/80">
-                    <div className="flex justify-between text-[10px] mb-0.5">
-                      <span className="font-semibold text-slate-600">Hız (Tempo)</span>
-                      <span className="font-mono font-bold text-indigo-700">
-                        {(resolvedCharConfig.actionSpeed ?? 1.0).toFixed(1)}x
-                      </span>
+                        </div>
+                        <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/80">
+                          <div className="flex justify-between text-[10px] mb-0.5">
+                            <span className="font-semibold text-slate-600">Genişlik (Açılar)</span>
+                            <span className="font-mono font-bold text-indigo-700">
+                              {(resolvedCharConfig.actionIntensity ?? 1.0).toFixed(1)}x
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.3}
+                            max={1.8}
+                            step={0.1}
+                            value={resolvedCharConfig.actionIntensity ?? 1.0}
+                            onChange={(e) =>
+                              onUpdateObject(selectedObject.id, {
+                                characterConfig: {
+                                  ...resolvedCharConfig,
+                                  actionIntensity: Number(e.target.value),
+                                },
+                              })
+                            }
+                            className="w-full accent-indigo-600 cursor-pointer h-1.5"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <input
-                      type="range"
-                      min={0.3}
-                      max={2.5}
-                      step={0.1}
-                      value={resolvedCharConfig.actionSpeed ?? 1.0}
-                      onChange={(e) =>
-                        onUpdateObject(selectedObject.id, {
-                          characterConfig: {
-                            ...resolvedCharConfig,
-                            actionSpeed: Number(e.target.value),
-                          },
-                        })
-                      }
-                      className="w-full accent-indigo-600 cursor-pointer h-1.5"
-                    />
-                  </div>
-                  <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/80">
-                    <div className="flex justify-between text-[10px] mb-0.5">
-                      <span className="font-semibold text-slate-600">Genişlik (Açılar)</span>
-                      <span className="font-mono font-bold text-indigo-700">
-                        {(resolvedCharConfig.actionIntensity ?? 1.0).toFixed(1)}x
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.3}
-                      max={1.8}
-                      step={0.1}
-                      value={resolvedCharConfig.actionIntensity ?? 1.0}
-                      onChange={(e) =>
-                        onUpdateObject(selectedObject.id, {
-                          characterConfig: {
-                            ...resolvedCharConfig,
-                            actionIntensity: Number(e.target.value),
-                          },
-                        })
-                      }
-                      className="w-full accent-indigo-600 cursor-pointer h-1.5"
-                    />
-                  </div>
-                </div>
-              </DesignAccordionSection>
+                  ) : undefined
+                }
+              />
             )}
 
             {/* CHARACTER EXPRESSION & HEAD DIRECTION IN ANIMATION TAB */}

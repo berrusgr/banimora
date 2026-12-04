@@ -2253,7 +2253,7 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         const inkColor = secondaryColor || '#1E293B';
 
         return (
-          <svg viewBox="0 0 320 250" width="100%" height="100%" className="w-full h-full overflow-visible">
+          <svg viewBox="0 0 320 250" className="w-full h-full overflow-visible">
             {/* Crisp whiteboard card surface so it never appears transparent */}
             <rect x="4" y="4" width="312" height="242" rx="14" fill="#FFFFFF" fillOpacity="0.96" stroke="#CBD5E1" strokeWidth="1.5" />
             {/* Faint blueprint guide of the full construction */}
@@ -2483,7 +2483,7 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         const inkColor = secondaryColor || '#1E293B';
 
         return (
-          <svg viewBox="0 0 320 250" width="100%" height="100%" className="w-full h-full overflow-visible">
+          <svg viewBox="0 0 320 250" className="w-full h-full overflow-visible">
             {/* Crisp whiteboard card surface so it never appears transparent */}
             <rect x="4" y="4" width="312" height="242" rx="14" fill="#FFFFFF" fillOpacity="0.96" stroke="#CBD5E1" strokeWidth="1.5" />
             {/* Faint blueprint guide of the full equilateral triangle inside square */}

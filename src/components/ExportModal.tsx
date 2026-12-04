@@ -145,19 +145,17 @@ function extractSvgDataUrl(markup: string, width: number, height: number): strin
   if (svgStart === -1 || svgEnd === -1) return null;
 
   let svgString = markup.slice(svgStart, svgEnd + 6);
-  if (!svgString.includes('xmlns=')) {
-    svgString = svgString.replace(
-      '<svg',
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(
-        width * 2
-      )}" height="${Math.round(height * 2)}"`
-    );
-  } else {
-    svgString = svgString.replace(
-      '<svg',
-      `<svg width="${Math.round(width * 2)}" height="${Math.round(height * 2)}"`
-    );
-  }
+  // Strip any existing width/height on the root <svg> tag so we never emit duplicate XML attributes
+  svgString = svgString.replace(
+    /^<svg\b([^>]*)>/,
+    (_m, attrs: string) => {
+      const cleaned = attrs
+        .replace(/\s+(?:width|height)\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+        .trim();
+      const ns = cleaned.includes('xmlns=') ? '' : ' xmlns="http://www.w3.org/2000/svg"';
+      return `<svg${ns} width="${Math.round(width * 2)}" height="${Math.round(height * 2)}"${cleaned ? ' ' + cleaned : ''}>`;
+    }
+  );
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
 }
 
@@ -235,8 +233,9 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
       const isDynamicMath =
         obj.assetId.startsWith('math-') &&
         ((obj.specificAnimations && obj.specificAnimations.length > 0) || obj.partStates);
+      const isAnimatedVectorElement = obj.assetId.startsWith('el-anim-');
 
-      if (obj.category === 'characters' || isDynamicMath) {
+      if (obj.category === 'characters' || isDynamicMath || isAnimatedVectorElement) {
         // Rasterized dynamically per-frame at exact export FPS for smooth 30/60fps & lip-sync
         continue;
       }
@@ -299,8 +298,9 @@ async function prepareSceneDynamicRasters(
     const isDynamicMath =
       obj.assetId.startsWith('math-') &&
       ((obj.specificAnimations && obj.specificAnimations.length > 0) || obj.partStates);
+    const isAnimatedVectorElement = obj.assetId.startsWith('el-anim-');
 
-    if (!isCharacter && !isDynamicMath) continue;
+    if (!isCharacter && !isDynamicMath && !isAnimatedVectorElement) continue;
 
     const anim = computeObjectAnimation(obj, localTime, true);
     if (!anim.isVisible || anim.opacity <= 0.01) continue;
@@ -336,6 +336,8 @@ async function prepareSceneDynamicRasters(
                 : undefined
             }
             animTime={localTime}
+            objectStartTime={obj.startTime}
+            isPlaying={true}
             mathState={anim.mathState}
           />
         );

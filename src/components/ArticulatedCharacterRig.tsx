@@ -8051,6 +8051,62 @@ export const ArticulatedCharacterRig: React.FC<ArticulatedCharacterRigProps> = (
             </g>
           </g>
 
+          {/* Top-layer face-touching hand overlay (renders above head/face/beard for hand-to-face, forehead, chin-rest) */}
+          {(leftHandGesture === 'back-hand' ||
+            leftHandGesture === 'chin-rest' ||
+            rightHandGesture === 'back-hand' ||
+            rightHandGesture === 'chin-rest') && (
+            <g
+              data-rig-group="face-touch-hand-overlay"
+              transform={`translate(104, 325) scale(${prop.bodyScaleX}, ${prop.bodyScaleY}) translate(-104, -325)`}
+            >
+              <g transform={pelvisAngle !== 0 ? `rotate(${pelvisAngle} 104 168)` : undefined}>
+                <g transform={spineAngle !== 0 ? `rotate(${spineAngle} 104 144)` : undefined}>
+                  <g transform={chestAngle !== 0 ? `rotate(${chestAngle} 104 108)` : undefined}>
+                    {(leftHandGesture === 'back-hand' || leftHandGesture === 'chin-rest') && (
+                      <g transform={`rotate(${leftShoulderAngle} 75 80)`}>
+                        <g transform={`rotate(${leftElbowAngle} 74 118)`}>
+                          {renderArticulatedHand(
+                            'left',
+                            effectiveHandSkinTone,
+                            leftHandGesture,
+                            leftWristAngle,
+                            73,
+                            159.5,
+                            1.12,
+                            undefined,
+                            isPilotEnhanced
+                              ? computeHandPalmScaleX(leftWristAngle, leftElbowAngle)
+                              : 1.0
+                          )}
+                        </g>
+                      </g>
+                    )}
+                    {(rightHandGesture === 'back-hand' || rightHandGesture === 'chin-rest') && (
+                      <g transform={`rotate(${rightShoulderAngle} 131 80)`}>
+                        <g transform={`rotate(${rightElbowAngle} 133.5 118)`}>
+                          {renderArticulatedHand(
+                            'right',
+                            effectiveHandSkinTone,
+                            rightHandGesture,
+                            rightWristAngle,
+                            133.5,
+                            159.5,
+                            1.12,
+                            undefined,
+                            isPilotEnhanced
+                              ? computeHandPalmScaleX(rightWristAngle, rightElbowAngle)
+                              : 1.0
+                          )}
+                        </g>
+                      </g>
+                    )}
+                  </g>
+                </g>
+              </g>
+            </g>
+          )}
+
           {/* Action Props Overlay (Laptop, Phone, Idea Bulb, Presentation Pointer, Medical Tool, Dumbbells) */}
           {renderActionOverlayProps(config.pose, animTime, -24)}
         </g>

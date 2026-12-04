@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronRight, Play, Search, Sparkles, Star, AlertTriangle, X } from 'lucide-react';
+import { Check, Play, Plus, Search, Sparkles, Star, AlertTriangle, X } from 'lucide-react';
 import type { CanvasObject, CharacterConfig } from '../types/studio';
 import {
   ALL_SMART_ACTION_PACKAGES,
@@ -166,32 +166,24 @@ export const SmartActionLibrarySection: React.FC<SmartActionLibrarySectionProps>
 
   return (
     <div className="space-y-2">
-      {/* Compact Trigger Button in Right Inspector */}
+      {/* Compact Trigger Button matching Animasyon Ekle & Poz Seç */}
       <button
         type="button"
-        onClick={() => setIsPickerOpen(true)}
-        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-indigo-50/60 hover:border-indigo-300 transition-all flex items-center justify-between gap-2 text-left cursor-pointer group"
+        onClick={() => setIsPickerOpen((prev) => !prev)}
+        className={`w-full py-2 px-3 rounded-lg text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer ${
+          isPickerOpen
+            ? 'bg-indigo-700 text-white ring-2 ring-indigo-300/60'
+            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+        }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-            {selectedPkg ? (
-              <span className="text-sm leading-none">{selectedPkg.iconEmoji}</span>
-            ) : (
-              <Sparkles className="w-3.5 h-3.5" />
-            )}
-          </div>
-          <div className="min-w-0">
-            <div className="text-[11.5px] font-bold text-slate-800 truncate">
-              {selectedPkg ? selectedPkg.title : 'Akıllı Eylem Seç'}
-            </div>
-            <div className="text-[10px] text-slate-500 truncate">
-              {selectedPkg
-                ? 'Değiştirmek için tıklayın'
-                : `${ALL_SMART_ACTION_PACKAGES.length} hazır sahne ve hareket`}
-            </div>
-          </div>
-        </div>
-        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 transition-colors" />
+        {isPickerOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+        <span>
+          {isPickerOpen
+            ? 'Eylem Kütüphanesini Gizle'
+            : selectedPkg
+              ? `${selectedPkg.iconEmoji} ${selectedPkg.title}`
+              : `Eylem Seç (${ALL_SMART_ACTION_PACKAGES.length})`}
+        </span>
       </button>
 
       {/* Rig Compatibility Banner if Unsupported */}

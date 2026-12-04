@@ -523,6 +523,8 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
 }) => {
   const [studioTab, setStudioTab] = useState<StudioTab>('library');
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isPoseLibraryOpen, setIsPoseLibraryOpen] = useState(false);
+  const [previewPoseId, setPreviewPoseId] = useState<string | null>(null);
   const [showAdvancedParams, setShowAdvancedParams] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<
     MotionCategoryId | 'all' | 'favorites' | 'recent'
@@ -1447,168 +1449,319 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         </div>
       )}
 
-      {/* A2. POZ KÜTÜPHANESİ (FAZ 4B-2) */}
-      {studioTab === 'poses' && (
-        <div className="space-y-2.5">
-          {/* Kategori Filtresi */}
-          <div className="flex flex-wrap gap-1">
+      {/* A2. POZ KÜTÜPHANESİ (FAZ 4B-2 — SAĞ MENÜ KENARI POPOVER + CANLI ÖNİZLEME) */}
+      {studioTab === 'poses' && (() => {
+        const allPoses = [...userPoses, ...BUILT_IN_POSES];
+        const filteredPoses = allPoses.filter(
+          (p) => poseCategory === 'all' || p.category === poseCategory
+        );
+        const previewPose = previewPoseId
+          ? allPoses.find((p) => p.id === previewPoseId) ?? null
+          : null;
+
+        const addPoseToTimeline = (pose: SavedCharacterPose) => {
+          const existingClips = selectedObject.timelineData?.motionClips ?? [];
+          const curOverlaps = existingClips.some(
+            (c) =>
+              currentTime >= c.startTime - 0.05 &&
+              currentTime < c.startTime + c.duration - 0.05
+          );
+          const seqEnd =
+            existingClips.length > 0
+              ? Math.max(...existingClips.map((c) => c.startTime + c.duration))
+              : currentTime;
+          const start = Math.max(
+            0,
+            Math.min(sceneDuration - 0.4, Number((curOverlaps ? seqEnd : currentTime).toFixed(2)))
+          );
+          const dur = Math.max(
+            0.5,
+            Math.min(sceneDuration - start, durationPreset || 2.0)
+          );
+          const poseClip = buildPoseMotionClip(pose, start, dur, rigProfile, {
+            blendSec: blendSecPreset,
+            mirrored: mirroredPreset,
+          });
+          const prevTd: CharacterTimelineData = selectedObject.timelineData ?? {};
+          const resetPosePatch =
+            selectedObject.characterConfig &&
+            (selectedObject.characterConfig.pose !== 'idle' ||
+              Boolean(selectedObject.characterConfig.leftHandGesture) ||
+              Boolean(selectedObject.characterConfig.rightHandGesture))
+              ? {
+                  characterConfig: {
+                    ...selectedObject.characterConfig,
+                    pose: 'idle' as const,
+                    leftHandGesture: undefined,
+                    rightHandGesture: undefined,
+                  },
+                }
+              : {};
+          onUpdateObject(selectedObject.id, {
+            ...resetPosePatch,
+            timelineData: {
+              ...prevTd,
+              motionClips: [...(prevTd.motionClips ?? []), poseClip],
+            },
+          });
+          onSelectMotionClip?.(poseClip.id);
+          setPoseFeedback(
+            `"${pose.name}" pozu ${start.toFixed(1)}s konumuna (${dur.toFixed(1)}s) eklendi.`
+          );
+          setIsPoseLibraryOpen(false);
+        };
+
+        return (
+          <div className="space-y-2.5">
             <button
               type="button"
-              onClick={() => setPoseCategory('all')}
-              className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold ${
-                poseCategory === 'all'
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              onClick={() => setIsPoseLibraryOpen((prev) => !prev)}
+              className={`w-full py-2 px-3 rounded-lg text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer ${
+                isPoseLibraryOpen
+                  ? 'bg-indigo-700 text-white ring-2 ring-indigo-300/60'
+                  : 'bg-indigo-600 hover:bg-indigo-700 text-white'
               }`}
             >
-              Tümü ({BUILT_IN_POSES.length + userPoses.length})
+              {isPoseLibraryOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              <span>{isPoseLibraryOpen ? 'Poz Kütüphanesini Gizle' : `Poz Seç (${allPoses.length})`}</span>
             </button>
-            {(Object.keys(POSE_CATEGORY_LABELS) as PoseCategoryId[]).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setPoseCategory(cat)}
-                className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold ${
-                  poseCategory === cat
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {POSE_CATEGORY_LABELS[cat]}
-              </button>
-            ))}
-          </div>
 
-          {/* Poz Listesi */}
-          <div className="space-y-1.5 max-h-[310px] overflow-y-auto pr-0.5">
-            {[...userPoses, ...BUILT_IN_POSES]
-              .filter((p) => poseCategory === 'all' || p.category === poseCategory)
-              .map((pose) => {
-                const compat = checkPoseCompatibility(pose, rigProfile);
-                return (
+            {poseFeedback && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[10.5px] text-emerald-800 flex items-center justify-between gap-2">
+                <span className="truncate">{poseFeedback}</span>
+                <button
+                  type="button"
+                  onClick={() => setPoseFeedback(null)}
+                  className="text-emerald-700 hover:text-emerald-900 font-bold cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
+            {isPoseLibraryOpen &&
+              typeof document !== 'undefined' &&
+              createPortal(
+                <>
                   <div
-                    key={pose.id}
-                    className="rounded-lg border border-slate-200 bg-white p-2 flex items-center justify-between gap-2"
+                    className="fixed inset-0 z-[119] bg-transparent"
+                    onClick={() => setIsPoseLibraryOpen(false)}
+                  />
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="fixed top-16 right-4 sm:right-[308px] z-[120] w-[calc(100vw-2rem)] max-w-[460px] max-h-[78vh] rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl flex flex-col overflow-hidden"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-slate-800 truncate">
-                          {pose.name}
-                        </span>
-                        {!pose.isBuiltIn && (
-                          <span className="text-[8.5px] px-1 rounded bg-emerald-100 text-emerald-700 font-semibold">
-                            Özel
-                          </span>
-                        )}
-                        {compat.status === 'partial' && (
-                          <span
-                            className="text-[8.5px] px-1 rounded bg-orange-100 text-orange-700 font-semibold"
-                            title={compat.message}
-                          >
-                            Kısmi
-                          </span>
-                        )}
+                    {/* Pencere Başlığı + Kategori Filtresi */}
+                    <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/80 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                            <Sparkles className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-[13px] font-bold text-slate-900 truncate">
+                              Hazır Poz Kütüphanesi
+                            </h3>
+                            <p className="text-[10.5px] text-slate-500">
+                              Bir pozu seçip önizleyin veya sahneye ekleyin
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsPoseLibraryOpen(false)}
+                          aria-label="Kapat"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
-                      <div className="text-[9.5px] text-slate-500 truncate">
-                        {POSE_CATEGORY_LABELS[pose.category]} • {compat.supportedBoneCount} kemik
+
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setPoseCategory('all')}
+                          className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer ${
+                            poseCategory === 'all'
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          Tümü ({allPoses.length})
+                        </button>
+                        {(Object.keys(POSE_CATEGORY_LABELS) as PoseCategoryId[]).map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setPoseCategory(cat)}
+                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer ${
+                              poseCategory === cat
+                                ? 'bg-indigo-600 text-white'
+                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            {POSE_CATEGORY_LABELS[cat]}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {!pose.isBuiltIn && (
-                        <>
+
+                    {/* 2 Sütunlu Poz Kartları */}
+                    <div className="flex-1 min-h-[200px] max-h-[320px] overflow-y-auto p-3 bg-slate-50/60">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {filteredPoses.map((pose) => {
+                          const compat = checkPoseCompatibility(pose, rigProfile);
+                          const isPreviewing = previewPose?.id === pose.id;
+                          return (
+                            <div
+                              key={pose.id}
+                              onClick={() => setPreviewPoseId(pose.id)}
+                              className={`rounded-xl border p-2.5 transition space-y-2 cursor-pointer ${
+                                isPreviewing
+                                  ? 'border-indigo-500 bg-indigo-50/80 ring-1 ring-indigo-500/30'
+                                  : 'border-slate-200 bg-white hover:border-indigo-300'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-1.5">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-[11px] font-bold text-slate-800 truncate">
+                                      {pose.name}
+                                    </span>
+                                    {!pose.isBuiltIn && (
+                                      <span className="text-[8.5px] px-1 rounded bg-emerald-100 text-emerald-700 font-semibold shrink-0">
+                                        Özel
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[9.5px] text-slate-500 truncate">
+                                    {POSE_CATEGORY_LABELS[pose.category]} • {compat.supportedBoneCount} kemik
+                                  </div>
+                                </div>
+                                {!pose.isBuiltIn && (
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        const copy = duplicateSavedPose(pose);
+                                        const next = [copy, ...userPoses];
+                                        setUserPoses(next);
+                                        saveUserPoses(next);
+                                      }}
+                                      className="p-1 rounded hover:bg-slate-100 text-slate-500 cursor-pointer"
+                                      title="Pozu çoğalt"
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        const next = userPoses.filter((u) => u.id !== pose.id);
+                                        setUserPoses(next);
+                                        saveUserPoses(next);
+                                      }}
+                                      className="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                      title="Pozu sil"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPreviewPoseId(isPreviewing ? null : pose.id);
+                                  }}
+                                  className={`flex-1 py-1 px-2 rounded-md border text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
+                                    isPreviewing
+                                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                                  }`}
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>{isPreviewing ? 'Seçili' : 'Önizle'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={compat.status === 'unsupported'}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    addPoseToTimeline(pose);
+                                  }}
+                                  className="flex-1 py-1 px-2 rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-[10px] font-semibold flex items-center justify-center gap-0.5 cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Ekle</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Canlı Poz Önizleme Alt Çubuğu */}
+                    <div className="px-4 py-3 border-t border-slate-200 bg-white">
+                      {previewPose ? (
+                        <div className="flex items-center gap-3">
+                          <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                            <ArticulatedCharacterRig
+                              assetId={selectedObject.assetId}
+                              config={{
+                                ...effectiveCharConfig,
+                                pose: 'idle',
+                                expression:
+                                  previewPose.expression ?? effectiveCharConfig.expression,
+                                headDirection:
+                                  previewPose.lookDirection ?? effectiveCharConfig.headDirection,
+                              }}
+                              canonicalBoneAngles={previewPose.bones}
+                              animTime={0}
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[12px] font-bold text-slate-900 truncate">
+                              {previewPose.name}
+                            </div>
+                            <p className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">
+                              {previewPose.description}
+                            </p>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => {
-                              const copy = duplicateSavedPose(pose);
-                              const next = [copy, ...userPoses];
-                              setUserPoses(next);
-                              saveUserPoses(next);
-                            }}
-                            className="p-1 rounded hover:bg-slate-100 text-slate-500"
-                            title="Pozu çoğalt"
+                            onClick={() => addPoseToTimeline(previewPose)}
+                            className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
                           >
-                            <Copy className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>{currentTime.toFixed(1)}s Ekle</span>
                           </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between text-[11px] text-slate-500">
+                          <span>Önizlemek için yukarıdan bir poz seçin.</span>
                           <button
                             type="button"
-                            onClick={() => {
-                              const next = userPoses.filter((u) => u.id !== pose.id);
-                              setUserPoses(next);
-                              saveUserPoses(next);
-                            }}
-                            className="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600"
-                            title="Pozu sil"
+                            onClick={() => setIsPoseLibraryOpen(false)}
+                            className="px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            Kapat
                           </button>
-                        </>
+                        </div>
                       )}
-                      <button
-                        type="button"
-                        disabled={compat.status === 'unsupported'}
-                        onClick={() => {
-                          const existingClips = selectedObject.timelineData?.motionClips ?? [];
-                          const curOverlaps = existingClips.some(
-                            (c) =>
-                              currentTime >= c.startTime - 0.05 &&
-                              currentTime < c.startTime + c.duration - 0.05
-                          );
-                          const seqEnd =
-                            existingClips.length > 0
-                              ? Math.max(...existingClips.map((c) => c.startTime + c.duration))
-                              : currentTime;
-                          const start = Math.max(
-                            0,
-                            Math.min(sceneDuration - 0.4, Number((curOverlaps ? seqEnd : currentTime).toFixed(2)))
-                          );
-                          const dur = Math.max(
-                            0.5,
-                            Math.min(sceneDuration - start, durationPreset || 2.0)
-                          );
-                          const poseClip = buildPoseMotionClip(pose, start, dur, rigProfile, {
-                            blendSec: blendSecPreset,
-                            mirrored: mirroredPreset,
-                          });
-                          const prevTd: CharacterTimelineData = selectedObject.timelineData ?? {};
-                          const resetPosePatch =
-                            selectedObject.characterConfig &&
-                            (selectedObject.characterConfig.pose !== 'idle' ||
-                              Boolean(selectedObject.characterConfig.leftHandGesture) ||
-                              Boolean(selectedObject.characterConfig.rightHandGesture))
-                              ? {
-                                  characterConfig: {
-                                    ...selectedObject.characterConfig,
-                                    pose: 'idle' as const,
-                                    leftHandGesture: undefined,
-                                    rightHandGesture: undefined,
-                                  },
-                                }
-                              : {};
-                          onUpdateObject(selectedObject.id, {
-                            ...resetPosePatch,
-                            timelineData: {
-                              ...prevTd,
-                              motionClips: [...(prevTd.motionClips ?? []), poseClip],
-                            },
-                          });
-                          onSelectMotionClip?.(poseClip.id);
-                          setPoseFeedback(
-                            `"${pose.name}" pozu ${start.toFixed(1)}s konumuna (${dur.toFixed(1)}s) eklendi.`
-                          );
-                        }}
-                        className="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-[10px] font-semibold flex items-center gap-0.5"
-                        title="Mevcut playhead zamanına poz keyframe'i olarak ekle"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>{currentTime.toFixed(1)}s Ekle</span>
-                      </button>
                     </div>
                   </div>
-                );
-              })}
+                </>,
+                document.body
+              )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* B. HAREKET KOMBİNASYONLARI */}
       {studioTab === 'combos' && (

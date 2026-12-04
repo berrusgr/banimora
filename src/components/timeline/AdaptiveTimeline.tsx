@@ -900,19 +900,25 @@ export const AdaptiveTimeline: React.FC<AdaptiveTimelineProps> = ({
   ]);
 
   // Ctrl + Tekerlek ile Zoom / Normal tekerlek ile yatay kaydırma
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.15 : 0.87;
-      handleChangeZoom(zoomPxPerSec * factor);
-      return;
-    }
-    if (Math.abs(e.deltaX) > 0 || e.shiftKey) {
-      const deltaPx = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
-      const maxScroll = Math.max(0, scene.duration - viewportWidthPx / zoomPxPerSec + 2);
-      setScrollTime((prev) => Math.max(0, Math.min(maxScroll, prev + deltaPx / zoomPxPerSec)));
-    }
-  };
+  useEffect(() => {
+    const el = trackViewportRef.current;
+    if (!el) return;
+    const onNativeWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        handleChangeZoom(zoomPxPerSec * factor);
+        return;
+      }
+      if (Math.abs(e.deltaX) > 0 || e.shiftKey) {
+        const deltaPx = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
+        const maxScroll = Math.max(0, scene.duration - viewportWidthPx / zoomPxPerSec + 2);
+        setScrollTime((prev) => Math.max(0, Math.min(maxScroll, prev + deltaPx / zoomPxPerSec)));
+      }
+    };
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onNativeWheel);
+  }, [zoomPxPerSec, scene.duration, viewportWidthPx, handleChangeZoom]);
 
   // Boş alanda dikdörtgen seçim kutusu (Marquee)
   const handleLanePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1115,7 +1121,6 @@ export const AdaptiveTimeline: React.FC<AdaptiveTimelineProps> = ({
       {/* Ana Track Gövdesi */}
       <div
         ref={trackViewportRef}
-        onWheel={handleWheel}
         onPointerDown={handleLanePointerDown}
         className="flex-1 overflow-y-auto overflow-x-hidden relative bg-white"
       >

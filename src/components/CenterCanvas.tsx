@@ -929,16 +929,22 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
     }
   };
 
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || playerMode) return;
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 8 : -8;
+      const nextZoom = Math.max(35, Math.min(250, zoom + step));
+      onZoomChange?.(nextZoom);
+    };
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onNativeWheel);
+  }, [playerMode, zoom, onZoomChange]);
+
   return (
     <main
       ref={viewportRef}
-      onWheel={(e) => {
-        if (playerMode) return;
-        e.preventDefault();
-        const step = e.deltaY < 0 ? 8 : -8;
-        const nextZoom = Math.max(35, Math.min(250, zoom + step));
-        onZoomChange?.(nextZoom);
-      }}
       onMouseDown={(e) => {
         if (!playerMode && e.target === e.currentTarget) {
           startStagePan(e);

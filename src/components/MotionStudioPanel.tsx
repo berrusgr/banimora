@@ -1027,19 +1027,20 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
             <span>{isLibraryOpen ? 'Hareket Kütüphanesini Gizle' : 'Animasyon Ekle'}</span>
           </button>
 
-          {/* KÜÇÜK PENCERE (MODAL) ANİMASYON KÜTÜPHANESİ */}
+          {/* KÜÇÜK PENCERE (SAĞ MENÜ KENARI POPOVER) ANİMASYON KÜTÜPHANESİ */}
           {isLibraryOpen &&
             typeof document !== 'undefined' &&
             createPortal(
-              <div
-                className="fixed inset-0 z-[120] bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4"
-                onClick={closeLibrary}
-              >
+              <>
+                <div
+                  className="fixed inset-0 z-[119] bg-transparent"
+                  onClick={closeLibrary}
+                />
                 <div
                   ref={libraryDrawerRef}
                   data-testid="motion-library-drawer"
                   onClick={(e) => e.stopPropagation()}
-                  className="w-full max-w-[560px] max-h-[82vh] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
+                  className="fixed top-16 right-4 sm:right-[308px] z-[120] w-[calc(100vw-2rem)] max-w-[440px] max-h-[76vh] rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl flex flex-col overflow-hidden"
                 >
                   {/* Arama + Kompakt Filtreler */}
                   <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/80 space-y-2.5">
@@ -1331,7 +1332,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                     )}
                   </div>
                 </div>
-              </div>,
+              </>,
               document.body
             )}
 

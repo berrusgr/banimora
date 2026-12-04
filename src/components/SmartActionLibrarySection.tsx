@@ -279,16 +279,17 @@ export const SmartActionLibrarySection: React.FC<SmartActionLibrarySectionProps>
         </div>
       )}
 
-      {/* Floating Compact Picker Modal */}
+      {/* Floating Compact Picker Popover beside Right Inspector */}
       {isPickerOpen &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[120] bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4"
-            onClick={() => setIsPickerOpen(false)}
-          >
+          <>
             <div
-              className="w-full max-w-[540px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[82vh]"
+              className="fixed inset-0 z-[119] bg-transparent"
+              onClick={() => setIsPickerOpen(false)}
+            />
+            <div
+              className="fixed top-16 right-4 sm:right-[308px] z-[120] w-[calc(100vw-2rem)] max-w-[440px] max-h-[76vh] bg-white/98 rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
@@ -496,7 +497,7 @@ export const SmartActionLibrarySection: React.FC<SmartActionLibrarySectionProps>
                 )}
               </div>
             </div>
-          </div>,
+          </>,
           document.body
         )}
     </div>

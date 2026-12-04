@@ -1335,18 +1335,17 @@ const TEACHING_PRESETS: MotionPresetDefinition[] = [
     tags: ['açıklama', 'anlatım', 'öğretmen', 'konuşma', 'iki el'],
     sample: (phase01, intensity) => {
       const tau = Math.PI * 2;
-      // Accelerated inside-to-outside circular sweep on each side without hands crossing midline
-      const accel = (p: number) => (p + 0.14 * Math.sin(p * tau)) * tau;
-      const wR = accel(phase01);
-      const wL = accel((phase01 + 0.04) % 1);
+      // Smoothly opens both hands from near-center (never overlapping) outward to both sides
+      const openR = 0.5 - 0.5 * Math.cos(phase01 * tau);
+      const openL = 0.5 - 0.5 * Math.cos(((phase01 + 0.04) % 1) * tau);
       return {
         boneAngles: {
-          rightShoulder: (-26 - 10 * Math.cos(wR)) * intensity,
-          rightElbow: (96 + 18 * Math.sin(wR)) * intensity,
-          rightWrist: (10 * Math.cos(wR - 0.35)) * intensity,
-          leftShoulder: (26 + 10 * Math.cos(wL)) * intensity,
-          leftElbow: (-96 - 18 * Math.sin(wL)) * intensity,
-          leftWrist: (-10 * Math.cos(wL - 0.35)) * intensity,
+          rightShoulder: (-28 - 24 * openR) * intensity,
+          rightElbow: (86 - 22 * openR) * intensity,
+          rightWrist: (6 + 8 * openR) * intensity,
+          leftShoulder: (28 + 24 * openL) * intensity,
+          leftElbow: (-86 + 22 * openL) * intensity,
+          leftWrist: (-6 - 8 * openL) * intensity,
         },
         leftHandGesture: 'open',
         rightHandGesture: 'open',

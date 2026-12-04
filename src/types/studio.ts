@@ -784,6 +784,8 @@ export type VectorAssetId =
   | 'el-math-sqrt'
   | 'el-math-infinity'
   | 'el-math-angle'
+  | 'el-anim-compass-square'
+  | 'el-anim-square-equilateral'
   | 'el-badge-ribbon'
   | 'el-badge-shield'
   | 'el-badge-tag'

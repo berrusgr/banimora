@@ -59,6 +59,30 @@ const MATH_LIBRARY_ITEMS: LibraryAssetItem[] = Object.values(MATH_ASSET_REGISTRY
 
 export const LIBRARY_ITEMS: LibraryAssetItem[] = [
   ...MATH_LIBRARY_ITEMS,
+  {
+    id: 'el-anim-compass-square',
+    name: 'Sabit Pergelle Çember İçine Kare',
+    subtitle: 'Hareketli Geometri Çizimi (Tek Açıklık)',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 320,
+    defaultHeight: 250,
+    defaultColor: '#2563EB',
+    defaultSecondaryColor: '#1E293B',
+    trackColor: '#2563EB',
+  },
+  {
+    id: 'el-anim-square-equilateral',
+    name: 'Kare İçine Eşkenar Üçgen',
+    subtitle: 'Hareketli Geometri Çizimi (60°-60°-60°)',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 320,
+    defaultHeight: 250,
+    defaultColor: '#7C3AED',
+    defaultSecondaryColor: '#1E293B',
+    trackColor: '#7C3AED',
+  },
   // ============================================================================
   // 1. SLENDER PRO CHARACTER GROUP (MATCHING UPLOADED IMAGE 3: MAN WITH CLIPBOARD, WOMAN, SENIOR, YOUTH, CHILD)
   // ============================================================================
@@ -2125,6 +2149,428 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
       case 'el-sci-test-tube':
       case 'el-sci-gear':
       case 'el-sci-flask':
+      case 'el-anim-compass-square': {
+        // Fixed-compass (single opening R) inscribed square construction driven by animTime
+        const cycle = 9.0;
+        const elapsed = Math.max(0, animTime - objectStartTime);
+        const t = animTime > 0 ? elapsed % cycle : 7.8; // Static preview shows completed square
+        const cx = 160;
+        const cy = 125;
+        const R = 68;
+        const circ = 2 * Math.PI * R;
+        const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+        // Step timings
+        const pCircle = clamp01(t / 1.8);
+        const pHoriz = clamp01((t - 1.8) / 1.0);
+        const pArcA = clamp01((t - 2.9) / 1.2);
+        const pArcB = clamp01((t - 4.1) / 1.2);
+        const pVert = clamp01((t - 5.1) / 0.8);
+        const pSq1 = clamp01((t - 5.9) / 0.4);
+        const pSq2 = clamp01((t - 6.3) / 0.4);
+        const pSq3 = clamp01((t - 6.7) / 0.4);
+        const pSq4 = clamp01((t - 7.1) / 0.4);
+        const pFill = clamp01((t - 7.4) / 0.4);
+
+        // Compass needle (nx, ny) & pencil tip (px, py) with constant opening R
+        let nx = cx;
+        let ny = cy;
+        let angleRad = pCircle * Math.PI * 2;
+        let showCompass = true;
+
+        if (t < 1.8) {
+          nx = cx;
+          ny = cy;
+          angleRad = pCircle * Math.PI * 2;
+        } else if (t >= 2.9 && t < 4.1) {
+          nx = cx - R;
+          ny = cy;
+          angleRad = -Math.PI / 2.2 + pArcA * (Math.PI / 1.1);
+        } else if (t >= 4.1 && t < 5.3) {
+          nx = cx + R;
+          ny = cy;
+          angleRad = Math.PI + Math.PI / 2.2 - pArcB * (Math.PI / 1.1);
+        } else {
+          showCompass = false;
+        }
+
+        const px = nx + R * Math.cos(angleRad);
+        const py = ny + R * Math.sin(angleRad);
+        const midX = (nx + px) / 2;
+        const midY = (ny + py) / 2;
+        const perpX = -(py - ny) / R;
+        const perpY = (px - nx) / R;
+        const hingeX = midX + perpX * 42;
+        const hingeY = midY + perpY * 42;
+
+        const sqColor = color || '#2563EB';
+        const inkColor = secondaryColor || '#1E293B';
+
+        return (
+          <svg viewBox="0 0 320 250" className="w-full h-full overflow-visible">
+            {/* Subtle whiteboard-friendly clean stage */}
+            {/* 1. Main Circle */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={R}
+              fill="none"
+              stroke={inkColor}
+              strokeWidth="2.4"
+              strokeDasharray={circ}
+              strokeDashoffset={circ * (1 - pCircle)}
+              strokeLinecap="round"
+            />
+            <circle cx={cx} cy={cy} r="2.6" fill={inkColor} />
+
+            {/* 2. Horizontal Diameter AB */}
+            {pHoriz > 0 && (
+              <line
+                x1={cx - R}
+                y1={cy}
+                x2={cx - R + 2 * R * pHoriz}
+                y2={cy}
+                stroke="#64748B"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+            )}
+
+            {/* 3. Fixed-radius construction arc from A */}
+            {pArcA > 0 && (
+              <path
+                d={`M ${cx - R + R * Math.cos(-Math.PI / 2.2)} ${cy + R * Math.sin(-Math.PI / 2.2)} A ${R} ${R} 0 0 1 ${cx - R + R * Math.cos(Math.PI / 2.2)} ${cy + R * Math.sin(Math.PI / 2.2)}`}
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="1.4"
+                strokeDasharray={circ * 0.45}
+                strokeDashoffset={circ * 0.45 * (1 - pArcA)}
+              />
+            )}
+
+            {/* 4. Fixed-radius construction arc from B */}
+            {pArcB > 0 && (
+              <path
+                d={`M ${cx + R + R * Math.cos(Math.PI + Math.PI / 2.2)} ${cy + R * Math.sin(Math.PI + Math.PI / 2.2)} A ${R} ${R} 0 0 0 ${cx + R + R * Math.cos(Math.PI - Math.PI / 2.2)} ${cy + R * Math.sin(Math.PI - Math.PI / 2.2)}`}
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="1.4"
+                strokeDasharray={circ * 0.45}
+                strokeDashoffset={circ * 0.45 * (1 - pArcB)}
+              />
+            )}
+
+            {/* 5. Vertical Diameter CD */}
+            {pVert > 0 && (
+              <>
+                <line
+                  x1={cx}
+                  y1={cy - R}
+                  x2={cx}
+                  y2={cy - R + 2 * R * pVert}
+                  stroke="#64748B"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 3"
+                />
+                {pVert >= 0.8 && (
+                  <path
+                    d={`M ${cx} ${cy - 9} L ${cx + 9} ${cy - 9} L ${cx + 9} ${cy}`}
+                    fill="none"
+                    stroke="#64748B"
+                    strokeWidth="1.3"
+                  />
+                )}
+              </>
+            )}
+
+            {/* 6. Inscribed Square ACBD */}
+            {pFill > 0 && (
+              <polygon
+                points={`${cx - R},${cy} ${cx},${cy - R} ${cx + R},${cy} ${cx},${cy + R}`}
+                fill={sqColor}
+                fillOpacity={0.1 * pFill}
+              />
+            )}
+            {pSq1 > 0 && (
+              <line
+                x1={cx - R}
+                y1={cy}
+                x2={cx - R + R * pSq1}
+                y2={cy - R * pSq1}
+                stroke={sqColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+            {pSq2 > 0 && (
+              <line
+                x1={cx}
+                y1={cy - R}
+                x2={cx + R * pSq2}
+                y2={cy - R + R * pSq2}
+                stroke={sqColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+            {pSq3 > 0 && (
+              <line
+                x1={cx + R}
+                y1={cy}
+                x2={cx + R - R * pSq3}
+                y2={cy + R * pSq3}
+                stroke={sqColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+            {pSq4 > 0 && (
+              <line
+                x1={cx}
+                y1={cy + R}
+                x2={cx - R * pSq4}
+                y2={cy + R - R * pSq4}
+                stroke={sqColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+
+            {/* Corner vertices A, B, C, D */}
+            {pHoriz >= 0.95 && (
+              <>
+                <circle cx={cx - R} cy={cy} r="3.4" fill={sqColor} />
+                <text x={cx - R - 13} y={cy + 4} fontSize="11" fontWeight="700" fill={inkColor}>A</text>
+                <circle cx={cx + R} cy={cy} r="3.4" fill={sqColor} />
+                <text x={cx + R + 6} y={cy + 4} fontSize="11" fontWeight="700" fill={inkColor}>B</text>
+              </>
+            )}
+            {pVert >= 0.95 && (
+              <>
+                <circle cx={cx} cy={cy - R} r="3.4" fill={sqColor} />
+                <text x={cx - 4} y={cy - R - 7} fontSize="11" fontWeight="700" fill={inkColor}>C</text>
+                <circle cx={cx} cy={cy + R} r="3.4" fill={sqColor} />
+                <text x={cx - 4} y={cy + R + 15} fontSize="11" fontWeight="700" fill={inkColor}>D</text>
+              </>
+            )}
+
+            {/* Animated Vector Compass (Constant Opening R) */}
+            {showCompass && (
+              <g>
+                <line x1={hingeX} y1={hingeY} x2={nx} y2={ny} stroke="#475569" strokeWidth="3.2" strokeLinecap="round" />
+                <line x1={hingeX} y1={hingeY} x2={px} y2={py} stroke="#334155" strokeWidth="3.2" strokeLinecap="round" />
+                <circle cx={hingeX} cy={hingeY} r="5.5" fill="#1E293B" stroke="#94A3B8" strokeWidth="1.5" />
+                <line
+                  x1={hingeX}
+                  y1={hingeY}
+                  x2={hingeX + perpX * 14}
+                  y2={hingeY + perpY * 14}
+                  stroke="#1E293B"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <circle cx={nx} cy={ny} r="2.2" fill="#DC2626" />
+                <circle cx={px} cy={py} r="2.6" fill={sqColor} />
+              </g>
+            )}
+          </svg>
+        );
+      }
+
+      case 'el-anim-square-equilateral': {
+        // Exact maximal equilateral triangle AEF inscribed in square ABCD (tan 15° = 2 - sqrt(3))
+        const cycle = 9.0;
+        const elapsed = Math.max(0, animTime - objectStartTime);
+        const t = animTime > 0 ? elapsed % cycle : 7.6;
+        const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+        const x0 = 90;
+        const y0 = 55;
+        const S = 140;
+        const tan15 = 2 - Math.sqrt(3); // ~0.267949
+        const offset = S * tan15; // ~37.51
+
+        const Ax = x0;
+        const Ay = y0;
+        const Bx = x0 + S;
+        const By = y0;
+        const Cx = x0 + S;
+        const Cy = y0 + S;
+        const Dx = x0;
+        const Dy = y0 + S;
+        const Ex = Bx;
+        const Ey = By + offset; // on BC
+        const Fx = Dx + offset; // on CD
+        const Fy = Dy;
+
+        const pSquare = clamp01(t / 1.4);
+        const pArc = clamp01((t - 1.5) / 1.4);
+        const pGuides = clamp01((t - 3.0) / 1.0);
+        const pSide1 = clamp01((t - 4.1) / 0.7);
+        const pSide2 = clamp01((t - 4.8) / 0.7);
+        const pSide3 = clamp01((t - 5.5) / 0.7);
+        const pFill = clamp01((t - 6.2) / 0.5);
+
+        const sqPerim = 4 * S;
+        const qArcLen = (Math.PI / 2) * S;
+
+        // Animated compass tracing quarter arc B -> D around A
+        const showCompass = t >= 1.5 && t < 3.0;
+        const arcAngle = pArc * (Math.PI / 2);
+        const px = Ax + S * Math.cos(arcAngle);
+        const py = Ay + S * Math.sin(arcAngle);
+        const midX = (Ax + px) / 2;
+        const midY = (Ay + py) / 2;
+        const perpX = -(py - Ay) / S;
+        const perpY = (px - Ax) / S;
+        const hingeX = midX - perpX * 44;
+        const hingeY = midY - perpY * 44;
+
+        const triColor = color || '#7C3AED';
+        const inkColor = secondaryColor || '#1E293B';
+
+        return (
+          <svg viewBox="0 0 320 250" className="w-full h-full overflow-visible">
+            {/* 1. Given Square ABCD */}
+            <rect
+              x={x0}
+              y={y0}
+              width={S}
+              height={S}
+              fill="none"
+              stroke={inkColor}
+              strokeWidth="2.3"
+              strokeDasharray={sqPerim}
+              strokeDashoffset={sqPerim * (1 - pSquare)}
+              strokeLinejoin="round"
+            />
+
+            {/* Square vertices labels */}
+            {pSquare >= 0.85 && (
+              <>
+                <text x={Ax - 13} y={Ay - 5} fontSize="11" fontWeight="700" fill={inkColor}>A</text>
+                <text x={Bx + 5} y={By - 5} fontSize="11" fontWeight="700" fill={inkColor}>B</text>
+                <text x={Cx + 5} y={Cy + 12} fontSize="11" fontWeight="700" fill={inkColor}>C</text>
+                <text x={Dx - 13} y={Dy + 12} fontSize="11" fontWeight="700" fill={inkColor}>D</text>
+              </>
+            )}
+
+            {/* 2. Quarter construction arc centered at A with radius S */}
+            {pArc > 0 && (
+              <path
+                d={`M ${Bx} ${By} A ${S} ${S} 0 0 1 ${Dx} ${Dy}`}
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="1.4"
+                strokeDasharray={`${qArcLen}`}
+                strokeDashoffset={qArcLen * (1 - pArc)}
+              />
+            )}
+
+            {/* 3. 15° helper guides & diagonal AC */}
+            {pGuides > 0 && (
+              <line
+                x1={Ax}
+                y1={Ay}
+                x2={Ax + (Cx - Ax) * pGuides}
+                y2={Ay + (Cy - Ay) * pGuides}
+                stroke="#CBD5E1"
+                strokeWidth="1.3"
+                strokeDasharray="4 3"
+              />
+            )}
+
+            {/* 4. Inscribed Equilateral Triangle AEF */}
+            {pFill > 0 && (
+              <polygon
+                points={`${Ax},${Ay} ${Ex},${Ey} ${Fx},${Fy}`}
+                fill={triColor}
+                fillOpacity={0.12 * pFill}
+              />
+            )}
+            {pSide1 > 0 && (
+              <line
+                x1={Ax}
+                y1={Ay}
+                x2={Ax + (Ex - Ax) * pSide1}
+                y2={Ay + (Ey - Ay) * pSide1}
+                stroke={triColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+            {pSide2 > 0 && (
+              <line
+                x1={Ex}
+                y1={Ey}
+                x2={Ex + (Fx - Ex) * pSide2}
+                y2={Ey + (Fy - Ey) * pSide2}
+                stroke={triColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+            {pSide3 > 0 && (
+              <line
+                x1={Fx}
+                y1={Fy}
+                x2={Fx + (Ax - Fx) * pSide3}
+                y2={Fy + (Ay - Fy) * pSide3}
+                stroke={triColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            )}
+
+            {/* Vertices E, F and 60° badge */}
+            {pSide1 >= 0.95 && (
+              <>
+                <circle cx={Ax} cy={Ay} r="3.4" fill={triColor} />
+                <circle cx={Ex} cy={Ey} r="3.4" fill={triColor} />
+                <text x={Ex + 7} y={Ey + 4} fontSize="11" fontWeight="700" fill={triColor}>E</text>
+              </>
+            )}
+            {pSide2 >= 0.95 && (
+              <>
+                <circle cx={Fx} cy={Fy} r="3.4" fill={triColor} />
+                <text x={Fx - 3} y={Fy + 15} fontSize="11" fontWeight="700" fill={triColor}>F</text>
+              </>
+            )}
+            {pFill >= 0.9 && (
+              <text
+                x={Ax + 30}
+                y={Ay + 36}
+                fontSize="10"
+                fontWeight="700"
+                fill={triColor}
+              >
+                60°
+              </text>
+            )}
+
+            {/* Animated Vector Compass */}
+            {showCompass && (
+              <g>
+                <line x1={hingeX} y1={hingeY} x2={Ax} y2={Ay} stroke="#475569" strokeWidth="3.2" strokeLinecap="round" />
+                <line x1={hingeX} y1={hingeY} x2={px} y2={py} stroke="#334155" strokeWidth="3.2" strokeLinecap="round" />
+                <circle cx={hingeX} cy={hingeY} r="5.5" fill="#1E293B" stroke="#94A3B8" strokeWidth="1.5" />
+                <line
+                  x1={hingeX}
+                  y1={hingeY}
+                  x2={hingeX - perpX * 14}
+                  y2={hingeY - perpY * 14}
+                  stroke="#1E293B"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <circle cx={Ax} cy={Ay} r="2.2" fill="#DC2626" />
+                <circle cx={px} cy={py} r="2.6" fill={triColor} />
+              </g>
+            )}
+          </svg>
+        );
+      }
+
       case 'el-sci-magnet':
       case 'el-math-pi':
       case 'el-math-sigma':

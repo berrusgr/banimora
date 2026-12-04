@@ -66,8 +66,8 @@ test('1. teach-explain-topic, explain-two-hands, and explain-palms-up keep elbow
       const le = s.boneAngles.leftElbow ?? 0;
       const rs = s.boneAngles.rightShoulder ?? 0;
       const re = s.boneAngles.rightElbow ?? 0;
-      assert.ok(Math.abs(ls) <= 44 && Math.abs(rs) <= 44);
-      assert.ok(ls + le <= -24 && rs + re >= 24);
+      assert.ok(Math.abs(ls) <= 56 && Math.abs(rs) <= 56);
+      assert.ok(ls + le <= -10 && rs + re >= 10);
       assert.equal(s.leftHandGesture, 'open');
       assert.equal(s.rightHandGesture, 'open');
       if (Math.abs(le + re) > 0.5) asym += 1;
@@ -147,11 +147,11 @@ test('3. teach-explain-topic evaluates upward palms during clip and resets clean
   assert.equal(midRender.leftHandGesture, 'open');
   assert.equal(midRender.rightHandGesture, 'open');
   assert.ok(
-    midRender.svgBoneAngles.leftShoulder + midRender.svgBoneAngles.leftElbow <= -45,
+    midRender.svgBoneAngles.leftShoulder + midRender.svgBoneAngles.leftElbow <= -10,
     'Evaluated left forearm must bend inward during circular explain clip'
   );
   assert.ok(
-    midRender.svgBoneAngles.rightShoulder + midRender.svgBoneAngles.rightElbow >= 45,
+    midRender.svgBoneAngles.rightShoulder + midRender.svgBoneAngles.rightElbow >= 10,
     'Evaluated right forearm must bend inward during circular explain clip'
   );
 

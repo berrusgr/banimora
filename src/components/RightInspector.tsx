@@ -717,6 +717,246 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             </div>
           </div>
 
+          {/* Scene Name & Duration (Up to 10 Minutes / 600s) */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div>
+              <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                Sahne Başlığı
+              </label>
+              <input
+                type="text"
+                value={scene.name}
+                onChange={(e) => onUpdateScene({ name: e.target.value })}
+                className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:outline-none"
+              />
+            </div>
+
+            {/* Scene Duration Controls (Max 10 min total across scenes) */}
+            <div className="pt-2 border-t border-slate-200/80 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                  Sahne Süresi
+                </span>
+                <span className="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                  {formatCompactDuration(scene.duration)} ({scene.duration} sn)
+                </span>
+              </div>
+
+              {/* Minutes + Seconds Inputs */}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                  <span className="text-[11px] text-slate-500">Dakika (dk)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={Math.floor(maxAllowedSceneDuration / 60)}
+                    value={curMins}
+                    onChange={(e) => {
+                      const m = Math.max(0, Number(e.target.value));
+                      onUpdateScene({
+                        duration: clampSceneDuration(m * 60 + curSecs),
+                      });
+                    }}
+                    className="w-12 bg-transparent text-right text-xs font-mono font-bold text-slate-900 focus:outline-none"
+                  />
+                </label>
+
+                <label className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                  <span className="text-[11px] text-slate-500">Saniye (sn)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={59}
+                    value={curSecs}
+                    onChange={(e) => {
+                      const s = Math.max(0, Math.min(59, Number(e.target.value)));
+                      onUpdateScene({
+                        duration: clampSceneDuration(curMins * 60 + s),
+                      });
+                    }}
+                    className="w-12 bg-transparent text-right text-xs font-mono font-bold text-slate-900 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              {/* Range Slider up to maxAllowedSceneDuration (up to 600s / 10 min) */}
+              <input
+                type="range"
+                min={1}
+                max={maxAllowedSceneDuration}
+                step={1}
+                value={scene.duration}
+                onChange={(e) =>
+                  onUpdateScene({
+                    duration: clampSceneDuration(Number(e.target.value)),
+                  })
+                }
+                className="w-full accent-indigo-600 cursor-pointer"
+              />
+
+              {/* Quick Duration Presets */}
+              <div className="grid grid-cols-5 gap-1">
+                {[
+                  { label: '10 sn', sec: 10 },
+                  { label: '30 sn', sec: 30 },
+                  { label: '1 dk', sec: 60 },
+                  { label: '5 dk', sec: 300 },
+                  { label: '10 dk', sec: 600 },
+                ].map((preset) => {
+                  const targetSec = Math.min(maxAllowedSceneDuration, preset.sec);
+                  const isDisabled = preset.sec > maxAllowedSceneDuration && preset.sec !== 600;
+                  const isCurrent = Math.round(scene.duration) === targetSec;
+                  return (
+                    <button
+                      key={preset.label}
+                      disabled={isDisabled}
+                      onClick={() => onUpdateScene({ duration: targetSec })}
+                      className={`py-1 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-40 ${isCurrent
+                        ? 'bg-indigo-600 border-indigo-600 text-white'
+                        : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
+                        }`}
+                      title={
+                        preset.sec === 600 && maxAllowedSceneDuration < 600
+                          ? `Kalan maksimum sahne süresi: ${formatCompactDuration(
+                            maxAllowedSceneDuration
+                          )}`
+                          : `${preset.label} olarak ayarla`
+                      }
+                    >
+                      {preset.sec === 600 && maxAllowedSceneDuration < 600
+                        ? `Maks`
+                        : preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 10-Minute Total Video Capacity Info Box */}
+              <div className="p-2 rounded-lg bg-indigo-50/70 border border-indigo-100 text-[10px] text-slate-600 space-y-1">
+                <div className="flex items-center justify-between font-semibold text-slate-800">
+                  <span>Toplam Proje Süresi (Maks 10 Dk):</span>
+                  <span className="font-mono text-indigo-700">
+                    {formatCompactDuration(totalProjectDuration)} / 10:00
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 leading-tight">
+                  Tek sahne 10 dk olabilir veya birden fazla sahnenin toplamı 10 dk (600 sn) olabilir. Kalan kullanılabilir süre:{' '}
+                  <strong className="text-slate-700">
+                    {formatCompactDuration(remainingTotalSec)}
+                  </strong>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* SCENE TRANSITIONS SECTION (INCLUDING DISSOLVE!) */}
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Wand2 className="w-3.5 h-3.5 text-indigo-600" />
+                Sahneler Arası Geçiş
+              </span>
+              <span className="text-[10px] font-mono font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                {scene.transition.duration.toFixed(1)} sn
+              </span>
+            </div>
+
+            {/* Preview Transition Button */}
+            <button
+              onClick={onTriggerTransitionPreview}
+              className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Geçiş Efektini Şimdi Önizle</span>
+            </button>
+
+            {/* Transition Type Cards */}
+            <div className="space-y-1.5">
+              {SCENE_TRANSITION_OPTIONS.map((opt) => {
+                const isSelected = scene.transition.type === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    onClick={() => {
+                      onUpdateSceneTransition({
+                        ...scene.transition,
+                        type: opt.id,
+                      });
+                      setTimeout(() => onTriggerTransitionPreview(), 30);
+                    }}
+                    className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer ${isSelected
+                      ? 'bg-indigo-50/90 border-indigo-500 ring-1 ring-indigo-500 shadow-2xs'
+                      : 'bg-white hover:bg-slate-100/70 border-slate-200'
+                      }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`text-xs font-bold ${isSelected ? 'text-indigo-950' : 'text-slate-800'
+                          }`}
+                      >
+                        {opt.label}
+                      </span>
+                      {opt.badge && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">
+                          {opt.badge}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Transition Duration Slider */}
+            {scene.transition.type !== 'none' && (
+              <div className="pt-2 border-t border-slate-200 space-y-2.5">
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-600 font-medium">
+                      Geçiş Süresi (Duration)
+                    </span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {scene.transition.duration.toFixed(1)} sn
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.3}
+                    max={2.5}
+                    step={0.1}
+                    value={scene.transition.duration}
+                    onChange={(e) =>
+                      onUpdateSceneTransition({
+                        ...scene.transition,
+                        duration: Number(e.target.value),
+                      })
+                    }
+                    className="w-full accent-indigo-600 cursor-pointer"
+                  />
+                </div>
+
+                <button
+                  onClick={() => {
+                    onUpdateSceneTransition(scene.transition, true);
+                    setAppliedAllFeedback(true);
+                    setTimeout(() => setAppliedAllFeedback(false), 1800);
+                  }}
+                  className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  {appliedAllFeedback ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">Tüm Sahnelere Uygulandı!</span>
+                    </>
+                  ) : (
+                    <span>Bu Geçişi Tüm Sahnelere Uygula</span>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* =================================================================
             CAMERA TOOL SECTION (ADD CAMERA, ADD CAMERA MOVEMENT, ZOOM & PAN)
            ================================================================= */}
@@ -1002,245 +1242,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             </div>
           )}
 
-          {/* Scene Name & Duration (Up to 10 Minutes / 600s) */}
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <div>
-              <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                Sahne Başlığı
-              </label>
-              <input
-                type="text"
-                value={scene.name}
-                onChange={(e) => onUpdateScene({ name: e.target.value })}
-                className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:outline-none"
-              />
-            </div>
-
-            {/* Scene Duration Controls (Max 10 min total across scenes) */}
-            <div className="pt-2 border-t border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-indigo-600" />
-                  Sahne Süresi
-                </span>
-                <span className="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
-                  {formatCompactDuration(scene.duration)} ({scene.duration} sn)
-                </span>
-              </div>
-
-              {/* Minutes + Seconds Inputs */}
-              <div className="grid grid-cols-2 gap-2">
-                <label className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500">Dakika (dk)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={Math.floor(maxAllowedSceneDuration / 60)}
-                    value={curMins}
-                    onChange={(e) => {
-                      const m = Math.max(0, Number(e.target.value));
-                      onUpdateScene({
-                        duration: clampSceneDuration(m * 60 + curSecs),
-                      });
-                    }}
-                    className="w-12 bg-transparent text-right text-xs font-mono font-bold text-slate-900 focus:outline-none"
-                  />
-                </label>
-
-                <label className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500">Saniye (sn)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    value={curSecs}
-                    onChange={(e) => {
-                      const s = Math.max(0, Math.min(59, Number(e.target.value)));
-                      onUpdateScene({
-                        duration: clampSceneDuration(curMins * 60 + s),
-                      });
-                    }}
-                    className="w-12 bg-transparent text-right text-xs font-mono font-bold text-slate-900 focus:outline-none"
-                  />
-                </label>
-              </div>
-
-              {/* Range Slider up to maxAllowedSceneDuration (up to 600s / 10 min) */}
-              <input
-                type="range"
-                min={1}
-                max={maxAllowedSceneDuration}
-                step={1}
-                value={scene.duration}
-                onChange={(e) =>
-                  onUpdateScene({
-                    duration: clampSceneDuration(Number(e.target.value)),
-                  })
-                }
-                className="w-full accent-indigo-600 cursor-pointer"
-              />
-
-              {/* Quick Duration Presets */}
-              <div className="grid grid-cols-5 gap-1">
-                {[
-                  { label: '10 sn', sec: 10 },
-                  { label: '30 sn', sec: 30 },
-                  { label: '1 dk', sec: 60 },
-                  { label: '5 dk', sec: 300 },
-                  { label: '10 dk', sec: 600 },
-                ].map((preset) => {
-                  const targetSec = Math.min(maxAllowedSceneDuration, preset.sec);
-                  const isDisabled = preset.sec > maxAllowedSceneDuration && preset.sec !== 600;
-                  const isCurrent = Math.round(scene.duration) === targetSec;
-                  return (
-                    <button
-                      key={preset.label}
-                      disabled={isDisabled}
-                      onClick={() => onUpdateScene({ duration: targetSec })}
-                      className={`py-1 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-40 ${isCurrent
-                        ? 'bg-indigo-600 border-indigo-600 text-white'
-                        : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
-                        }`}
-                      title={
-                        preset.sec === 600 && maxAllowedSceneDuration < 600
-                          ? `Kalan maksimum sahne süresi: ${formatCompactDuration(
-                            maxAllowedSceneDuration
-                          )}`
-                          : `${preset.label} olarak ayarla`
-                      }
-                    >
-                      {preset.sec === 600 && maxAllowedSceneDuration < 600
-                        ? `Maks`
-                        : preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 10-Minute Total Video Capacity Info Box */}
-              <div className="p-2 rounded-lg bg-indigo-50/70 border border-indigo-100 text-[10px] text-slate-600 space-y-1">
-                <div className="flex items-center justify-between font-semibold text-slate-800">
-                  <span>Toplam Proje Süresi (Maks 10 Dk):</span>
-                  <span className="font-mono text-indigo-700">
-                    {formatCompactDuration(totalProjectDuration)} / 10:00
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-500 leading-tight">
-                  Tek sahne 10 dk olabilir veya birden fazla sahnenin toplamı 10 dk (600 sn) olabilir. Kalan kullanılabilir süre:{' '}
-                  <strong className="text-slate-700">
-                    {formatCompactDuration(remainingTotalSec)}
-                  </strong>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* SCENE TRANSITIONS SECTION (INCLUDING DISSOLVE!) */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <Wand2 className="w-3.5 h-3.5 text-indigo-600" />
-                Sahneler Arası Geçiş
-              </span>
-              <span className="text-[10px] font-mono font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                {scene.transition.duration.toFixed(1)} sn
-              </span>
-            </div>
-
-            {/* Preview Transition Button */}
-            <button
-              onClick={onTriggerTransitionPreview}
-              className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Geçiş Efektini Şimdi Önizle</span>
-            </button>
-
-            {/* Transition Type Cards */}
-            <div className="space-y-1.5">
-              {SCENE_TRANSITION_OPTIONS.map((opt) => {
-                const isSelected = scene.transition.type === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    onClick={() => {
-                      onUpdateSceneTransition({
-                        ...scene.transition,
-                        type: opt.id,
-                      });
-                      setTimeout(() => onTriggerTransitionPreview(), 30);
-                    }}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer ${isSelected
-                      ? 'bg-indigo-50/90 border-indigo-500 ring-1 ring-indigo-500 shadow-2xs'
-                      : 'bg-white hover:bg-slate-100/70 border-slate-200'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-xs font-bold ${isSelected ? 'text-indigo-950' : 'text-slate-800'
-                          }`}
-                      >
-                        {opt.label}
-                      </span>
-                      {opt.badge && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">
-                          {opt.badge}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Transition Duration Slider */}
-            {scene.transition.type !== 'none' && (
-              <div className="pt-2 border-t border-slate-200 space-y-2.5">
-                <div>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-slate-600 font-medium">
-                      Geçiş Süresi (Duration)
-                    </span>
-                    <span className="font-mono font-semibold text-slate-900">
-                      {scene.transition.duration.toFixed(1)} sn
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.3}
-                    max={2.5}
-                    step={0.1}
-                    value={scene.transition.duration}
-                    onChange={(e) =>
-                      onUpdateSceneTransition({
-                        ...scene.transition,
-                        duration: Number(e.target.value),
-                      })
-                    }
-                    className="w-full accent-indigo-600 cursor-pointer"
-                  />
-                </div>
-
-                <button
-                  onClick={() => {
-                    onUpdateSceneTransition(scene.transition, true);
-                    setAppliedAllFeedback(true);
-                    setTimeout(() => setAppliedAllFeedback(false), 1800);
-                  }}
-                  className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  {appliedAllFeedback ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">Tüm Sahnelere Uygulandı!</span>
-                    </>
-                  ) : (
-                    <span>Bu Geçişi Tüm Sahnelere Uygula</span>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
         </aside>
       </div>
     );

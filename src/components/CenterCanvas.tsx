@@ -1961,6 +1961,16 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                       }}
                       className="absolute inset-0 pointer-events-none"
                     >
+                      {/* Live X / Y Coordinate HUD while dragging */}
+                      {interaction?.type === 'drag' && interaction.id === obj.id && (
+                        <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex items-center gap-2 rounded-lg bg-slate-900/95 text-white border border-indigo-400/60 px-2.5 py-1 shadow-xl whitespace-nowrap text-[11px] font-mono tabular-nums">
+                          <span className="text-indigo-300 font-bold">X:</span>
+                          <span className="font-semibold">{Math.round(renderTransform.x)}</span>
+                          <span className="text-slate-500">·</span>
+                          <span className="text-emerald-300 font-bold">Y:</span>
+                          <span className="font-semibold">{Math.round(renderTransform.y)}</span>
+                        </div>
+                      )}
                       {/* 2D Bone Rigging Helper HUD when boneRigEditMode is active */}
                       {boneRigEditMode &&
                         obj.category === 'characters' &&

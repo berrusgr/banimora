@@ -41,6 +41,11 @@ import {
   computeVideoPlaybackTargetTime,
   isVideoMediaUrl,
 } from '../utils/uploadedMediaHelpers';
+import {
+  decodeSvgDataUrl,
+  isAnimatedSvgDataUrl,
+  LiveAnimatedSvgSampler,
+} from '../utils/animatedSvgExport';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -57,6 +62,7 @@ interface RasterizedCache {
   staticObjectImages: Map<string, HTMLImageElement>;
   liveFrameImages: Map<string, HTMLImageElement>;
   videoElements: Map<string, HTMLVideoElement>;
+  animatedSvgSamplers: Map<string, LiveAnimatedSvgSampler>;
 }
 
 const LOGICAL_W = 960;
@@ -164,6 +170,7 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
   const staticObjectImages = new Map<string, HTMLImageElement>();
   const liveFrameImages = new Map<string, HTMLImageElement>();
   const videoElements = new Map<string, HTMLVideoElement>();
+  const animatedSvgSamplers = new Map<string, LiveAnimatedSvgSampler>();
 
   const lipSyncPromises: Promise<void>[] = [];
   const queuedLipSyncUrls = new Set<string>();
@@ -201,6 +208,15 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
             const vid = await loadVideoForExport(obj.imageUrl);
             if (vid) {
               videoElements.set(obj.id, vid);
+            }
+          }
+          continue;
+        }
+        if (isAnimatedSvgDataUrl(obj.imageUrl)) {
+          if (!animatedSvgSamplers.has(obj.id)) {
+            const rawSvg = decodeSvgDataUrl(obj.imageUrl);
+            if (rawSvg) {
+              animatedSvgSamplers.set(obj.id, new LiveAnimatedSvgSampler(rawSvg));
             }
           }
           continue;
@@ -266,7 +282,7 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
     await Promise.all(lipSyncPromises);
   }
 
-  return { bgImages, staticObjectImages, liveFrameImages, videoElements };
+  return { bgImages, staticObjectImages, liveFrameImages, videoElements, animatedSvgSamplers };
 }
 
 async function prepareSceneDynamicRasters(
@@ -289,6 +305,25 @@ async function prepareSceneDynamicRasters(
             obj.videoLoop !== false
           );
           tasks.push(seekVideoElement(vid, targetSec));
+        }
+      } else {
+        const svgSampler = cache.animatedSvgSamplers.get(obj.id);
+        if (svgSampler) {
+          const anim = computeObjectAnimation(obj, localTime, true);
+          if (anim.isVisible && anim.opacity > 0.01) {
+            tasks.push(
+              (async () => {
+                const img = await svgSampler.sampleAt(
+                  Math.max(0, localTime - obj.startTime),
+                  obj.width,
+                  obj.height
+                );
+                if (img) {
+                  cache.liveFrameImages.set(`${scene.id}:${obj.id}`, img);
+                }
+              })()
+            );
+          }
         }
       }
       continue;
@@ -1237,6 +1272,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           vid.load();
         }
         cacheRef.videoElements.clear();
+        for (const sampler of cacheRef.animatedSvgSamplers.values()) {
+          sampler.dispose();
+        }
+        cacheRef.animatedSvgSamplers.clear();
         cacheRef = null;
       }
     }

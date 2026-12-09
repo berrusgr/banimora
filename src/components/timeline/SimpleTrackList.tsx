@@ -220,7 +220,7 @@ export const SimpleTrackList: React.FC<SimpleTrackListProps> = ({
             : group.id === 'objects'
               ? sceneObjs.length
               : group.id === 'backgroundCamera'
-                ? 1 + (scene.camera?.movements.length ?? 0)
+                ? 1 + (scene.camera?.enabled ? (scene.camera.movements?.length ?? 0) : 0)
                 : group.id === 'voice'
                   ? voiceClips.length
                   : musicSfxClips.length;
@@ -563,7 +563,7 @@ export const SimpleTrackList: React.FC<SimpleTrackListProps> = ({
                   title="Kamera (Zoom / Pan)"
                   icon={<Video className="w-3.5 h-3.5 text-amber-600" />}
                   clips={
-                    (scene.camera?.movements ?? []).map((mov): TrackClipDescriptor => ({
+                    (scene.camera?.enabled ? (scene.camera.movements ?? []) : []).map((mov): TrackClipDescriptor => ({
                       id: mov.id,
                       kind: 'camera',
                       label: mov.name,

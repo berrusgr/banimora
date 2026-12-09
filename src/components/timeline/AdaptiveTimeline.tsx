@@ -268,7 +268,7 @@ export const AdaptiveTimeline: React.FC<AdaptiveTimelineProps> = ({
     const objs = rev
       .filter((o) => o.category !== 'characters')
       .map((o): TimelineClipRef => ({ id: o.id, kind: 'object' }));
-    const cams = (scene.camera?.movements ?? []).map(
+    const cams = (scene.camera?.enabled ? (scene.camera.movements ?? []) : []).map(
       (m): TimelineClipRef => ({ id: m.id, kind: 'camera' })
     );
     const auds = scene.audioClips.map(

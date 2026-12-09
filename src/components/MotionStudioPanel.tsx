@@ -176,13 +176,12 @@ const MotionClipCard: React.FC<MotionClipCardProps> = ({
       data-motion-clip-card-id={clip.id}
       data-selected={isSelected ? 'true' : 'false'}
       onClick={() => onSelect?.(clip.id)}
-      className={`rounded-lg border p-2 space-y-1.5 transition-colors ${
-        clip.enabled === false
+      className={`rounded-lg border p-2 space-y-1.5 transition-colors ${clip.enabled === false
           ? 'bg-slate-50 border-slate-200 opacity-65'
           : isSelected
-          ? 'bg-indigo-50/40 border-indigo-400 ring-2 ring-indigo-500/25'
-          : 'bg-white border-slate-200'
-      }`}
+            ? 'bg-indigo-50/40 border-indigo-400 ring-2 ring-indigo-500/25'
+            : 'bg-white border-slate-200'
+        }`}
     >
       <div className="flex items-center justify-between gap-1">
         <label className="flex items-center gap-1.5 min-w-0 cursor-pointer">
@@ -240,15 +239,42 @@ const MotionClipCard: React.FC<MotionClipCardProps> = ({
         </div>
       </div>
 
+      <div className="flex items-center gap-1 pt-0.5">
+        <span className="text-[9.5px] font-medium text-slate-500 shrink-0">Kafa:</span>
+        {(
+          [
+            { id: undefined, label: 'Normal', title: 'Karakterin normal kafa yönünü kullan' },
+            { id: 'left' as const, label: '← Sol', title: 'Bu klipte sola baksın' },
+            { id: 'center' as const, label: '● Orta', title: 'Bu klipte karşıya baksın' },
+            { id: 'right' as const, label: 'Sağ →', title: 'Bu klipte sağa baksın' },
+          ] as const
+        ).map((opt) => {
+          const isCur = (clip.poseLookDirection ?? undefined) === opt.id;
+          return (
+            <button
+              key={opt.label}
+              type="button"
+              onClick={() => onUpdate(clip.id, { poseLookDirection: opt.id })}
+              title={opt.title}
+              className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold transition-colors cursor-pointer ${isCur
+                  ? 'bg-amber-500 text-white border-amber-500'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50 hover:border-amber-200'
+                }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex items-center gap-1.5 flex-wrap">
         <button
           type="button"
           onClick={() => onUpdate(clip.id, { mirrored: !clip.mirrored })}
-          className={`px-1.5 py-0.5 rounded border text-[9.5px] font-medium flex items-center gap-1 cursor-pointer ${
-            clip.mirrored
+          className={`px-1.5 py-0.5 rounded border text-[9.5px] font-medium flex items-center gap-1 cursor-pointer ${clip.mirrored
               ? 'bg-indigo-600 text-white border-indigo-600'
               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-          }`}
+            }`}
         >
           <FlipHorizontal2 className="w-2.5 h-2.5" />
           <span>Aynala</span>
@@ -262,13 +288,12 @@ const MotionClipCard: React.FC<MotionClipCardProps> = ({
               repeatCount: nextMode === 'count' ? (clip.repeatCount ?? 2) : clip.repeatCount,
             });
           }}
-          className={`px-1.5 py-0.5 rounded border text-[9.5px] font-medium cursor-pointer ${
-            clip.repeatMode === 'loop'
+          className={`px-1.5 py-0.5 rounded border text-[9.5px] font-medium cursor-pointer ${clip.repeatMode === 'loop'
               ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
               : clip.repeatMode === 'count'
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 : 'bg-white text-slate-600 border-slate-200'
-          }`}
+            }`}
         >
           {clip.repeatMode === 'loop'
             ? 'Döngü Açık'
@@ -543,6 +568,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
   const [durationPreset, setDurationPreset] = useState<number>(2.5);
   const [weightPreset, setWeightPreset] = useState<number>(1);
   const [mirroredPreset, setMirroredPreset] = useState<boolean>(false);
+  const [lookDirectionPreset, setLookDirectionPreset] = useState<HeadDirectionType | ''>('');
   const [repeatModePreset, setRepeatModePreset] = useState<MotionRepeatMode>('loop');
   const [blendSecPreset, setBlendSecPreset] = useState<number>(0.2);
 
@@ -743,6 +769,7 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
       blendOutSec: blendSecPreset,
       repeatMode: repeatModePreset,
       mirrored: mirroredPreset,
+      poseLookDirection: lookDirectionPreset || undefined,
       enabled: true,
       requiredSocket: preset.requiredSocket,
     };
@@ -750,17 +777,17 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
     const prev: CharacterTimelineData = selectedObject.timelineData ?? {};
     const resetPosePatch =
       selectedObject.characterConfig &&
-      (selectedObject.characterConfig.pose !== 'idle' ||
-        Boolean(selectedObject.characterConfig.leftHandGesture) ||
-        Boolean(selectedObject.characterConfig.rightHandGesture))
+        (selectedObject.characterConfig.pose !== 'idle' ||
+          Boolean(selectedObject.characterConfig.leftHandGesture) ||
+          Boolean(selectedObject.characterConfig.rightHandGesture))
         ? {
-            characterConfig: {
-              ...selectedObject.characterConfig,
-              pose: 'idle' as const,
-              leftHandGesture: undefined,
-              rightHandGesture: undefined,
-            },
-          }
+          characterConfig: {
+            ...selectedObject.characterConfig,
+            pose: 'idle' as const,
+            leftHandGesture: undefined,
+            rightHandGesture: undefined,
+          },
+        }
         : {};
     onUpdateObject(selectedObject.id, {
       ...resetPosePatch,
@@ -900,22 +927,20 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         <button
           type="button"
           onClick={() => setStudioTab('library')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
-            studioTab === 'library'
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${studioTab === 'library'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
-          }`}
+            }`}
         >
           Hareket
         </button>
         <button
           type="button"
           onClick={() => setStudioTab('poses')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
-            studioTab === 'poses'
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${studioTab === 'poses'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
-          }`}
+            }`}
         >
           Poz
         </button>
@@ -923,11 +948,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
           <button
             type="button"
             onClick={() => setStudioTab('actions')}
-            className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${
-              studioTab === 'actions'
+            className={`py-1 px-1 rounded-md text-[10px] font-semibold transition truncate cursor-pointer ${studioTab === 'actions'
                 ? 'bg-white text-indigo-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             Eylem
           </button>
@@ -935,11 +959,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
         <button
           type="button"
           onClick={() => setStudioTab('combos')}
-          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition flex items-center justify-center gap-0.5 truncate cursor-pointer ${
-            studioTab === 'combos'
+          className={`py-1 px-1 rounded-md text-[10px] font-semibold transition flex items-center justify-center gap-0.5 truncate cursor-pointer ${studioTab === 'combos'
               ? 'bg-white text-indigo-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
-          }`}
+            }`}
         >
           <span>Paket</span>
           {motionClips.length > 0 && (
@@ -985,11 +1008,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
             type="button"
             onClick={() => setIsLibraryOpen((prev) => !prev)}
             data-testid="open-motion-library-btn"
-            className={`w-full py-2 px-3 rounded-lg text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer ${
-              isLibraryOpen
+            className={`w-full py-2 px-3 rounded-lg text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer ${isLibraryOpen
                 ? 'bg-indigo-700 text-white ring-2 ring-indigo-300/60'
                 : 'bg-indigo-600 hover:bg-indigo-700 text-white'
-            }`}
+              }`}
           >
             {isLibraryOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
             <span>{isLibraryOpen ? 'Hareket Kütüphanesini Gizle' : 'Animasyon Ekle'}</span>
@@ -1090,22 +1112,20 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedCategory('all')}
-                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition cursor-pointer ${
-                          selectedCategory === 'all'
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition cursor-pointer ${selectedCategory === 'all'
                             ? 'bg-indigo-600 text-white'
                             : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
+                          }`}
                       >
                         Tümü ({MOTION_PRESETS.length})
                       </button>
                       <button
                         type="button"
                         onClick={() => setSelectedCategory('recent')}
-                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold flex items-center gap-1 transition cursor-pointer ${
-                          selectedCategory === 'recent'
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold flex items-center gap-1 transition cursor-pointer ${selectedCategory === 'recent'
                             ? 'bg-sky-600 text-white'
                             : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
+                          }`}
                       >
                         <Clock className="w-2.5 h-2.5" />
                         <span>Son ({recentIds.length})</span>
@@ -1113,11 +1133,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedCategory('favorites')}
-                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold flex items-center gap-1 transition cursor-pointer ${
-                          selectedCategory === 'favorites'
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold flex items-center gap-1 transition cursor-pointer ${selectedCategory === 'favorites'
                             ? 'bg-rose-600 text-white'
                             : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
+                          }`}
                       >
                         <Heart className="w-2.5 h-2.5" />
                         <span>Favori ({favorites.length})</span>
@@ -1148,140 +1167,137 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {filteredPresets.map((preset) => {
-                    const compat = checkMotionMaskCompatibility(
-                      preset.mask,
-                      rigProfile,
-                      preset.requiredSocket
-                    );
-                    const isFav = favorites.includes(preset.id);
-                    const isStagePreviewing =
-                      stageMotionPreview?.objectId === selectedObject.id &&
-                      stageMotionPreview?.presetId === preset.id;
-                    const isPinned = pinnedStagePreviewId === preset.id;
-
-                    return (
-                      <div
-                        key={preset.id}
-                        draggable={compat.status !== 'unsupported'}
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData(
-                            'application/x-banimora-motion',
-                            JSON.stringify({
-                              presetId: preset.id,
-                              speed: speedPreset,
-                              intensity: intensityPreset,
-                              weight: weightPreset,
-                              duration: durationPreset || preset.defaultDuration,
-                              mirrored: mirroredPreset,
-                              repeatMode: repeatModePreset,
-                              blendInSec: blendSecPreset,
-                              blendOutSec: blendSecPreset,
-                            })
+                          const compat = checkMotionMaskCompatibility(
+                            preset.mask,
+                            rigProfile,
+                            preset.requiredSocket
                           );
-                          e.dataTransfer.effectAllowed = 'copy';
-                        }}
-                        className={`rounded-lg border p-2 transition space-y-1.5 ${
-                          compat.status === 'unsupported'
-                            ? 'bg-slate-100/80 border-slate-200 opacity-65'
-                            : isStagePreviewing
-                              ? 'bg-indigo-50/70 border-indigo-400 shadow-xs'
-                              : 'bg-white border-slate-200 hover:border-indigo-300'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-1.5">
-                          <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-800 truncate">
-                              {preset.name}
-                            </div>
-                            <div className="flex items-center gap-1 mt-0.5">
-                              <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                                {MOTION_CATEGORY_LABELS[preset.category].split(',')[0]}
-                              </span>
-                              <span className="text-[9px] text-slate-400">
-                                {preset.defaultDuration}s
-                              </span>
-                              {compat.status === 'partial' && (
-                                <span
-                                  className="text-[9px] px-1 py-0.5 rounded bg-orange-100 text-orange-700 font-medium"
-                                  title={compat.reason}
+                          const isFav = favorites.includes(preset.id);
+                          const isStagePreviewing =
+                            stageMotionPreview?.objectId === selectedObject.id &&
+                            stageMotionPreview?.presetId === preset.id;
+                          const isPinned = pinnedStagePreviewId === preset.id;
+
+                          return (
+                            <div
+                              key={preset.id}
+                              draggable={compat.status !== 'unsupported'}
+                              onDragStart={(e) => {
+                                e.dataTransfer.setData(
+                                  'application/x-banimora-motion',
+                                  JSON.stringify({
+                                    presetId: preset.id,
+                                    speed: speedPreset,
+                                    intensity: intensityPreset,
+                                    weight: weightPreset,
+                                    duration: durationPreset || preset.defaultDuration,
+                                    mirrored: mirroredPreset,
+                                    repeatMode: repeatModePreset,
+                                    blendInSec: blendSecPreset,
+                                    blendOutSec: blendSecPreset,
+                                  })
+                                );
+                                e.dataTransfer.effectAllowed = 'copy';
+                              }}
+                              className={`rounded-lg border p-2 transition space-y-1.5 ${compat.status === 'unsupported'
+                                  ? 'bg-slate-100/80 border-slate-200 opacity-65'
+                                  : isStagePreviewing
+                                    ? 'bg-indigo-50/70 border-indigo-400 shadow-xs'
+                                    : 'bg-white border-slate-200 hover:border-indigo-300'
+                                }`}
+                            >
+                              <div className="flex items-start justify-between gap-1.5">
+                                <div className="min-w-0">
+                                  <div className="text-[11px] font-bold text-slate-800 truncate">
+                                    {preset.name}
+                                  </div>
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                      {MOTION_CATEGORY_LABELS[preset.category].split(',')[0]}
+                                    </span>
+                                    <span className="text-[9px] text-slate-400">
+                                      {preset.defaultDuration}s
+                                    </span>
+                                    {compat.status === 'partial' && (
+                                      <span
+                                        className="text-[9px] px-1 py-0.5 rounded bg-orange-100 text-orange-700 font-medium"
+                                        title={compat.reason}
+                                      >
+                                        Kısmi
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setFavorites(toggleFavoritePresetId(preset.id));
+                                  }}
+                                  className={`p-1 rounded hover:bg-rose-50 shrink-0 cursor-pointer ${isFav ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400'
+                                    }`}
+                                  title={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
                                 >
-                                  Kısmi
-                                </span>
-                              )}
+                                  <Heart className="w-3 h-3" fill={isFav ? 'currentColor' : 'none'} />
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={compat.status === 'unsupported'}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isPinned) {
+                                      setPinnedStagePreviewId(null);
+                                      onStageMotionPreviewChange?.(null);
+                                    } else {
+                                      setPinnedStagePreviewId(preset.id);
+                                      setPreviewPresetId(preset.id);
+                                      onStageMotionPreviewChange?.({
+                                        objectId: selectedObject.id,
+                                        presetId: preset.id,
+                                        mirrored: mirroredPreset,
+                                        speed: speedPreset,
+                                        intensity: intensityPreset,
+                                      });
+                                    }
+                                  }}
+                                  className={`flex-1 py-1 px-2 rounded-md border text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${isStagePreviewing
+                                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 disabled:opacity-40'
+                                    }`}
+                                >
+                                  {isPinned ? (
+                                    <>
+                                      <Square className="w-2.5 h-2.5 fill-current" />
+                                      <span>Durdur</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye className="w-3 h-3" />
+                                      <span>Önizle</span>
+                                    </>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  disabled={compat.status === 'unsupported'}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPreviewPresetId(preset.id);
+                                    handleAddPresetToTimeline(preset);
+                                  }}
+                                  className="flex-1 py-1 px-2 rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Ekle</span>
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setFavorites(toggleFavoritePresetId(preset.id));
-                            }}
-                            className={`p-1 rounded hover:bg-rose-50 shrink-0 cursor-pointer ${
-                              isFav ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400'
-                            }`}
-                            title={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-                          >
-                            <Heart className="w-3 h-3" fill={isFav ? 'currentColor' : 'none'} />
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={compat.status === 'unsupported'}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (isPinned) {
-                                setPinnedStagePreviewId(null);
-                                onStageMotionPreviewChange?.(null);
-                              } else {
-                                setPinnedStagePreviewId(preset.id);
-                                setPreviewPresetId(preset.id);
-                                onStageMotionPreviewChange?.({
-                                  objectId: selectedObject.id,
-                                  presetId: preset.id,
-                                  mirrored: mirroredPreset,
-                                  speed: speedPreset,
-                                  intensity: intensityPreset,
-                                });
-                              }
-                            }}
-                            className={`flex-1 py-1 px-2 rounded-md border text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
-                              isStagePreviewing
-                                ? 'bg-amber-50 border-amber-300 text-amber-800'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 disabled:opacity-40'
-                            }`}
-                          >
-                            {isPinned ? (
-                              <>
-                                <Square className="w-2.5 h-2.5 fill-current" />
-                                <span>Durdur</span>
-                              </>
-                            ) : (
-                              <>
-                                <Eye className="w-3 h-3" />
-                                <span>Önizle</span>
-                              </>
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={compat.status === 'unsupported'}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPreviewPresetId(preset.id);
-                              handleAddPresetToTimeline(preset);
-                            }}
-                            className="flex-1 py-1 px-2 rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>Ekle</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -1354,17 +1370,16 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setMirroredPreset((v) => !v)}
-                    className={`px-1.5 py-0.5 rounded border text-[10px] flex items-center gap-1 ${
-                      mirroredPreset
+                    className={`px-1.5 py-0.5 rounded border text-[10px] flex items-center gap-1 ${mirroredPreset
                         ? 'bg-indigo-600 text-white border-indigo-600'
                         : 'bg-white text-slate-600 border-slate-200'
-                    }`}
+                      }`}
                   >
                     <FlipHorizontal2 className="w-2.5 h-2.5" />
                     <span>Aynala</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                   <label className="space-y-0.5">
                     <span className="text-slate-500">Hız</span>
                     <select
@@ -1400,6 +1415,21 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                       <option value="loop">Döngü</option>
                       <option value="once">Tek Sefer</option>
                       <option value="count">Belirli</option>
+                    </select>
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-500">Klip Kafa Yönü</span>
+                    <select
+                      value={lookDirectionPreset}
+                      onChange={(e) =>
+                        setLookDirectionPreset(e.target.value as HeadDirectionType | '')
+                      }
+                      className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px]"
+                    >
+                      <option value="">Normal (Karakter)</option>
+                      <option value="left">← Sola</option>
+                      <option value="center">● Karşıya</option>
+                      <option value="right">Sağa →</option>
                     </select>
                   </label>
                 </div>
@@ -1500,17 +1530,17 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
           const prevTd: CharacterTimelineData = selectedObject.timelineData ?? {};
           const resetPosePatch =
             selectedObject.characterConfig &&
-            (selectedObject.characterConfig.pose !== 'idle' ||
-              Boolean(selectedObject.characterConfig.leftHandGesture) ||
-              Boolean(selectedObject.characterConfig.rightHandGesture))
+              (selectedObject.characterConfig.pose !== 'idle' ||
+                Boolean(selectedObject.characterConfig.leftHandGesture) ||
+                Boolean(selectedObject.characterConfig.rightHandGesture))
               ? {
-                  characterConfig: {
-                    ...selectedObject.characterConfig,
-                    pose: 'idle' as const,
-                    leftHandGesture: undefined,
-                    rightHandGesture: undefined,
-                  },
-                }
+                characterConfig: {
+                  ...selectedObject.characterConfig,
+                  pose: 'idle' as const,
+                  leftHandGesture: undefined,
+                  rightHandGesture: undefined,
+                },
+              }
               : {};
           onUpdateObject(selectedObject.id, {
             ...resetPosePatch,
@@ -1531,11 +1561,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
             <button
               type="button"
               onClick={() => setIsPoseLibraryOpen((prev) => !prev)}
-              className={`w-full py-2 px-3 rounded-lg text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer ${
-                isPoseLibraryOpen
+              className={`w-full py-2 px-3 rounded-lg text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer ${isPoseLibraryOpen
                   ? 'bg-indigo-700 text-white ring-2 ring-indigo-300/60'
                   : 'bg-indigo-600 hover:bg-indigo-700 text-white'
-              }`}
+                }`}
             >
               {isPoseLibraryOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               <span>{isPoseLibraryOpen ? 'Poz Kütüphanesini Gizle' : `Poz Seç (${allPoses.length})`}</span>
@@ -1596,11 +1625,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => setPoseCategory('all')}
-                          className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer ${
-                            poseCategory === 'all'
+                          className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer ${poseCategory === 'all'
                               ? 'bg-indigo-600 text-white'
                               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                          }`}
+                            }`}
                         >
                           Tümü ({allPoses.length})
                         </button>
@@ -1609,11 +1637,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                             key={cat}
                             type="button"
                             onClick={() => setPoseCategory(cat)}
-                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer ${
-                              poseCategory === cat
+                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer ${poseCategory === cat
                                 ? 'bg-indigo-600 text-white'
                                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                            }`}
+                              }`}
                           >
                             {POSE_CATEGORY_LABELS[cat]}
                           </button>
@@ -1631,11 +1658,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                             <div
                               key={pose.id}
                               onClick={() => setPoseStagePreview(pose)}
-                              className={`rounded-xl border p-2.5 transition space-y-2 cursor-pointer ${
-                                isPreviewing
+                              className={`rounded-xl border p-2.5 transition space-y-2 cursor-pointer ${isPreviewing
                                   ? 'border-indigo-500 bg-indigo-50/80 ring-1 ring-indigo-500/30'
                                   : 'border-slate-200 bg-white hover:border-indigo-300'
-                              }`}
+                                }`}
                             >
                               <div className="flex items-start justify-between gap-1.5">
                                 <div className="min-w-0 flex-1">
@@ -1693,11 +1719,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                                     e.stopPropagation();
                                     setPoseStagePreview(isPreviewing ? null : pose);
                                   }}
-                                  className={`flex-1 py-1 px-2 rounded-md border text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
-                                    isPreviewing
+                                  className={`flex-1 py-1 px-2 rounded-md border text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${isPreviewing
                                       ? 'bg-amber-50 border-amber-300 text-amber-800'
                                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                                  }`}
+                                    }`}
                                 >
                                   <Eye className="w-3 h-3" />
                                   <span>{isPreviewing ? 'Seçili' : 'Önizle'}</span>
@@ -1806,11 +1831,10 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                       characterConfig: { ...effectiveCharConfig, expression: expr },
                     })
                   }
-                  className={`py-1 rounded text-[10px] font-semibold border ${
-                    effectiveCharConfig.expression === expr
+                  className={`py-1 rounded text-[10px] font-semibold border ${effectiveCharConfig.expression === expr
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
+                    }`}
                 >
                   {label}
                 </button>
@@ -1933,9 +1957,8 @@ export const MotionStudioPanel: React.FC<MotionStudioPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleTogglePkgFav(pkg.id)}
-                        className={`p-1 rounded ${
-                          pkg.favorite ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500'
-                        }`}
+                        className={`p-1 rounded ${pkg.favorite ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500'
+                          }`}
                         title="Favori"
                       >
                         <Star className="w-3 h-3" fill={pkg.favorite ? 'currentColor' : 'none'} />

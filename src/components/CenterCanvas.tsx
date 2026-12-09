@@ -29,6 +29,8 @@ import {
   EyeOff,
   Type,
   GripVertical,
+  Crop,
+  Check,
 } from 'lucide-react';
 import { WorkspaceMode } from '../utils/workspaceLayoutStorage';
 import {
@@ -177,6 +179,19 @@ type InteractionMode =
       startMouseY: number;
       initialRect: CameraFrameRect;
     }
+  | {
+      type: 'crop';
+      id: string;
+      handle: 'nw' | 'ne' | 'se' | 'sw' | 'n' | 's' | 'e' | 'w';
+      startMouseX: number;
+      startMouseY: number;
+      objW: number;
+      objH: number;
+      rotationDeg: number;
+      scaleX: number;
+      scaleY: number;
+      startCrop: { top: number; right: number; bottom: number; left: number };
+    }
   | null;
 
 const NOOP = () => {};
@@ -302,7 +317,24 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
 
   // Inline text editing on canvas
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  // Interactive object crop mode on canvas
+  const [croppingObjectId, setCroppingObjectId] = useState<string | null>(null);
   const clickStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!croppingObjectId) return;
+    if (isPlaying || selectedObjectId !== croppingObjectId) {
+      setCroppingObjectId(null);
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        setCroppingObjectId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [croppingObjectId, isPlaying, selectedObjectId]);
 
   // Right-click character context menu
   const [charContextMenu, setCharContextMenu] = useState<{
@@ -784,10 +816,52 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
             false
           );
         }
+      } else if (interaction.type === 'crop') {
+        const rawDx = (e.clientX - interaction.startMouseX) / interactionScale;
+        const rawDy = (e.clientY - interaction.startMouseY) / interactionScale;
+        const rad = (-interaction.rotationDeg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const safeSx = Math.abs(interaction.scaleX) < 0.01 ? 1 : interaction.scaleX;
+        const safeSy = Math.abs(interaction.scaleY) < 0.01 ? 1 : interaction.scaleY;
+        const localDx = (rawDx * cos - rawDy * sin) / safeSx;
+        const localDy = (rawDx * sin + rawDy * cos) / safeSy;
+        const dxPct = (localDx / Math.max(1, interaction.objW)) * 100;
+        const dyPct = (localDy / Math.max(1, interaction.objH)) * 100;
+
+        let { top, right, bottom, left } = interaction.startCrop;
+        const clampPct = (val: number, maxVal: number) =>
+          Math.round(Math.max(0, Math.min(maxVal, val)) * 10) / 10;
+
+        if (interaction.handle.includes('w')) {
+          left = clampPct(interaction.startCrop.left + dxPct, 95 - right);
+        }
+        if (interaction.handle.includes('e')) {
+          right = clampPct(interaction.startCrop.right - dxPct, 95 - left);
+        }
+        if (interaction.handle.includes('n')) {
+          top = clampPct(interaction.startCrop.top + dyPct, 95 - bottom);
+        }
+        if (interaction.handle.includes('s')) {
+          bottom = clampPct(interaction.startCrop.bottom - dyPct, 95 - top);
+        }
+
+        const isReset = top <= 0 && right <= 0 && bottom <= 0 && left <= 0;
+        onUpdateObject(
+          interaction.id,
+          { crop: isReset ? undefined : { top, right, bottom, left } },
+          false
+        );
       }
     };
 
     const handleMouseUp = () => {
+      if (interaction.type === 'crop') {
+        const croppedObj = scene.objects.find((o) => o.id === interaction.id);
+        if (croppedObj) {
+          onUpdateObject(interaction.id, { crop: croppedObj.crop }, true);
+        }
+      }
       if (
         interaction.type === 'marquee' &&
         !interaction.additive &&
@@ -1687,6 +1761,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                               intensity: stageMotionPreview?.intensity ?? 1,
                               weight: 1,
                               mirrored: Boolean(stageMotionPreview?.mirrored),
+                              poseLookDirection: stageMotionPreview?.poseLookDirection,
                               repeatMode: 'loop',
                             },
                           ],
@@ -1755,7 +1830,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                       onSelectObject(obj.id);
                     }
 
-                    if (isPlaying || obj.locked) return;
+                    if (isPlaying || obj.locked || croppingObjectId === obj.id) return;
 
                     const groupItems =
                       nextSelected.length > 1 && nextSelected.includes(obj.id)
@@ -1811,7 +1886,21 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                   }`}
                 >
                   {/* Vector / Articulated Character / Uploaded Image Content */}
-                  <div className="w-full h-full" style={{ opacity: anim.opacity }}>
+                  <div
+                    className="w-full h-full"
+                    style={{
+                      opacity: anim.opacity,
+                      clipPath:
+                        croppingObjectId !== obj.id &&
+                        obj.crop &&
+                        (obj.crop.top > 0 ||
+                          obj.crop.right > 0 ||
+                          obj.crop.bottom > 0 ||
+                          obj.crop.left > 0)
+                          ? `inset(${obj.crop.top}% ${obj.crop.right}% ${obj.crop.bottom}% ${obj.crop.left}%)`
+                          : undefined,
+                    }}
+                  >
                   <VectorAssetRenderer
                     assetId={obj.assetId}
                     color={obj.color}
@@ -2070,78 +2159,191 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                           </div>
                         )}
 
-                      {/* Rotate Handle */}
-                      <div
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          const box = (
-                            e.currentTarget.parentElement as HTMLElement
-                          ).getBoundingClientRect();
-                          const centerX = box.left + box.width / 2;
-                          const centerY = box.top + box.height / 2;
-                          const startAngle =
-                            (Math.atan2(e.clientY - centerY, e.clientX - centerX) *
-                              180) /
-                            Math.PI;
-                          setInteraction({
-                            type: 'rotate',
-                            id: obj.id,
-                            centerX,
-                            centerY,
-                            startAngle,
-                            initialRotation: obj.rotation,
-                          });
-                        }}
-                        title="Döndür"
-                        className="pointer-events-auto absolute -bottom-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-indigo-600 border-2 border-white text-white flex items-center justify-center cursor-grab active:cursor-grabbing shadow-md"
-                      >
-                        <RotateCw className="w-2.5 h-2.5" />
-                      </div>
+                      {/* Rotate Handle & 8 Resize Handles (Hidden while in Crop mode) */}
+                      {croppingObjectId !== obj.id && (
+                        <>
+                          <div
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              const box = (
+                                e.currentTarget.parentElement as HTMLElement
+                              ).getBoundingClientRect();
+                              const centerX = box.left + box.width / 2;
+                              const centerY = box.top + box.height / 2;
+                              const startAngle =
+                                (Math.atan2(e.clientY - centerY, e.clientX - centerX) *
+                                  180) /
+                                Math.PI;
+                              setInteraction({
+                                type: 'rotate',
+                                id: obj.id,
+                                centerX,
+                                centerY,
+                                startAngle,
+                                initialRotation: obj.rotation,
+                              });
+                            }}
+                            title="Döndür"
+                            className="pointer-events-auto absolute -bottom-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-indigo-600 border-2 border-white text-white flex items-center justify-center cursor-grab active:cursor-grabbing shadow-md"
+                          >
+                            <RotateCw className="w-2.5 h-2.5" />
+                          </div>
 
-                      {/* 8 Resize Handles (Corners & Edges) */}
-                      {(
-                        [
-                          { h: 'nw', pos: '-top-1.5 -left-1.5 cursor-nwse-resize' },
-                          { h: 'ne', pos: '-top-1.5 -right-1.5 cursor-nesw-resize' },
-                          { h: 'se', pos: '-bottom-1.5 -right-1.5 cursor-nwse-resize' },
-                          { h: 'sw', pos: '-bottom-1.5 -left-1.5 cursor-nesw-resize' },
-                          {
-                            h: 'n',
-                            pos: '-top-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize',
-                          },
-                          {
-                            h: 's',
-                            pos: '-bottom-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize',
-                          },
-                          {
-                            h: 'e',
-                            pos: 'top-1/2 -translate-y-1/2 -right-1.5 cursor-ew-resize',
-                          },
-                          {
-                            h: 'w',
-                            pos: 'top-1/2 -translate-y-1/2 -left-1.5 cursor-ew-resize',
-                          },
-                        ] as const
-                      ).map(({ h, pos }) => (
-                        <div
-                          key={h}
-                          onMouseDown={(e) => {
+                          {/* 8 Resize Handles (Corners & Edges) */}
+                          {(
+                            [
+                              { h: 'nw', pos: '-top-1.5 -left-1.5 cursor-nwse-resize' },
+                              { h: 'ne', pos: '-top-1.5 -right-1.5 cursor-nesw-resize' },
+                              { h: 'se', pos: '-bottom-1.5 -right-1.5 cursor-nwse-resize' },
+                              { h: 'sw', pos: '-bottom-1.5 -left-1.5 cursor-nesw-resize' },
+                              {
+                                h: 'n',
+                                pos: '-top-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize',
+                              },
+                              {
+                                h: 's',
+                                pos: '-bottom-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize',
+                              },
+                              {
+                                h: 'e',
+                                pos: 'top-1/2 -translate-y-1/2 -right-1.5 cursor-ew-resize',
+                              },
+                              {
+                                h: 'w',
+                                pos: 'top-1/2 -translate-y-1/2 -left-1.5 cursor-ew-resize',
+                              },
+                            ] as const
+                          ).map(({ h, pos }) => (
+                            <div
+                              key={h}
+                              onMouseDown={(e) => {
+                                e.stopPropagation();
+                                setInteraction({
+                                  type: 'resize',
+                                  id: obj.id,
+                                  handle: h,
+                                  startMouseX: e.clientX,
+                                  startMouseY: e.clientY,
+                                  startX: obj.x,
+                                  startY: obj.y,
+                                  startW: obj.width,
+                                  startH: obj.height,
+                                });
+                              }}
+                              className={`pointer-events-auto absolute w-3 h-3 rounded-full bg-white border-2 border-indigo-600 shadow ${pos}`}
+                            />
+                          ))}
+                        </>
+                      )}
+
+                      {/* Interactive Crop Overlay & 8 Crop Handles */}
+                      {croppingObjectId === obj.id &&
+                        (() => {
+                          const c = obj.crop ?? { top: 0, right: 0, bottom: 0, left: 0 };
+                          const startCropDrag = (
+                            e: React.MouseEvent,
+                            handle: 'nw' | 'ne' | 'se' | 'sw' | 'n' | 's' | 'e' | 'w'
+                          ) => {
                             e.stopPropagation();
                             setInteraction({
-                              type: 'resize',
+                              type: 'crop',
                               id: obj.id,
-                              handle: h,
+                              handle,
                               startMouseX: e.clientX,
                               startMouseY: e.clientY,
-                              startX: obj.x,
-                              startY: obj.y,
-                              startW: obj.width,
-                              startH: obj.height,
+                              objW: obj.width,
+                              objH: obj.height,
+                              rotationDeg: renderTransform.rotationDeg,
+                              scaleX: flipScaleX,
+                              scaleY: renderTransform.scaleY,
+                              startCrop: { ...c },
                             });
-                          }}
-                          className={`pointer-events-auto absolute w-3 h-3 rounded-full bg-white border-2 border-indigo-600 shadow ${pos}`}
-                        />
-                      ))}
+                          };
+                          return (
+                            <div className="absolute inset-0 pointer-events-none z-40">
+                              {/* Dimmed outer cropped-out strips */}
+                              <div
+                                className="absolute left-0 right-0 top-0 bg-slate-900/55"
+                                style={{ height: `${c.top}%` }}
+                              />
+                              <div
+                                className="absolute left-0 right-0 bottom-0 bg-slate-900/55"
+                                style={{ height: `${c.bottom}%` }}
+                              />
+                              <div
+                                className="absolute left-0 bg-slate-900/55"
+                                style={{
+                                  top: `${c.top}%`,
+                                  bottom: `${c.bottom}%`,
+                                  width: `${c.left}%`,
+                                }}
+                              />
+                              <div
+                                className="absolute right-0 bg-slate-900/55"
+                                style={{
+                                  top: `${c.top}%`,
+                                  bottom: `${c.bottom}%`,
+                                  width: `${c.right}%`,
+                                }}
+                              />
+
+                              {/* Active Crop Box */}
+                              <div
+                                className="absolute border-2 border-emerald-400 shadow-[0_0_0_1px_rgba(15,23,42,0.5)]"
+                                style={{
+                                  top: `${c.top}%`,
+                                  right: `${c.right}%`,
+                                  bottom: `${c.bottom}%`,
+                                  left: `${c.left}%`,
+                                }}
+                              >
+                                {/* Rule of thirds subtle guides */}
+                                <div className="absolute inset-x-0 top-1/3 border-t border-white/30" />
+                                <div className="absolute inset-x-0 top-2/3 border-t border-white/30" />
+                                <div className="absolute inset-y-0 left-1/3 border-l border-white/30" />
+                                <div className="absolute inset-y-0 left-2/3 border-l border-white/30" />
+
+                                {/* 4 Edge Crop Bars */}
+                                <div
+                                  onMouseDown={(e) => startCropDrag(e, 'n')}
+                                  title="Üstten Kırp"
+                                  className="pointer-events-auto absolute -top-1.5 left-1/2 -translate-x-1/2 w-8 h-2.5 rounded-full bg-emerald-500 border-2 border-white shadow cursor-ns-resize"
+                                />
+                                <div
+                                  onMouseDown={(e) => startCropDrag(e, 's')}
+                                  title="Alttan Kırp"
+                                  className="pointer-events-auto absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-8 h-2.5 rounded-full bg-emerald-500 border-2 border-white shadow cursor-ns-resize"
+                                />
+                                <div
+                                  onMouseDown={(e) => startCropDrag(e, 'w')}
+                                  title="Soldan Kırp"
+                                  className="pointer-events-auto absolute top-1/2 -translate-y-1/2 -left-1.5 w-2.5 h-8 rounded-full bg-emerald-500 border-2 border-white shadow cursor-ew-resize"
+                                />
+                                <div
+                                  onMouseDown={(e) => startCropDrag(e, 'e')}
+                                  title="Sağdan Kırp"
+                                  className="pointer-events-auto absolute top-1/2 -translate-y-1/2 -right-1.5 w-2.5 h-8 rounded-full bg-emerald-500 border-2 border-white shadow cursor-ew-resize"
+                                />
+
+                                {/* 4 Corner Crop Handles */}
+                                {(
+                                  [
+                                    { h: 'nw', pos: '-top-2 -left-2 cursor-nwse-resize' },
+                                    { h: 'ne', pos: '-top-2 -right-2 cursor-nesw-resize' },
+                                    { h: 'se', pos: '-bottom-2 -right-2 cursor-nwse-resize' },
+                                    { h: 'sw', pos: '-bottom-2 -left-2 cursor-nesw-resize' },
+                                  ] as const
+                                ).map(({ h, pos }) => (
+                                  <div
+                                    key={`crop-${h}`}
+                                    onMouseDown={(e) => startCropDrag(e, h)}
+                                    className={`pointer-events-auto absolute w-3.5 h-3.5 rounded-sm bg-emerald-500 border-2 border-white shadow ${pos}`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
                     </div>
                   )}
                 </div>
@@ -2182,6 +2384,51 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                     : centerX > 620
                       ? { right: `${Math.max(8, LOGICAL_WIDTH - (centerX + halfAabbW))}px` }
                       : { left: `${centerX}px`, transform: 'translateX(-50%)' };
+
+                if (croppingObjectId === obj.id) {
+                  const c = obj.crop ?? { top: 0, right: 0, bottom: 0, left: 0 };
+                  const visW = Math.round(100 - c.left - c.right);
+                  const visH = Math.round(100 - c.top - c.bottom);
+                  return (
+                    <div
+                      key={`crop-bar-${obj.id}`}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      style={{
+                        top: `${barTop}px`,
+                        ...horizontalStyle,
+                      }}
+                      className="pointer-events-auto absolute flex items-center gap-1.5 bg-slate-900/95 backdrop-blur-md border border-emerald-500/50 rounded-lg px-2.5 py-1 shadow-xl whitespace-nowrap z-50 text-white"
+                    >
+                      <span className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-300 pr-1.5 border-r border-slate-700">
+                        <Crop className="w-3 h-3" />
+                        <span>Kırpma</span>
+                        <span className="font-mono text-slate-300 font-normal">
+                          %{visW}×%{visH}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setCroppingObjectId(null)}
+                        className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10.5px] font-bold transition-colors cursor-pointer"
+                        title="Kırpmayı Uygula (Enter / Esc)"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>Tamamla</span>
+                      </button>
+                      {(c.top > 0 || c.right > 0 || c.bottom > 0 || c.left > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateObject(obj.id, { crop: undefined }, true)}
+                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10.5px] font-semibold transition-colors cursor-pointer"
+                          title="Kırpmayı Sıfırla"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Sıfırla</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
 
                 return (
                   <div
@@ -2259,43 +2506,6 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                         </button>
                       </>
                     )}
-
-                    <button
-                      onClick={() => {
-                        const nextEnabled = !obj.motionPath?.enabled;
-                        onUpdateObject(
-                          obj.id,
-                          {
-                            motionPath: {
-                              enabled: nextEnabled,
-                              endX:
-                                obj.motionPath?.endX ??
-                                Math.min(LOGICAL_WIDTH - obj.width - 24, obj.x + 240),
-                              endY: obj.motionPath?.endY ?? obj.y,
-                              startTime: obj.motionPath?.startTime ?? 0,
-                              duration: obj.motionPath?.duration ?? Math.max(1.5, scene.duration - 0.5),
-                              curve: obj.motionPath?.curve ?? 'linear',
-                              autoFlipX:
-                                obj.motionPath?.autoFlipX ??
-                                (obj.category === 'characters' ? false : true),
-                              walkAlongPath:
-                                obj.motionPath?.walkAlongPath ??
-                                (obj.category === 'characters'),
-                            },
-                          },
-                          true
-                        );
-                      }}
-                      className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
-                        obj.motionPath?.enabled
-                          ? 'bg-amber-500 text-white hover:bg-amber-600'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'
-                      }`}
-                      title="Hareket Yolu (Motion Path) Ekle / Kaldır"
-                    >
-                      <Route className="w-3 h-3" />
-                      <span>Hareket Yolu</span>
-                    </button>
 
                     <div
                       className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200"
@@ -2589,6 +2799,51 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                   </div>
                 </div>
 
+                {/* Kırp (Crop) */}
+                {!targetObj.locked && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectObject(targetObj.id);
+                      setCroppingObjectId(targetObj.id);
+                      setCharContextMenu(null);
+                    }}
+                    className="w-full px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Crop className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Kırp (Crop)</span>
+                    </span>
+                    {targetObj.crop &&
+                      (targetObj.crop.top > 0 ||
+                        targetObj.crop.right > 0 ||
+                        targetObj.crop.bottom > 0 ||
+                        targetObj.crop.left > 0) && (
+                        <span className="text-[9.5px] px-1.5 rounded bg-emerald-100 text-emerald-700 font-bold">
+                          Aktif
+                        </span>
+                      )}
+                  </button>
+                )}
+                {!targetObj.locked &&
+                  targetObj.crop &&
+                  (targetObj.crop.top > 0 ||
+                    targetObj.crop.right > 0 ||
+                    targetObj.crop.bottom > 0 ||
+                    targetObj.crop.left > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateObject(targetObj.id, { crop: undefined }, true);
+                        setCharContextMenu(null);
+                      }}
+                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Kırpmayı Sıfırla</span>
+                    </button>
+                  )}
+
                 {/* Yatay Aynala */}
                 <button
                   type="button"
@@ -2836,6 +3091,51 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                     <span>Metni Düzenle</span>
                   </button>
                 )}
+
+                {/* Kırp (Crop) */}
+                {!targetObj.locked && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectObject(targetObj.id);
+                      setCroppingObjectId(targetObj.id);
+                      setObjectContextMenu(null);
+                    }}
+                    className="w-full px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Crop className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Kırp (Crop)</span>
+                    </span>
+                    {targetObj.crop &&
+                      (targetObj.crop.top > 0 ||
+                        targetObj.crop.right > 0 ||
+                        targetObj.crop.bottom > 0 ||
+                        targetObj.crop.left > 0) && (
+                        <span className="text-[9.5px] px-1.5 rounded bg-emerald-100 text-emerald-700 font-bold">
+                          Aktif
+                        </span>
+                      )}
+                  </button>
+                )}
+                {!targetObj.locked &&
+                  targetObj.crop &&
+                  (targetObj.crop.top > 0 ||
+                    targetObj.crop.right > 0 ||
+                    targetObj.crop.bottom > 0 ||
+                    targetObj.crop.left > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateObject(targetObj.id, { crop: undefined }, true);
+                        setObjectContextMenu(null);
+                      }}
+                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Kırpmayı Sıfırla</span>
+                    </button>
+                  )}
 
                 {/* Yatay Aynala */}
                 <button

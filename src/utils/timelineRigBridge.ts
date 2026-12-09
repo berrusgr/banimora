@@ -123,8 +123,8 @@ export function evaluateChannelKeyframes(
   }
   const sorted = needsSort
     ? [...keyframes].sort((a, b) =>
-        a.time !== b.time ? a.time - b.time : a.id.localeCompare(b.id)
-      )
+      a.time !== b.time ? a.time - b.time : a.id.localeCompare(b.id)
+    )
     : keyframes;
 
   if (currentTime <= sorted[0].time) {
@@ -344,14 +344,14 @@ export function evaluateMotionClipsToRigLayers(
     const intensity = clip.intensity ?? 1;
     const sampled = isPoseClip
       ? {
-          boneAngles: clip.poseBones ?? {},
-          bodyBobY: clip.poseBodyBobY,
-          ...inferPoseClipHandGestures(clip.poseId ?? clip.presetId),
-        }
+        boneAngles: clip.poseBones ?? {},
+        bodyBobY: clip.poseBodyBobY,
+        ...inferPoseClipHandGestures(clip.poseId ?? clip.presetId),
+      }
       : preset!.sample(
-          computeClipPhase01(clip, localTime, preset!.cyclesPerSec, preset!.oneShot),
-          intensity
-        );
+        computeClipPhase01(clip, localTime, preset!.cyclesPerSec, preset!.oneShot),
+        intensity
+      );
     const retargeted = retargetMotionSample(sampled, profile, { mirrored: clip.mirrored });
 
     if (
@@ -552,12 +552,12 @@ export function detectObjectMotionConflicts(
 export function evaluateCharacterTimelineForRig(
   obj:
     | (Pick<CanvasObject, 'timelineData'> &
-        Partial<
-          Pick<
-            CanvasObject,
-            'x' | 'y' | 'flipX' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'
-          >
-        >)
+      Partial<
+        Pick<
+          CanvasObject,
+          'x' | 'y' | 'flipX' | 'startTime' | 'motionPath' | 'characterConfig' | 'category'
+        >
+      >)
     | { timelineData?: CharacterTimelineData },
   currentTime: number,
   profile: CharacterRigProfile
@@ -628,11 +628,11 @@ export function evaluateCharacterTimelineForRig(
   );
   const activeLocomotionClip = !areLegsOverriddenByNonLocomotion
     ? (combinedClips ?? []).find((clip) => {
-        if (!activeLayerIds.has(`timeline-clip:${clip.id}`)) return false;
-        if (clip.id === 'motion-path-walk') return true;
-        const preset = getMotionPresetById(clip.presetId);
-        return Boolean(preset && preset.category === 'locomotion' && preset.id !== 'walk-side');
-      })
+      if (!activeLayerIds.has(`timeline-clip:${clip.id}`)) return false;
+      if (clip.id === 'motion-path-walk') return true;
+      const preset = getMotionPresetById(clip.presetId);
+      return Boolean(preset && preset.category === 'locomotion' && preset.id !== 'walk-side');
+    })
     : undefined;
 
   if (activeLocomotionClip) {
@@ -666,9 +666,11 @@ export function evaluateCharacterTimelineForRig(
           ? undefined
           : getMotionPresetById(activeExprClip.presetId)?.expressionHint);
     }
-    const activeLookClip = td.motionClips.find(
-      (clip) => activeLayerIds.has(`timeline-clip:${clip.id}`) && Boolean(clip.poseLookDirection)
-    );
+    const activeLookClip = [...td.motionClips]
+      .reverse()
+      .find(
+        (clip) => activeLayerIds.has(`timeline-clip:${clip.id}`) && Boolean(clip.poseLookDirection)
+      );
     if (activeLookClip?.poseLookDirection) {
       lookDirectionOverride = activeLookClip.poseLookDirection;
     }

@@ -952,6 +952,14 @@ export interface TableDataConfig {
 
 export type UploadedMediaKind = 'image' | 'video' | 'animation';
 
+export interface ObjectCropRect {
+  /** Yüzde cinsinden kırpma değerleri (0 - 95 arası) */
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 export interface CanvasObject {
   id: string;
   /** Sahneler arası aynı karakter kimliğini korumak için opsiyonel ortak kimlik */
@@ -978,6 +986,8 @@ export interface CanvasObject {
   fontFamily?: string;
   fontWeight?: 'normal' | 'semibold' | 'bold' | 'extrabold';
   flipX?: boolean;
+  /** İsteğe bağlı tahribatsız kırpma (crop) yüzdeleri */
+  crop?: ObjectCropRect;
   locked?: boolean;
   /** Adaptive Timeline: Nesneyi sahnede ve dışa aktarımda geçici olarak gizler */
   hidden?: boolean;

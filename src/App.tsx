@@ -1789,6 +1789,7 @@ function App() {
       {
         ...activeScene.camera,
         enabled: false,
+        movements: [],
       },
       true
     );

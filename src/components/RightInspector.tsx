@@ -524,11 +524,58 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   const [attachError, setAttachError] = useState<string | null>(null);
   const [selectedContinuitySceneIds, setSelectedContinuitySceneIds] = useState<string[]>([]);
   const [continuityFeedback, setContinuityFeedback] = useState<string | null>(null);
+  const [aspectLocked, setAspectLocked] = useState<boolean>(true);
+  const [widthDraft, setWidthDraft] = useState<string>('');
+  const [heightDraft, setHeightDraft] = useState<string>('');
 
   useEffect(() => {
     setSelectedContinuitySceneIds([]);
     setContinuityFeedback(null);
   }, [selectedObject?.id, scene.id]);
+
+  useEffect(() => {
+    if (!selectedObject) {
+      setWidthDraft('');
+      setHeightDraft('');
+      return;
+    }
+    setWidthDraft(String(Math.round(selectedObject.width)));
+    setHeightDraft(String(Math.round(selectedObject.height)));
+  }, [selectedObject?.id, selectedObject?.width, selectedObject?.height]);
+
+  const commitDimension = (axis: 'width' | 'height', rawValue: string) => {
+    if (!selectedObject) return;
+    const parsed = Number(rawValue.replace(',', '.').trim());
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setWidthDraft(String(Math.round(selectedObject.width)));
+      setHeightDraft(String(Math.round(selectedObject.height)));
+      return;
+    }
+    const clamped = Math.max(20, Math.round(parsed));
+    const currentW = Math.max(1, selectedObject.width);
+    const currentH = Math.max(1, selectedObject.height);
+    if (axis === 'width') {
+      if (aspectLocked) {
+        const nextH = Math.max(20, Math.round(clamped * (currentH / currentW)));
+        setWidthDraft(String(clamped));
+        setHeightDraft(String(nextH));
+        onUpdateObject(selectedObject.id, { width: clamped, height: nextH });
+      } else {
+        setWidthDraft(String(clamped));
+        onUpdateObject(selectedObject.id, { width: clamped });
+      }
+    } else {
+      if (aspectLocked) {
+        const nextW = Math.max(20, Math.round(clamped * (currentW / currentH)));
+        setWidthDraft(String(nextW));
+        setHeightDraft(String(clamped));
+        onUpdateObject(selectedObject.id, { width: nextW, height: clamped });
+      } else {
+        setHeightDraft(String(clamped));
+        onUpdateObject(selectedObject.id, { height: clamped });
+      }
+    }
+  };
 
   useEffect(() => {
     if (selectedMotionClipId) {
@@ -2002,34 +2049,73 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     className="w-16 bg-transparent text-right text-xs font-mono text-slate-900 focus:outline-none"
                   />
                 </label>
-                <label className="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
-                  <span className="text-[11px] font-mono text-slate-400">W</span>
-                  <input
-                    type="number"
-                    min={40}
-                    value={selectedObject.width}
-                    onChange={(e) =>
-                      onUpdateObject(selectedObject.id, {
-                        width: Math.max(40, Number(e.target.value)),
-                      })
+                <div className="col-span-2 flex items-center gap-1.5">
+                  <label className="flex-1 flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus-within:border-indigo-400">
+                    <span className="text-[11px] font-mono text-slate-400">W</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={widthDraft}
+                      onChange={(e) => {
+                        const cleaned = e.target.value.replace(/[^\d]/g, '');
+                        setWidthDraft(cleaned);
+                      }}
+                      onBlur={() => commitDimension('width', widthDraft)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitDimension('width', widthDraft);
+                          (e.currentTarget as HTMLInputElement).blur();
+                        } else if (e.key === 'Escape') {
+                          setWidthDraft(String(Math.round(selectedObject.width)));
+                          (e.currentTarget as HTMLInputElement).blur();
+                        }
+                      }}
+                      className="w-14 bg-transparent text-right text-xs font-mono text-slate-900 focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setAspectLocked((prev) => !prev)}
+                    title={
+                      aspectLocked
+                        ? 'En-Boy Oranı Kilitli (Orantılı Büyütme Açık) — Kapatmak için tıklayın'
+                        : 'En-Boy Oranı Serbest — Orantılı kilitlemek için tıklayın'
                     }
-                    className="w-16 bg-transparent text-right text-xs font-mono text-slate-900 focus:outline-none"
-                  />
-                </label>
-                <label className="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
-                  <span className="text-[11px] font-mono text-slate-400">H</span>
-                  <input
-                    type="number"
-                    min={40}
-                    value={selectedObject.height}
-                    onChange={(e) =>
-                      onUpdateObject(selectedObject.id, {
-                        height: Math.max(40, Number(e.target.value)),
-                      })
-                    }
-                    className="w-16 bg-transparent text-right text-xs font-mono text-slate-900 focus:outline-none"
-                  />
-                </label>
+                    className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${aspectLocked
+                        ? 'bg-indigo-50 border-indigo-200 text-indigo-600 hover:bg-indigo-100'
+                        : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                      }`}
+                  >
+                    {aspectLocked ? (
+                      <Lock className="w-3.5 h-3.5" />
+                    ) : (
+                      <Unlock className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <label className="flex-1 flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus-within:border-indigo-400">
+                    <span className="text-[11px] font-mono text-slate-400">H</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={heightDraft}
+                      onChange={(e) => {
+                        const cleaned = e.target.value.replace(/[^\d]/g, '');
+                        setHeightDraft(cleaned);
+                      }}
+                      onBlur={() => commitDimension('height', heightDraft)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitDimension('height', heightDraft);
+                          (e.currentTarget as HTMLInputElement).blur();
+                        } else if (e.key === 'Escape') {
+                          setHeightDraft(String(Math.round(selectedObject.height)));
+                          (e.currentTarget as HTMLInputElement).blur();
+                        }
+                      }}
+                      className="w-14 bg-transparent text-right text-xs font-mono text-slate-900 focus:outline-none"
+                    />
+                  </label>
+                </div>
               </div>
 
               {/* Rotation & Opacity Sliders */}
@@ -2059,7 +2145,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-600">Ölçek (Scale)</span>
                     <span className="font-mono font-semibold text-slate-900">
-                      {(selectedObject.scale ?? 1).toFixed(2)}x
+                      {(selectedObject.scaleX ?? selectedObject.scale ?? 1).toFixed(2)}x
                     </span>
                   </div>
                   <input
@@ -2067,12 +2153,15 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     min={0.25}
                     max={2.5}
                     step={0.05}
-                    value={selectedObject.scale ?? 1}
-                    onChange={(e) =>
+                    value={selectedObject.scaleX ?? selectedObject.scale ?? 1}
+                    onChange={(e) => {
+                      const nextScale = Number(e.target.value);
                       onUpdateObject(selectedObject.id, {
-                        scale: Number(e.target.value),
-                      })
-                    }
+                        scale: nextScale,
+                        scaleX: nextScale,
+                        scaleY: nextScale,
+                      });
+                    }}
                     className="w-full accent-indigo-600 cursor-pointer"
                   />
                 </div>
@@ -3406,11 +3495,11 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                             },
                             ...(nextClips
                               ? {
-                                  timelineData: {
-                                    ...selectedObject.timelineData,
-                                    motionClips: nextClips,
-                                  },
-                                }
+                                timelineData: {
+                                  ...selectedObject.timelineData,
+                                  motionClips: nextClips,
+                                },
+                              }
                               : {}),
                           });
                         }}
@@ -3426,58 +3515,109 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   })}
                 </div>
 
-                {/* Kafa & Bakış Yönü */}
-                <div className="pt-2 border-t border-indigo-200/70 space-y-1.5">
-                  <span className="text-[10.5px] font-bold text-indigo-950 block">
-                    Kafa &amp; Bakış Yönü
-                  </span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {HEAD_DIRECTION_OPTIONS.map((dir) => {
-                      const curDir = resolvedCharConfig.headDirection || 'center';
-                      const isActive = curDir === dir.id;
-                      return (
-                        <button
-                          key={dir.id}
-                          type="button"
-                          onClick={() => {
-                            const existingClips = selectedObject.timelineData?.motionClips;
-                            const nextClips = existingClips?.map((clip) => {
-                              const isTargetClip =
-                                clip.id === selectedMotionClipId ||
-                                (clip.enabled !== false &&
-                                  currentTime >= clip.startTime &&
-                                  currentTime <= clip.startTime + Math.max(0, clip.duration));
-                              return isTargetClip
-                                ? { ...clip, poseLookDirection: dir.id }
-                                : clip;
-                            });
-                            onUpdateObject(selectedObject.id, {
-                              characterConfig: {
-                                ...resolvedCharConfig,
-                                headDirection: dir.id,
-                              },
-                              ...(nextClips
-                                ? {
-                                    timelineData: {
-                                      ...selectedObject.timelineData,
-                                      motionClips: nextClips,
-                                    },
-                                  }
-                                : {}),
-                            });
-                          }}
-                          className={`py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${isActive
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-700'
-                            }`}
-                        >
-                          {dir.label}
-                        </button>
-                      );
-                    })}
+                {/* Kafa & Bakış Yönü (Karakterin Normal Yönü + Seçili Poz/Animasyon Yönü Ayrı) */}
+                <div className="pt-2 border-t border-indigo-200/70 space-y-2">
+                  <div className="space-y-1.5">
+                    <span className="text-[10.5px] font-bold text-indigo-950 block">
+                      Normal Kafa &amp; Bakış Yönü
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {HEAD_DIRECTION_OPTIONS.map((dir) => {
+                        const curDir = resolvedCharConfig.headDirection || 'center';
+                        const isActive = curDir === dir.id;
+                        return (
+                          <button
+                            key={dir.id}
+                            type="button"
+                            onClick={() => {
+                              onUpdateObject(selectedObject.id, {
+                                characterConfig: {
+                                  ...resolvedCharConfig,
+                                  headDirection: dir.id,
+                                },
+                              });
+                            }}
+                            className={`py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${isActive
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                              : 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-700'
+                              }`}
+                          >
+                            {dir.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
+                  {(() => {
+                    const clips = selectedObject.timelineData?.motionClips ?? [];
+                    const targetClip =
+                      clips.find((c) => c.id === selectedMotionClipId) ||
+                      [...clips]
+                        .reverse()
+                        .find(
+                          (c) =>
+                            c.enabled !== false &&
+                            currentTime >= c.startTime &&
+                            currentTime <= c.startTime + Math.max(0, c.duration)
+                        );
+                    if (!targetClip) return null;
+
+                    const updateClipLook = (nextDir: HeadDirectionType | undefined) => {
+                      const nextClips = clips.map((c) =>
+                        c.id === targetClip.id ? { ...c, poseLookDirection: nextDir } : c
+                      );
+                      onUpdateObject(selectedObject.id, {
+                        timelineData: {
+                          ...selectedObject.timelineData,
+                          motionClips: nextClips,
+                        },
+                      });
+                    };
+
+                    return (
+                      <div className="p-2 rounded-lg bg-amber-50/80 border border-amber-200/80 space-y-1.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-bold text-amber-950 truncate">
+                            {targetClip.clipKind === 'pose' ? 'Poz' : 'Animasyon'} Kafa Yönü:{' '}
+                            <span className="font-semibold text-amber-700">{targetClip.name}</span>
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => updateClipLook(undefined)}
+                            className={`py-1 px-1 rounded-md text-[9.5px] font-semibold border transition-all cursor-pointer ${!targetClip.poseLookDirection
+                                ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                                : 'bg-white hover:bg-amber-100/60 border-amber-200 text-slate-700'
+                              }`}
+                            title="Karakterin normal kafa yönünü kullan"
+                          >
+                            Normal
+                          </button>
+                          {HEAD_DIRECTION_OPTIONS.map((dir) => {
+                            const isClipDir = targetClip.poseLookDirection === dir.id;
+                            return (
+                              <button
+                                key={`clip-${dir.id}`}
+                                type="button"
+                                onClick={() => updateClipLook(dir.id)}
+                                className={`py-1 px-1 rounded-md text-[9.5px] font-semibold border transition-all cursor-pointer ${isClipDir
+                                    ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                                    : 'bg-white hover:bg-amber-100/60 border-amber-200 text-slate-700'
+                                  }`}
+                              >
+                                {dir.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   <p className="text-[10px] text-indigo-700/80 leading-snug">
-                    Yürüme sırasında karakter otomatik olarak gidiş yönüne döner; yürüyüş bitince bu bakış yönüne geri döner.
+                    Normal kafa yönü karakterin temel duruşudur. Poz veya animasyon klibi seçiliyse klibe özel kafa yönünü ayrı belirleyebilirsiniz.
                   </p>
                 </div>
               </div>

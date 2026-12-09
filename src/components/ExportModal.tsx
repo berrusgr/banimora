@@ -748,6 +748,21 @@ function renderSingleSceneToCanvas(
     const sy = renderTransform.scaleY;
     ctx.scale(sx, sy);
 
+    if (
+      obj.crop &&
+      (obj.crop.top > 0 || obj.crop.right > 0 || obj.crop.bottom > 0 || obj.crop.left > 0)
+    ) {
+      const leftPx = (Math.max(0, Math.min(95, obj.crop.left)) / 100) * obj.width;
+      const rightPx = (Math.max(0, Math.min(95, obj.crop.right)) / 100) * obj.width;
+      const topPx = (Math.max(0, Math.min(95, obj.crop.top)) / 100) * obj.height;
+      const bottomPx = (Math.max(0, Math.min(95, obj.crop.bottom)) / 100) * obj.height;
+      const clipW = Math.max(1, obj.width - leftPx - rightPx);
+      const clipH = Math.max(1, obj.height - topPx - bottomPx);
+      ctx.beginPath();
+      ctx.rect(-obj.width / 2 + leftPx, -obj.height / 2 + topPx, clipW, clipH);
+      ctx.clip();
+    }
+
     if (anim.drawProgress < 0.995) {
       ctx.beginPath();
       ctx.rect(

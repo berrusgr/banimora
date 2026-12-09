@@ -911,6 +911,7 @@ function App() {
       text: item.defaultText,
       fontSize: item.defaultFontSize,
       imageUrl: item.imageUrl,
+      model3d: item.model3d ? { ...item.model3d } : undefined,
       mediaKind: item.mediaKind,
       mediaDuration: item.mediaDuration,
       videoLoop: item.videoLoop,

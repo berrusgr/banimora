@@ -2178,6 +2178,174 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               </div>
             </DesignAccordionSection>
 
+            {/* 3D Model Açı & Otomatik Dönüş Ayarları */}
+            {selectedObject.model3d && (
+              <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-violet-950 flex items-center gap-1.5">
+                    <Box className="w-3.5 h-3.5 text-violet-600" />
+                    3D Model Açısı &amp; Dönüş
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateObject(selectedObject.id, {
+                        model3d: {
+                          ...selectedObject.model3d!,
+                          rotX: 15,
+                          rotY: -35,
+                          rotZ: 0,
+                          zoom: 1,
+                          autoSpinSpeed: 0,
+                        },
+                      })
+                    }
+                    className="text-[10px] font-semibold text-violet-700 hover:text-violet-900 flex items-center gap-1 cursor-pointer"
+                    title="Varsayılan 3D açıya dön"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Sıfırla
+                  </button>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-0.5">
+                    <span className="text-slate-600">Yatay Açı (Y Ekseni)</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {Math.round(selectedObject.model3d.rotY ?? -35)}°
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-180}
+                    max={180}
+                    value={selectedObject.model3d.rotY ?? -35}
+                    onChange={(e) =>
+                      onUpdateObject(selectedObject.id, {
+                        model3d: {
+                          ...selectedObject.model3d!,
+                          rotY: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full accent-violet-600 cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-0.5">
+                    <span className="text-slate-600">Dikey Eğim (X Ekseni)</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {Math.round(selectedObject.model3d.rotX ?? 15)}°
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-60}
+                    max={60}
+                    value={selectedObject.model3d.rotX ?? 15}
+                    onChange={(e) =>
+                      onUpdateObject(selectedObject.id, {
+                        model3d: {
+                          ...selectedObject.model3d!,
+                          rotX: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full accent-violet-600 cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-0.5">
+                    <span className="text-slate-600">Yan Eğim (Z Ekseni)</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {Math.round(selectedObject.model3d.rotZ ?? 0)}°
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-180}
+                    max={180}
+                    value={selectedObject.model3d.rotZ ?? 0}
+                    onChange={(e) =>
+                      onUpdateObject(selectedObject.id, {
+                        model3d: {
+                          ...selectedObject.model3d!,
+                          rotZ: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full accent-violet-600 cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-0.5">
+                    <span className="text-slate-600">3D Yakınlaştırma</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {(selectedObject.model3d.zoom ?? 1).toFixed(2)}x
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={2}
+                    step={0.05}
+                    value={selectedObject.model3d.zoom ?? 1}
+                    onChange={(e) =>
+                      onUpdateObject(selectedObject.id, {
+                        model3d: {
+                          ...selectedObject.model3d!,
+                          zoom: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full accent-violet-600 cursor-pointer"
+                  />
+                </div>
+
+                <div className="pt-1 border-t border-violet-200/70 space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-700 block">
+                    Otomatik 360° Dönüş (Oynatma &amp; MP4)
+                  </span>
+                  <div className="grid grid-cols-4 gap-1">
+                    {(
+                      [
+                        { v: 0, label: 'Kapalı' },
+                        { v: 30, label: 'Yavaş' },
+                        { v: 60, label: 'Orta' },
+                        { v: 120, label: 'Hızlı' },
+                      ] as const
+                    ).map((opt) => {
+                      const isCur = (selectedObject.model3d?.autoSpinSpeed ?? 0) === opt.v;
+                      return (
+                        <button
+                          key={opt.v}
+                          type="button"
+                          onClick={() =>
+                            onUpdateObject(selectedObject.id, {
+                              model3d: {
+                                ...selectedObject.model3d!,
+                                autoSpinSpeed: opt.v,
+                              },
+                            })
+                          }
+                          className={`py-1 px-1 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer ${
+                            isCur
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-white text-slate-600 border-violet-200 hover:bg-violet-100/60'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Karaktere Bağla (Faz 4A Socket Bağlantısı) */}
             {(() => {
               const attachableChars = scene.objects.filter((o) => {

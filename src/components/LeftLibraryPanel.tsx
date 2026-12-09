@@ -633,43 +633,49 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
                   className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none transition-colors"
                 />
               </div>
-              {(isSearchFocused || searchQuery.trim().length > 0) &&
-                activeCategory === 'objects' && (
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {(
-                      [
-                        { id: 'all', label: 'Tümü' },
-                        { id: 'tech-frames', label: 'Teknoloji & Çerçeveler' },
-                        { id: 'numbers', label: 'Sayılar & Temel' },
-                        { id: 'algebra', label: 'Cebir & Denklem' },
-                        { id: 'geometry', label: 'Geometri' },
-                        { id: 'tools', label: 'Çizim & Ölçüm' },
-                        { id: 'daily-life', label: 'Günlük Yaşam' },
-                        { id: 'trigonometry', label: 'Trigonometri' },
-                        { id: 'functions', label: 'Fonksiyonlar' },
-                        { id: 'probability', label: 'Olasılık & İstatistik' },
-                        { id: 'sequences', label: 'Üstel & Diziler' },
-                      ] as const
-                    ).map((t) => {
-                      const isAct = activeMathTopic === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => setActiveMathTopic(t.id)}
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer border ${
-                            isAct
-                              ? 'bg-indigo-100 text-indigo-700 border-indigo-300'
+              {activeCategory === 'objects' && (
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {(
+                    [
+                      { id: 'all', label: 'Tümü' },
+                      { id: '3d-models', label: '🧊 3D Modeller' },
+                      { id: 'tech-frames', label: 'Teknoloji & Çerçeveler' },
+                      { id: 'geometry', label: 'Geometri' },
+                      ...(isSearchFocused || searchQuery.trim().length > 0
+                        ? ([
+                            { id: 'numbers', label: 'Sayılar & Temel' },
+                            { id: 'algebra', label: 'Cebir & Denklem' },
+                            { id: 'tools', label: 'Çizim & Ölçüm' },
+                            { id: 'daily-life', label: 'Günlük Yaşam' },
+                            { id: 'trigonometry', label: 'Trigonometri' },
+                            { id: 'functions', label: 'Fonksiyonlar' },
+                            { id: 'probability', label: 'Olasılık & İstatistik' },
+                            { id: 'sequences', label: 'Üstel & Diziler' },
+                          ] as const)
+                        : []),
+                    ] as const
+                  ).map((t) => {
+                    const isAct = activeMathTopic === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setActiveMathTopic(t.id)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer border ${
+                          isAct
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : t.id === '3d-models'
+                              ? 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          {t.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {(isSearchFocused || searchQuery.trim().length > 0) &&
                 activeCategory === 'elements' && (
                   <div className="flex flex-wrap gap-1 pt-0.5">
@@ -818,6 +824,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
                           }
                           animTime={0}
                           imageUrl={item.imageUrl}
+                          model3d={item.model3d}
                           mediaKind={item.mediaKind}
                           chartData={item.chartData}
                           chartPalette={item.chartPalette}

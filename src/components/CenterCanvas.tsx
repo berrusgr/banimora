@@ -60,6 +60,12 @@ import {
   resolveParentCharacterSocketTransform,
   resolveSceneObjectRenderTransform,
 } from '../utils/sceneAttachmentResolver';
+import {
+  extractSvgColorGroups,
+  isEditableSvgUrl,
+  loadSvgMarkupCached,
+  type SvgColorGroup,
+} from '../utils/svgColorPalette';
 import { buildCharacterRigProfile } from '../rig/rigProfiles';
 import { evaluateCharacterTimelineForRig } from '../utils/timelineRigBridge';
 
@@ -319,7 +325,54 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   // Interactive object crop mode on canvas
   const [croppingObjectId, setCroppingObjectId] = useState<string | null>(null);
+  // Floating quick-bar color palette state
+  const [selectedSvgColorGroups, setSelectedSvgColorGroups] = useState<SvgColorGroup[]>([]);
+  const [activeColorSlot, setActiveColorSlot] = useState<{
+    kind: 'primary' | 'secondary' | 'svg';
+    key: string;
+    label: string;
+    originalHex: string;
+  } | null>(null);
   const clickStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
+
+  const singleSelectedForColor = selectedObjectId
+    ? scene.objects.find((o) => o.id === selectedObjectId) ?? null
+    : null;
+
+  useEffect(() => {
+    setActiveColorSlot(null);
+    const imgUrl = singleSelectedForColor?.imageUrl;
+    if (!singleSelectedForColor || !imgUrl || !isEditableSvgUrl(imgUrl)) {
+      setSelectedSvgColorGroups([]);
+      return;
+    }
+    let cancelled = false;
+    void loadSvgMarkupCached(imgUrl).then((markup) => {
+      if (cancelled) return;
+      if (!markup) {
+        setSelectedSvgColorGroups([]);
+        return;
+      }
+      setSelectedSvgColorGroups(extractSvgColorGroups(markup, 6));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [singleSelectedForColor?.id, singleSelectedForColor?.imageUrl]);
+
+  useEffect(() => {
+    if (!activeColorSlot) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveColorSlot(null);
+    };
+    const handleOutside = () => setActiveColorSlot(null);
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('mousedown', handleOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('mousedown', handleOutside);
+    };
+  }, [activeColorSlot]);
 
   useEffect(() => {
     if (!croppingObjectId) return;
@@ -1992,6 +2045,8 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                                     drawProgress={uAnim.drawProgress}
                                     characterConfig={underObj.characterConfig}
                                     imageUrl={underObj.imageUrl}
+                                    svgColorOverrides={underObj.svgColorOverrides}
+                                    model3d={underObj.model3d}
                                     mediaKind={underObj.mediaKind}
                                     objectStartTime={underObj.startTime}
                                     isPlaying={isPlaying}
@@ -2023,6 +2078,8 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                     characterConfig={effectiveCharConfig}
                     timelineRig={timelineRig}
                     imageUrl={obj.imageUrl}
+                    svgColorOverrides={obj.svgColorOverrides}
+                    model3d={obj.model3d}
                     mediaKind={obj.mediaKind}
                     objectStartTime={obj.startTime}
                     isPlaying={isPlaying}
@@ -2552,6 +2609,190 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                     <span className="text-[10px] font-bold text-indigo-700 px-1.5 border-r border-slate-200">
                       {obj.name}
                     </span>
+
+                    {/* Quick Color Swatch Circles for Editable Regions */}
+                    {obj.category !== 'characters' &&
+                      !obj.locked &&
+                      (() => {
+                        const slots: Array<{
+                          kind: 'primary' | 'secondary' | 'svg';
+                          key: string;
+                          label: string;
+                          hex: string;
+                          originalHex: string;
+                        }> = [];
+
+                        if (obj.imageUrl && isEditableSvgUrl(obj.imageUrl) && selectedSvgColorGroups.length > 0) {
+                          selectedSvgColorGroups.forEach((grp, idx) => {
+                            slots.push({
+                              kind: 'svg',
+                              key: grp.id,
+                              label: `Renk ${idx + 1}`,
+                              hex: obj.svgColorOverrides?.[grp.id] || grp.representativeHex,
+                              originalHex: grp.representativeHex,
+                            });
+                          });
+                        } else if (!obj.imageUrl) {
+                          if (obj.color) {
+                            slots.push({
+                              kind: 'primary',
+                              key: 'primary',
+                              label: 'Ana Renk',
+                              hex: obj.color,
+                              originalHex: obj.color,
+                            });
+                          }
+                          if (obj.secondaryColor) {
+                            slots.push({
+                              kind: 'secondary',
+                              key: 'secondary',
+                              label: 'İkincil Renk',
+                              hex: obj.secondaryColor,
+                              originalHex: obj.secondaryColor,
+                            });
+                          }
+                        }
+
+                        if (slots.length === 0) return null;
+
+                        const PRESET_SWATCHES = [
+                          '#1e293b', '#475569', '#94a3b8', '#f8fafc', '#ef4444', '#f97316',
+                          '#f59e0b', '#eab308', '#84cc16', '#16a34a', '#14b8a6', '#06b6d4',
+                          '#3b82f6', '#2563eb', '#6366f1', '#8b5cf6', '#ec4899', '#92400e',
+                        ];
+
+                        const applySlotColor = (nextHex: string) => {
+                          if (!activeColorSlot) return;
+                          if (activeColorSlot.kind === 'primary') {
+                            onUpdateObject(obj.id, { color: nextHex }, true);
+                          } else if (activeColorSlot.kind === 'secondary') {
+                            onUpdateObject(obj.id, { secondaryColor: nextHex }, true);
+                          } else {
+                            const nextOverrides = {
+                              ...(obj.svgColorOverrides || {}),
+                              [activeColorSlot.key]: nextHex,
+                            };
+                            onUpdateObject(obj.id, { svgColorOverrides: nextOverrides }, true);
+                          }
+                        };
+
+                        const currentActiveHex = activeColorSlot
+                          ? slots.find(
+                              (s) => s.kind === activeColorSlot.kind && s.key === activeColorSlot.key
+                            )?.hex || activeColorSlot.originalHex
+                          : '#3b82f6';
+
+                        return (
+                          <div className="relative flex items-center gap-1 px-1.5 border-r border-slate-200">
+                            {slots.map((slot) => {
+                              const isOpen =
+                                activeColorSlot?.kind === slot.kind &&
+                                activeColorSlot?.key === slot.key;
+                              return (
+                                <button
+                                  key={`${slot.kind}-${slot.key}`}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveColorSlot(
+                                      isOpen
+                                        ? null
+                                        : {
+                                            kind: slot.kind,
+                                            key: slot.key,
+                                            label: slot.label,
+                                            originalHex: slot.originalHex,
+                                          }
+                                    );
+                                  }}
+                                  title={`${slot.label} Değiştir (${slot.hex})`}
+                                  className={`w-4 h-4 rounded-full border-2 border-white shadow-xs transition-transform hover:scale-115 cursor-pointer ${
+                                    isOpen ? 'ring-2 ring-indigo-600 scale-115' : 'ring-1 ring-slate-300'
+                                  }`}
+                                  style={{ backgroundColor: slot.hex }}
+                                />
+                              );
+                            })}
+
+                            {activeColorSlot && (
+                              <div
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute top-full left-0 mt-2 w-56 rounded-xl bg-white/98 backdrop-blur-md border border-slate-200 shadow-2xl p-2.5 z-[70] whitespace-normal"
+                              >
+                                <div className="flex items-center justify-between gap-1 mb-2">
+                                  <span className="text-[11px] font-bold text-slate-800">
+                                    {activeColorSlot.label}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-mono text-slate-500 uppercase">
+                                      {currentActiveHex}
+                                    </span>
+                                    {activeColorSlot.kind === 'svg' &&
+                                      obj.svgColorOverrides?.[activeColorSlot.key] && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const next = { ...(obj.svgColorOverrides || {}) };
+                                            delete next[activeColorSlot.key];
+                                            onUpdateObject(
+                                              obj.id,
+                                              {
+                                                svgColorOverrides:
+                                                  Object.keys(next).length > 0 ? next : undefined,
+                                              },
+                                              true
+                                            );
+                                          }}
+                                          className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                                          title="Orijinal renge dön"
+                                        >
+                                          Sıfırla
+                                        </button>
+                                      )}
+                                  </div>
+                                </div>
+
+                                <div className="grid grid-cols-6 gap-1.5 mb-2.5">
+                                  {PRESET_SWATCHES.map((sw) => {
+                                    const isCur = currentActiveHex.toLowerCase() === sw.toLowerCase();
+                                    return (
+                                      <button
+                                        key={sw}
+                                        type="button"
+                                        onClick={() => applySlotColor(sw)}
+                                        className={`w-6 h-6 rounded-full border transition-transform hover:scale-110 cursor-pointer ${
+                                          isCur
+                                            ? 'ring-2 ring-indigo-600 ring-offset-1 border-white'
+                                            : 'border-slate-200'
+                                        }`}
+                                        style={{ backgroundColor: sw }}
+                                        title={sw}
+                                      />
+                                    );
+                                  })}
+                                </div>
+
+                                <label className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 cursor-pointer transition-colors">
+                                  <span className="text-[11px] font-semibold text-slate-700">
+                                    Özel Renk Seç
+                                  </span>
+                                  <input
+                                    type="color"
+                                    value={
+                                      /^#[0-9a-fA-F]{6}$/.test(currentActiveHex)
+                                        ? currentActiveHex
+                                        : '#3b82f6'
+                                    }
+                                    onChange={(e) => applySlotColor(e.target.value)}
+                                    className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer p-0"
+                                  />
+                                </label>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                     {resolveObjectAssetClass(obj) === 'composite' && selectedPartId && (
                       <button

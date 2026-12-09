@@ -22,6 +22,14 @@ import {
   isVideoMediaUrl,
 } from '../utils/uploadedMediaHelpers';
 import {
+  getCachedSvgMarkupSync,
+  isEditableSvgUrl,
+  recolorSvgMarkupToDataUrl,
+  resolveRecoloredSvgDataUrl,
+} from '../utils/svgColorPalette';
+import { Model3DCanvas } from '../components/Model3DCanvas';
+import type { Model3DConfig } from '../types/studio';
+import {
   ArticulatedCharacterRig,
   DEFAULT_CHARACTER_CONFIGS,
 } from '../components/ArticulatedCharacterRig';
@@ -93,6 +101,27 @@ export const LIBRARY_ITEMS: LibraryAssetItem[] = [
     defaultColor: '#334155',
     defaultSecondaryColor: '#d97706',
     trackColor: '#0ea5e9',
+  },
+  // 3D MODELLER (GLB - THREE.JS)
+  {
+    id: 'obj-3d-sandalye',
+    name: '3D Sandalye',
+    subtitle: 'Etkileşimli 3D Model (.glb)',
+    category: 'objects',
+    topic: '3d-models',
+    defaultWidth: 210,
+    defaultHeight: 210,
+    defaultColor: '#6366f1',
+    defaultSecondaryColor: '#94a3b8',
+    model3d: {
+      modelUrl: './models/sandalye-3d.glb',
+      rotX: 15,
+      rotY: -35,
+      rotZ: 0,
+      zoom: 1,
+      autoSpinSpeed: 0,
+    },
+    trackColor: '#6366f1',
   },
   // ============================================================================
   // 1. SLENDER PRO CHARACTER GROUP (MATCHING UPLOADED IMAGE 3: MAN WITH CLIPBOARD, WOMAN, SENIOR, YOUTH, CHILD)
@@ -1933,6 +1962,8 @@ interface VectorRendererProps {
   drawProgress?: number;
   characterConfig?: CharacterConfig;
   imageUrl?: string;
+  svgColorOverrides?: Record<string, string>;
+  model3d?: Model3DConfig;
   mediaKind?: UploadedMediaKind;
   objectStartTime?: number;
   isPlaying?: boolean;
@@ -2011,6 +2042,48 @@ const SyncedStageVideo: React.FC<{
   );
 };
 
+const RecolorableSvgImage: React.FC<{
+  src?: string;
+  alt: string;
+  overrides?: Record<string, string>;
+}> = ({ src, alt, overrides }) => {
+  const hasOverrides = Boolean(
+    src && overrides && Object.keys(overrides).length > 0 && isEditableSvgUrl(src)
+  );
+  const overrideKey = hasOverrides ? JSON.stringify(overrides) : '';
+  const syncResolved = React.useMemo(() => {
+    if (!hasOverrides || !src || !overrides) return src;
+    const cachedMarkup = getCachedSvgMarkupSync(src);
+    if (!cachedMarkup) return null;
+    return recolorSvgMarkupToDataUrl(cachedMarkup, overrides);
+  }, [hasOverrides, src, overrideKey]);
+
+  const [asyncResolved, setAsyncResolved] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!hasOverrides || !src || !overrides || syncResolved) {
+      setAsyncResolved(null);
+      return;
+    }
+    let cancelled = false;
+    void resolveRecoloredSvgDataUrl(src, overrides).then((nextUrl) => {
+      if (!cancelled) setAsyncResolved(nextUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasOverrides, src, overrideKey, syncResolved]);
+
+  return (
+    <img
+      src={syncResolved || asyncResolved || src}
+      alt={alt}
+      className="w-full h-full object-contain pointer-events-none select-none rounded-md"
+      draggable={false}
+    />
+  );
+};
+
 export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
   assetId,
   color,
@@ -2023,6 +2096,8 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
   drawProgress = 1,
   characterConfig,
   imageUrl,
+  svgColorOverrides,
+  model3d,
   mediaKind,
   objectStartTime = 0,
   isPlaying = false,
@@ -2060,6 +2135,15 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
   const resolvedCharConfig = characterConfig || fallbackCharConfig;
 
   const renderContent = () => {
+    if (model3d?.modelUrl) {
+      return (
+        <Model3DCanvas
+          config={model3d}
+          animTime={Math.max(0, animTime - objectStartTime)}
+        />
+      );
+    }
+
     if (imageUrl || assetId === 'obj-uploaded-image') {
       if (isVideoMediaUrl(imageUrl, mediaKind)) {
         return (
@@ -2074,11 +2158,10 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
         );
       }
       return (
-        <img
+        <RecolorableSvgImage
           src={imageUrl}
           alt={text || 'Yüklenen Nesne'}
-          className="w-full h-full object-contain pointer-events-none select-none rounded-md"
-          draggable={false}
+          overrides={svgColorOverrides}
         />
       );
     }

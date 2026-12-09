@@ -13,12 +13,14 @@
     "@dicebear/core": "^9.4.3",
     "@supabase/supabase-js": "^2.119.0",
     "@types/katex": "^0.16.8",
+    "@types/three": "^0.187.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.16.0",
     "mp4-muxer": "^5.2.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "roughjs": "^4.6.6"
+    "roughjs": "^4.6.6",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

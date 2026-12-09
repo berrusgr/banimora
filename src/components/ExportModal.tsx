@@ -46,6 +46,11 @@ import {
   isAnimatedSvgDataUrl,
   LiveAnimatedSvgSampler,
 } from '../utils/animatedSvgExport';
+import { resolveRecoloredSvgDataUrl } from '../utils/svgColorPalette';
+import {
+  loadNormalizedGlbModel,
+  renderModel3DToOffscreenCanvas,
+} from '../utils/model3dRenderer';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -60,7 +65,7 @@ interface ExportModalProps {
 interface RasterizedCache {
   bgImages: Map<string, HTMLImageElement>;
   staticObjectImages: Map<string, HTMLImageElement>;
-  liveFrameImages: Map<string, HTMLImageElement>;
+  liveFrameImages: Map<string, HTMLImageElement | HTMLCanvasElement>;
   videoElements: Map<string, HTMLVideoElement>;
   animatedSvgSamplers: Map<string, LiveAnimatedSvgSampler>;
 }
@@ -168,7 +173,7 @@ function extractSvgDataUrl(markup: string, width: number, height: number): strin
 async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
   const bgImages = new Map<string, HTMLImageElement>();
   const staticObjectImages = new Map<string, HTMLImageElement>();
-  const liveFrameImages = new Map<string, HTMLImageElement>();
+  const liveFrameImages = new Map<string, HTMLImageElement | HTMLCanvasElement>();
   const videoElements = new Map<string, HTMLVideoElement>();
   const animatedSvgSamplers = new Map<string, LiveAnimatedSvgSampler>();
 
@@ -202,6 +207,11 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
         }
       }
 
+      if (obj.model3d?.modelUrl) {
+        await loadNormalizedGlbModel(obj.model3d.modelUrl);
+        continue;
+      }
+
       if (obj.imageUrl) {
         if (isVideoMediaUrl(obj.imageUrl, obj.mediaKind)) {
           if (!videoElements.has(obj.id)) {
@@ -223,7 +233,11 @@ async function buildRasterCache(scenes: Scene[]): Promise<RasterizedCache> {
         }
         if (!staticObjectImages.has(obj.id)) {
           try {
-            const img = await loadImage(obj.imageUrl);
+            const effectiveUrl =
+              obj.svgColorOverrides && Object.keys(obj.svgColorOverrides).length > 0
+                ? await resolveRecoloredSvgDataUrl(obj.imageUrl, obj.svgColorOverrides)
+                : obj.imageUrl;
+            const img = await loadImage(effectiveUrl);
             staticObjectImages.set(obj.id, img);
           } catch {
             // Ignore broken object image
@@ -294,6 +308,27 @@ async function prepareSceneDynamicRasters(
   const boundSocketsByChar = buildBoundHandSocketsMap(scene.objects);
 
   for (const obj of scene.objects) {
+    if (obj.model3d?.modelUrl) {
+      const anim = computeObjectAnimation(obj, localTime, true);
+      if (anim.isVisible && anim.opacity > 0.01) {
+        const m3d = obj.model3d;
+        tasks.push(
+          (async () => {
+            const canvas = await renderModel3DToOffscreenCanvas(
+              m3d,
+              Math.round(obj.width * 2),
+              Math.round(obj.height * 2),
+              Math.max(0, localTime - obj.startTime)
+            );
+            if (canvas) {
+              cache.liveFrameImages.set(`${scene.id}:${obj.id}`, canvas);
+            }
+          })()
+        );
+      }
+      continue;
+    }
+
     if (obj.imageUrl) {
       const vid = cache.videoElements.get(obj.id);
       if (vid) {

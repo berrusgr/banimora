@@ -512,7 +512,8 @@ export type MathTopicCategory =
   | 'functions'
   | 'probability'
   | 'sequences'
-  | 'tech-frames';
+  | 'tech-frames'
+  | '3d-models';
 
 export interface MathAssetDefinition {
   id: VectorAssetId;
@@ -662,6 +663,7 @@ export type VectorAssetId =
   | 'obj-cerceve-telefon'
   | 'obj-cerceve-laptop'
   | 'obj-cerceve-tarayici'
+  | 'obj-3d-sandalye'
   // Math Static Assets (Sabit Varlıklar)
   | 'math-static-square'
   | 'math-static-triangle'
@@ -1029,6 +1031,21 @@ export interface ObjectCropRect {
   left: number;
 }
 
+export interface Model3DConfig {
+  /** .glb model dosyası yolu veya DataURL */
+  modelUrl: string;
+  /** X ekseni dikey eğim açısı (derece, -60..60) */
+  rotX?: number;
+  /** Y ekseni yatay dönüş açısı (derece, -180..180) */
+  rotY?: number;
+  /** Z ekseni yan eğim açısı (derece, -180..180) */
+  rotZ?: number;
+  /** Yakınlaştırma çarpanı (0.5..2.0, varsayılan 1) */
+  zoom?: number;
+  /** Oynatma / dışa aktarım sırasında Y ekseninde otomatik dönme hızı (derece/sn) */
+  autoSpinSpeed?: number;
+}
+
 export interface CanvasObject {
   id: string;
   /** Sahneler arası aynı karakter kimliğini korumak için opsiyonel ortak kimlik */
@@ -1057,6 +1074,8 @@ export interface CanvasObject {
   flipX?: boolean;
   /** İsteğe bağlı tahribatsız kırpma (crop) yüzdeleri */
   crop?: ObjectCropRect;
+  /** Vektörel SVG nesnelerinde renk katmanı özelleştirmeleri (orijinalHex -> yeniHex) */
+  svgColorOverrides?: Record<string, string>;
   locked?: boolean;
   /** Adaptive Timeline: Nesneyi sahnede ve dışa aktarımda geçici olarak gizler */
   hidden?: boolean;
@@ -1068,6 +1087,7 @@ export interface CanvasObject {
   timelineData?: CharacterTimelineData;
   // Uploaded external image / video / animation URL or DataURL
   imageUrl?: string;
+  model3d?: Model3DConfig;
   mediaKind?: UploadedMediaKind;
   mediaDuration?: number;
   videoLoop?: boolean;
@@ -1329,6 +1349,7 @@ export interface LibraryAssetItem {
   defaultFontSize?: number;
   trackColor: string;
   imageUrl?: string;
+  model3d?: Model3DConfig;
   mediaKind?: UploadedMediaKind;
   mediaDuration?: number;
   videoLoop?: boolean;

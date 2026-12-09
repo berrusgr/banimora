@@ -774,6 +774,62 @@ function renderSingleSceneToCanvas(
       ctx.clip();
     }
 
+    // Live 2.6x Magnifying Glass Lens Effect (samples underlying canvas pixels!)
+    if (obj.assetId === 'el-anim-magnifying-glass') {
+      const MAG_FACTOR = 2.6;
+      const lensLocalX = (0.42 - 0.5) * obj.width;
+      const lensLocalY = (0.42 - 0.5) * obj.height;
+      const lensLocalRx = 0.305 * obj.width;
+      const lensLocalRy = 0.305 * obj.height;
+
+      const mat = ctx.getTransform();
+      const centerPt = mat.transformPoint(new DOMPoint(lensLocalX, lensLocalY));
+      const edgeXPt = mat.transformPoint(new DOMPoint(lensLocalX + lensLocalRx, lensLocalY));
+      const edgeYPt = mat.transformPoint(new DOMPoint(lensLocalX, lensLocalY + lensLocalRy));
+      const canvasRx = Math.hypot(edgeXPt.x - centerPt.x, edgeXPt.y - centerPt.y);
+      const canvasRy = Math.hypot(edgeYPt.x - centerPt.x, edgeYPt.y - centerPt.y);
+      const canvasR = Math.max(4, Math.max(canvasRx, canvasRy));
+
+      const srcW = (canvasR * 2) / MAG_FACTOR;
+      const srcH = (canvasR * 2) / MAG_FACTOR;
+      const srcX = centerPt.x - srcW / 2;
+      const srcY = centerPt.y - srcH / 2;
+
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = Math.max(2, Math.ceil(canvasR * 2));
+      snapCanvas.height = Math.max(2, Math.ceil(canvasR * 2));
+      const snapCtx = snapCanvas.getContext('2d');
+      if (snapCtx) {
+        snapCtx.imageSmoothingEnabled = true;
+        snapCtx.imageSmoothingQuality = 'high';
+        snapCtx.drawImage(
+          ctx.canvas,
+          srcX,
+          srcY,
+          srcW,
+          srcH,
+          0,
+          0,
+          snapCanvas.width,
+          snapCanvas.height
+        );
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(lensLocalX, lensLocalY, lensLocalRx, lensLocalRy, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(
+          snapCanvas,
+          centerPt.x - canvasR,
+          centerPt.y - canvasR,
+          canvasR * 2,
+          canvasR * 2
+        );
+        ctx.restore();
+      }
+    }
+
     const liveImg = cache.liveFrameImages.get(`${scene.id}:${obj.id}`);
     const videoEl = cache.videoElements.get(obj.id);
     const staticImg = cache.staticObjectImages.get(obj.id);

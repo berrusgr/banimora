@@ -1,15 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  ChevronRight,
   Cloud,
   CloudUpload,
+  Copy,
+  FileJson,
+  Film,
   FolderOpen,
   HardDrive,
   Layers,
   Loader2,
   LogOut,
+  MoreVertical,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -18,6 +24,9 @@ import {
   X,
 } from 'lucide-react';
 import { BanimoraLogo } from './BanimoraLogo';
+import { VectorAssetRenderer } from '../data/libraryAssets';
+import { LocalProjectRepository } from '../utils/localProjectRepository';
+import type { Scene } from '../types/studio';
 import type {
   CombinedProjectEntry,
   CombinedSyncStatus,
@@ -44,6 +53,10 @@ export interface DashboardPageProps {
   onRefresh: () => void;
   onNewProject: () => void;
   onOpenProject: (entry: CombinedProjectEntry) => void;
+  onPreviewProject?: (entry: CombinedProjectEntry) => void;
+  onExportVideo?: (entry: CombinedProjectEntry) => void;
+  onDownloadJson?: (entry: CombinedProjectEntry) => void;
+  onDuplicateProject?: (entry: CombinedProjectEntry) => void;
   onSaveToCloud: (entry: CombinedProjectEntry) => void;
   onRenameProject: (
     entry: CombinedProjectEntry,
@@ -103,15 +116,25 @@ function formatUpdatedAt(iso: string): string {
   if (Number.isNaN(date.getTime())) return iso;
   try {
     return new Intl.DateTimeFormat('tr-TR', {
-      day: '2-digit',
+      day: 'numeric',
       month: 'short',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
     }).format(date);
   } catch {
-    return date.toLocaleString();
+    return date.toLocaleDateString();
   }
+}
+
+function formatDurationMmSs(totalSec: number): string {
+  const safe = Math.max(0, Math.round(totalSec));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+interface ProjectPreviewMeta {
+  scenes: Scene[];
+  totalDurationSec: number;
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -129,6 +152,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onRefresh,
   onNewProject,
   onOpenProject,
+  onPreviewProject,
+  onExportVideo,
+  onDownloadJson,
+  onDuplicateProject,
   onSaveToCloud,
   onRenameProject,
   onDeleteLocalProject,
@@ -141,7 +168,64 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [activeFilter, setActiveFilter] = useState<DashboardProjectFilter>('all');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [hoverScrub, setHoverScrub] = useState<{ projectId: string; ratio: number } | null>(null);
+  const [previewMap, setPreviewMap] = useState<Record<string, ProjectPreviewMeta>>({});
+  const repoRef = useRef<LocalProjectRepository | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDeleteState | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handleOutside = () => setOpenMenuId(null);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    window.addEventListener('click', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('click', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [openMenuId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!repoRef.current) {
+      repoRef.current = new LocalProjectRepository();
+    }
+    const repo = repoRef.current;
+    const localEntries = projects.filter((p) => p.source === 'local' || p.source === 'both');
+    if (localEntries.length === 0) return;
+
+    (async () => {
+      const nextEntries: Record<string, ProjectPreviewMeta> = {};
+      await Promise.all(
+        localEntries.map(async (entry) => {
+          try {
+            const loaded = await repo.loadProject(entry.projectId);
+            if (!loaded || !Array.isArray(loaded.scenes) || loaded.scenes.length === 0) return;
+            const totalDurationSec = loaded.scenes.reduce(
+              (sum, sc) => sum + Math.max(0, Number(sc.duration) || 0),
+              0
+            );
+            nextEntries[entry.projectId] = {
+              scenes: loaded.scenes,
+              totalDurationSec,
+            };
+          } catch {
+            // ignore individual preview load failure
+          }
+        })
+      );
+      if (!cancelled && Object.keys(nextEntries).length > 0) {
+        setPreviewMap((prev) => ({ ...prev, ...nextEntries }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projects]);
 
   const displayUserLabel = useMemo(() => {
     const trimmedName = userDisplayName?.trim();
@@ -291,11 +375,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         {/* Feedback / Error / Notice Banners */}
         {notice && (
           <div
-            className={`mb-6 px-4 py-3 rounded-xl border flex items-center justify-between gap-3 text-xs font-medium ${
-              notice.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-rose-50 border-rose-200 text-rose-800'
-            }`}
+            className={`mb-6 px-4 py-3 rounded-xl border flex items-center justify-between gap-3 text-xs font-medium ${notice.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
           >
             <span>{notice.message}</span>
             {onDismissNotice && (
@@ -391,11 +474,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => setActiveFilter(opt.value)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                    isSelected
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${isSelected
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                    }`}
                 >
                   {opt.label} ({count})
                 </button>
@@ -553,51 +635,189 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               const isBusy = busyProjectId === entry.projectId;
               const isRenaming = renamingId === entry.projectId;
               const isActive = activeProjectId === entry.projectId;
+              const isMenuOpen = openMenuId === entry.projectId;
               const actions = getProjectActionAvailability(entry, {
                 isAuthenticated: true,
                 cloudAvailable,
                 isBusy,
               });
               const gradient = getCardPreviewGradient(entry.projectId);
+              const previewMeta = previewMap[entry.projectId];
+              const isHoveringThis = hoverScrub?.projectId === entry.projectId;
+              const scrubRatio = isHoveringThis ? hoverScrub.ratio : 0;
+              const previewScenes = previewMeta?.scenes ?? [];
+              const previewSceneIndex =
+                previewScenes.length > 0
+                  ? Math.min(
+                    previewScenes.length - 1,
+                    Math.max(0, Math.floor(scrubRatio * previewScenes.length))
+                  )
+                  : 0;
+              const previewScene = previewScenes[previewSceneIndex];
+
+              const rawBgValue =
+                previewScene?.background?.imageUrl
+                  ? `url("${previewScene.background.imageUrl}")`
+                  : previewScene?.background?.style;
+              const bgStyle: React.CSSProperties = rawBgValue
+                ? rawBgValue.includes('url(') || rawBgValue.includes('gradient(')
+                  ? {
+                    backgroundImage: rawBgValue,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }
+                  : { backgroundColor: rawBgValue }
+                : {};
 
               return (
                 <div
                   key={entry.projectId}
                   data-testid={`dashboard-project-card-${entry.projectId}`}
-                  className={`relative rounded-2xl bg-white border flex flex-col overflow-hidden cursor-default ${
-                    isActive
-                      ? 'border-indigo-400 ring-2 ring-indigo-500/15 shadow-md'
-                      : 'border-slate-200/90 shadow-xs'
-                  }`}
+                  className={`group/card relative rounded-xl bg-white border flex flex-col transition-shadow ${isActive
+                    ? 'border-indigo-400 ring-2 ring-indigo-500/15 shadow-md'
+                    : 'border-slate-200/90 shadow-xs hover:shadow-md'
+                    }`}
                 >
-                  {/* Card Thumbnail / Preview Area (Non-clickable, default arrow cursor) */}
+                  {/* 16:9 Stage Thumbnail / Scrub Preview Area */}
                   <div
-                    className={`relative h-36 bg-gradient-to-br ${gradient} border-b border-slate-100 flex items-center justify-center overflow-hidden select-none cursor-default`}
+                    onMouseMove={(e) => {
+                      if (previewScenes.length === 0) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const ratio = Math.max(
+                        0,
+                        Math.min(0.999, (e.clientX - rect.left) / Math.max(1, rect.width))
+                      );
+                      setHoverScrub({ projectId: entry.projectId, ratio });
+                    }}
+                    onMouseLeave={() => {
+                      if (hoverScrub?.projectId === entry.projectId) {
+                        setHoverScrub(null);
+                      }
+                    }}
+                    className={`relative aspect-video rounded-t-xl border-b border-slate-100 overflow-hidden select-none ${previewScene ? 'bg-slate-100' : `bg-gradient-to-br ${gradient}`
+                      }`}
                   >
-                    {/* Subtle Stage Frame Motif */}
-                    <div className="w-3/4 h-20 rounded-xl bg-white/85 backdrop-blur-sm border border-white shadow-sm flex flex-col items-center justify-center gap-1.5 px-3">
-                      <BanimoraLogo size={24} className="rounded-md" />
-                      <span className="text-[11px] font-bold text-slate-700 truncate max-w-full">
-                        {entry.projectName}
-                      </span>
-                    </div>
-
-                    {/* Top-left Sync Badge */}
-                    <div className="absolute top-3 left-3">
-                      {renderSyncBadge(entry.syncState)}
-                    </div>
-
-                    {/* Bottom-right Scene Count Badge */}
-                    {typeof entry.sceneCount === 'number' && (
-                      <div className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900/70 text-white text-[10px] font-semibold backdrop-blur-xs">
-                        <Layers size={10} />
-                        <span>{entry.sceneCount} sahne</span>
+                    {previewScene ? (
+                      <div className="absolute inset-0 pointer-events-none" style={bgStyle}>
+                        {previewScene.objects
+                          .filter((o) => !o.hidden)
+                          .slice(0, 14)
+                          .map((obj) => (
+                            <div
+                              key={obj.id}
+                              style={{
+                                position: 'absolute',
+                                left: `${(obj.x / 960) * 100}%`,
+                                top: `${(obj.y / 540) * 100}%`,
+                                width: `${(obj.width / 960) * 100}%`,
+                                height: `${(obj.height / 540) * 100}%`,
+                                opacity: Math.max(0, Math.min(1, (obj.opacity ?? 100) / 100)),
+                                transform: `rotate(${obj.rotation ?? 0}deg) scale(${(obj.scaleX ?? obj.scale ?? 1) * (obj.flipX ? -1 : 1)
+                                  }, ${obj.scaleY ?? obj.scale ?? 1})`,
+                                transformOrigin: 'center center',
+                                clipPath:
+                                  obj.crop &&
+                                    (obj.crop.top > 0 ||
+                                      obj.crop.right > 0 ||
+                                      obj.crop.bottom > 0 ||
+                                      obj.crop.left > 0)
+                                    ? `inset(${obj.crop.top}% ${obj.crop.right}% ${obj.crop.bottom}% ${obj.crop.left}%)`
+                                    : undefined,
+                              }}
+                            >
+                              <VectorAssetRenderer
+                                assetId={obj.assetId}
+                                color={obj.color}
+                                secondaryColor={obj.secondaryColor}
+                                strokeWidth={obj.strokeWidth}
+                                text={obj.text}
+                                fontSize={obj.fontSize}
+                                fontFamily={obj.fontFamily}
+                                characterConfig={obj.characterConfig}
+                                imageUrl={obj.imageUrl}
+                                mediaKind={obj.mediaKind}
+                                chartData={obj.chartData}
+                                chartPalette={obj.chartPalette}
+                                tableData={obj.tableData}
+                                animTime={0}
+                              />
+                            </div>
+                          ))}
+                      </div>
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-3/4 h-20 rounded-xl bg-white/85 backdrop-blur-sm border border-white shadow-sm flex flex-col items-center justify-center gap-1.5 px-3">
+                          <BanimoraLogo size={24} className="rounded-md" />
+                          <span className="text-[11px] font-bold text-slate-700 truncate max-w-full">
+                            {entry.projectName}
+                          </span>
+                        </div>
                       </div>
                     )}
 
+                    {/* Hover Orange Vertical Scrub Indicator Line */}
+                    {isHoveringThis && previewScenes.length > 0 && (
+                      <div
+                        className="pointer-events-none absolute top-0 bottom-0 w-[3px] bg-[#d95826] shadow-sm z-10"
+                        style={{ left: `${scrubRatio * 100}%`, transform: 'translateX(-50%)' }}
+                      />
+                    )}
+
+                    {/* Top-left Sync Badge (only when unsaved/conflict for clean look) */}
+                    {entry.syncState !== 'synced' && (
+                      <div className="absolute top-2.5 left-2.5 z-10">
+                        {renderSyncBadge(entry.syncState)}
+                      </div>
+                    )}
+
+                    {/* Bottom-left Circular Play & Edit Overlay Buttons */}
+                    <div className="absolute bottom-2.5 left-2.5 z-20 flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onPreviewProject) {
+                            onPreviewProject(entry);
+                          } else {
+                            onOpenProject(entry);
+                          }
+                        }}
+                        title="Önizle ve Oynat"
+                        className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-[#e06d53] border border-slate-200/80 shadow-md flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Play size={15} className="fill-current ml-0.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenProject(entry);
+                        }}
+                        data-testid={`dashboard-open-project-${entry.projectId}`}
+                        title="Stüdyoda Düzenle"
+                        className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-indigo-600 border border-slate-200/80 shadow-md flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                    </div>
+
+                    {/* Bottom-right Duration / Scene Count Pill */}
+                    <div className="absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[11px] font-mono font-medium backdrop-blur-xs">
+                      {previewMeta ? (
+                        <span>{formatDurationMmSs(previewMeta.totalDurationSec)}</span>
+                      ) : (
+                        <>
+                          <Layers size={10} />
+                          <span>{entry.sceneCount} sahne</span>
+                        </>
+                      )}
+                    </div>
+
                     {/* Loading Overlay when opening/saving */}
                     {isBusy && (
-                      <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-1.5 z-10">
+                      <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-1.5 z-30">
                         <Loader2 size={22} className="animate-spin text-[#e06d53]" />
                         <span className="text-[11px] font-bold text-slate-700">
                           Yükleniyor...
@@ -606,117 +826,234 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     )}
                   </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <div>
+                  {/* Clean Card Footer (Inline-editable Title + Date + 3-Dot Menu) */}
+                  <div className="px-4 py-3.5 flex items-center justify-between gap-2 bg-white rounded-b-xl">
+                    <div className="min-w-0 flex-1">
                       {isRenaming ? (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                           <input
                             type="text"
                             value={renameDraft}
                             onChange={(e) => setRenameDraft(e.target.value)}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onBlur={() => void commitRename(entry)}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') void commitRename(entry);
-                              if (e.key === 'Escape') cancelRename();
+                              if (e.key === 'Enter') {
+                                e.currentTarget.blur();
+                              } else if (e.key === 'Escape') {
+                                cancelRename();
+                              }
                             }}
                             autoFocus
-                            className="flex-1 min-w-0 px-2.5 py-1 text-xs font-semibold border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                            className="w-full min-w-0 px-1.5 py-0.5 -ml-1.5 text-[15px] font-semibold text-slate-900 bg-slate-50 border border-indigo-400 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                           />
-                          <button
-                            type="button"
-                            onClick={(e) => void commitRename(entry, e)}
-                            title="Kaydet"
-                            className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
-                          >
-                            <Check size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => cancelRename(e)}
-                            title="İptal"
-                            className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
-                          >
-                            <X size={13} />
-                          </button>
                         </div>
                       ) : (
-                        <div className="flex items-start justify-between gap-2">
-                          <h3
-                            className="text-sm font-bold text-slate-900 line-clamp-1"
-                            title={entry.projectName}
-                          >
-                            {entry.projectName}
-                          </h3>
-                        </div>
+                        <h3
+                          onClick={(e) => {
+                            if (actions.canRename && !isBusy) {
+                              startRename(entry, e);
+                            }
+                          }}
+                          title={
+                            actions.canRename
+                              ? `${entry.projectName} — Adını değiştirmek için tıklayın`
+                              : entry.projectName
+                          }
+                          className={`text-[15px] font-semibold text-slate-900 truncate rounded px-1 -mx-1 transition-colors ${actions.canRename && !isBusy
+                            ? 'cursor-text hover:bg-slate-100/90 hover:text-indigo-700'
+                            : ''
+                            }`}
+                        >
+                          {entry.projectName}
+                        </h3>
                       )}
 
-                      <p className="text-[11px] text-slate-400 mt-1">
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
                         Son düzenleme: {formatUpdatedAt(entry.updatedAt)}
                       </p>
                     </div>
 
-                    {/* Card Footer Actions */}
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    {/* 3-Dot Overflow Menu */}
+                    <div className="relative shrink-0">
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => onOpenProject(entry)}
-                        data-testid={`dashboard-open-project-${entry.projectId}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-[#e06d53] disabled:opacity-50 transition-colors cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId((prev) =>
+                            prev === entry.projectId ? null : entry.projectId
+                          );
+                        }}
+                        title="Diğer İşlemler"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
                       >
-                        <FolderOpen size={12} />
-                        Projeyi Aç
+                        <MoreVertical size={17} />
                       </button>
 
-                      <div className="flex items-center gap-1">
-                        {/* Save project if dirty or local-only */}
-                        {actions.canSaveToCloud && entry.syncState !== 'synced' && (
-                          <button
-                            type="button"
-                            onClick={() => onSaveToCloud(entry)}
-                            title="Projeyi Kaydet"
-                            className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
-                          >
-                            <CloudUpload size={14} />
-                          </button>
-                        )}
+                      {isMenuOpen && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 bottom-full mb-1.5 w-52 rounded-xl bg-white border border-slate-200/90 shadow-2xl py-1.5 z-40 text-[13px] text-slate-700"
+                        >
+                          {/* Section 1: İndir (Download) */}
+                          {(onExportVideo || onDownloadJson) && (
+                            <>
+                              <div className="px-3.5 pt-1 pb-1.5 text-[11px] font-bold text-slate-900 tracking-wide">
+                                İndir
+                              </div>
+                              {onExportVideo && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onExportVideo(entry);
+                                  }}
+                                  className="w-full px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-100/80 text-left transition-colors cursor-pointer"
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <Film size={14} className="text-slate-500" />
+                                    <span>Video (MP4)</span>
+                                  </span>
+                                  <ChevronRight size={14} className="text-slate-400" />
+                                </button>
+                              )}
+                              {onDownloadJson && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onDownloadJson(entry);
+                                  }}
+                                  className="w-full px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-100/80 text-left transition-colors cursor-pointer"
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <FileJson size={14} className="text-slate-500" />
+                                    <span>Proje (.json)</span>
+                                  </span>
+                                  <ChevronRight size={14} className="text-slate-400" />
+                                </button>
+                              )}
+                              <div className="my-1 border-t border-slate-100" />
+                            </>
+                          )}
 
-                        {/* Rename */}
-                        {actions.canRename && (
+                          {/* Section 2: Bulut / Önizleme */}
                           <button
                             type="button"
-                            onClick={(e) => startRename(entry, e)}
-                            title="Yeniden Adlandır"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-                          >
-                            <Pencil size={14} />
-                          </button>
-                        )}
-
-                        {/* Delete (Cloud or Local) */}
-                        {(actions.canDeleteCloud || actions.canDeleteLocal) && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPendingDelete({
-                                entry,
-                                target:
-                                  actions.canDeleteLocal && actions.canDeleteCloud
-                                    ? 'both'
-                                    : actions.canDeleteCloud
-                                      ? 'cloud'
-                                      : 'local',
-                              });
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              if (onPreviewProject) {
+                                onPreviewProject(entry);
+                              } else {
+                                onOpenProject(entry);
+                              }
                             }}
-                            title="Projeyi Sil"
-                            data-testid={`dashboard-delete-project-${entry.projectId}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-100/80 text-left transition-colors cursor-pointer"
                           >
-                            <Trash2 size={14} />
+                            <Play size={14} className="text-slate-500" />
+                            <span>Önizle (Oynat)</span>
                           </button>
-                        )}
-                      </div>
+
+                          {actions.canSaveToCloud && entry.syncState !== 'synced' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                onSaveToCloud(entry);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-indigo-50 text-indigo-700 font-medium text-left transition-colors cursor-pointer"
+                            >
+                              <CloudUpload size={14} />
+                              <span>Buluta Kaydet</span>
+                            </button>
+                          )}
+
+                          {entry.syncState === 'conflict' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                onResolveConflict(entry);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-amber-50 text-amber-700 font-medium text-left transition-colors cursor-pointer"
+                            >
+                              <AlertTriangle size={14} />
+                              <span>Çakışmayı Çöz</span>
+                            </button>
+                          )}
+
+                          <div className="my-1 border-t border-slate-100" />
+
+                          {/* Section 3: Düzenle / Yeniden Adlandır / Kopyala */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onOpenProject(entry);
+                            }}
+                            className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-100/80 text-left transition-colors cursor-pointer"
+                          >
+                            <FolderOpen size={14} className="text-slate-500" />
+                            <span>Stüdyoda Düzenle</span>
+                          </button>
+
+                          {actions.canRename && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                setOpenMenuId(null);
+                                startRename(entry, e);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-100/80 text-left transition-colors cursor-pointer"
+                            >
+                              <Pencil size={14} className="text-slate-500" />
+                              <span>Yeniden Adlandır</span>
+                            </button>
+                          )}
+
+                          {onDuplicateProject && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                onDuplicateProject(entry);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-slate-100/80 text-left transition-colors cursor-pointer"
+                            >
+                              <Copy size={14} className="text-slate-500" />
+                              <span>Kopyasını Oluştur</span>
+                            </button>
+                          )}
+
+                          {/* Section 4: Sil */}
+                          {(actions.canDeleteCloud || actions.canDeleteLocal) && (
+                            <>
+                              <div className="my-1 border-t border-slate-100" />
+                              <button
+                                type="button"
+                                data-testid={`dashboard-delete-project-${entry.projectId}`}
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  setPendingDelete({
+                                    entry,
+                                    target:
+                                      actions.canDeleteLocal && actions.canDeleteCloud
+                                        ? 'both'
+                                        : actions.canDeleteCloud
+                                          ? 'cloud'
+                                          : 'local',
+                                  });
+                                }}
+                                className="w-full px-3.5 py-2 flex items-center gap-2 hover:bg-rose-50 text-rose-600 font-medium text-left transition-colors cursor-pointer"
+                              >
+                                <Trash2 size={14} />
+                                <span>Sil</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

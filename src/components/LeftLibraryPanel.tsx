@@ -639,6 +639,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
                     {(
                       [
                         { id: 'all', label: 'Tümü' },
+                        { id: 'tech-frames', label: 'Teknoloji & Çerçeveler' },
                         { id: 'numbers', label: 'Sayılar & Temel' },
                         { id: 'algebra', label: 'Cebir & Denklem' },
                         { id: 'geometry', label: 'Geometri' },

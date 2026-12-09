@@ -1887,7 +1887,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                 >
                   {/* Vector / Articulated Character / Uploaded Image Content */}
                   <div
-                    className="w-full h-full"
+                    className="w-full h-full relative"
                     style={{
                       opacity: anim.opacity,
                       clipPath:
@@ -1901,6 +1901,115 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                           : undefined,
                     }}
                   >
+                  {obj.assetId === 'el-anim-magnifying-glass' &&
+                    (() => {
+                      const MAG_FACTOR = 2.6;
+                      const lensW = obj.width * 0.62;
+                      const lensH = obj.height * 0.62;
+                      const boxCenterX = renderTransform.x + renderTransform.translateX + obj.width / 2;
+                      const boxCenterY = renderTransform.y + renderTransform.translateY + obj.height / 2;
+                      const offX = (0.42 - 0.5) * obj.width * flipScaleX;
+                      const offY = (0.42 - 0.5) * obj.height * renderTransform.scaleY;
+                      const rad = (renderTransform.rotationDeg * Math.PI) / 180;
+                      const stageLensX = boxCenterX + offX * Math.cos(rad) - offY * Math.sin(rad);
+                      const stageLensY = boxCenterY + offX * Math.sin(rad) + offY * Math.cos(rad);
+                      const safeSx = Math.abs(flipScaleX) < 0.01 ? 1 : flipScaleX;
+                      const safeSy = Math.abs(renderTransform.scaleY) < 0.01 ? 1 : renderTransform.scaleY;
+                      const rawBg = scene.background.imageUrl
+                        ? `url("${scene.background.imageUrl}")`
+                        : scene.background.style;
+                      const lensBgStyle: React.CSSProperties =
+                        rawBg.includes('url(') || rawBg.includes('gradient(')
+                          ? { backgroundImage: rawBg, backgroundSize: 'cover', backgroundPosition: 'center' }
+                          : { backgroundColor: rawBg };
+                      return (
+                        <div
+                          className="absolute pointer-events-none overflow-hidden rounded-full"
+                          style={{
+                            left: '11%',
+                            top: '11%',
+                            width: '62%',
+                            height: '62%',
+                          }}
+                        >
+                          <div
+                            style={{
+                              position: 'absolute',
+                              left: 0,
+                              top: 0,
+                              width: `${LOGICAL_WIDTH}px`,
+                              height: `${LOGICAL_HEIGHT}px`,
+                              transformOrigin: '0 0',
+                              transform: `translate(${lensW / 2}px, ${lensH / 2}px) scale(${1 / safeSx}, ${1 / safeSy}) rotate(${-renderTransform.rotationDeg}deg) scale(${MAG_FACTOR}) translate(${-stageLensX}px, ${-stageLensY}px)`,
+                              ...lensBgStyle,
+                            }}
+                          >
+                            {scene.objects.slice(0, index).map((underObj) => {
+                              if (underObj.hidden || underObj.assetId === 'el-anim-magnifying-glass') {
+                                return null;
+                              }
+                              const uAnim = computeObjectAnimation(underObj, currentTime, isPlaying);
+                              if (!uAnim.isVisible || uAnim.opacity <= 0.01) return null;
+                              const uTransform = resolveSceneObjectRenderTransform(
+                                underObj,
+                                scene,
+                                currentTime,
+                                isPlaying,
+                                uAnim
+                              );
+                              const uFlipSx = uTransform.scaleX * (uTransform.flipX ? -1 : 1);
+                              return (
+                                <div
+                                  key={`mag-under-${underObj.id}`}
+                                  style={{
+                                    position: 'absolute',
+                                    left: `${uTransform.x}px`,
+                                    top: `${uTransform.y}px`,
+                                    width: `${underObj.width}px`,
+                                    height: `${underObj.height}px`,
+                                    opacity: uAnim.opacity,
+                                    transform: `translate(${uTransform.translateX}px, ${uTransform.translateY}px) rotate(${uTransform.rotationDeg}deg) scale(${uFlipSx}, ${uTransform.scaleY})`,
+                                    transformOrigin: 'center center',
+                                    clipPath:
+                                      underObj.crop &&
+                                      (underObj.crop.top > 0 ||
+                                        underObj.crop.right > 0 ||
+                                        underObj.crop.bottom > 0 ||
+                                        underObj.crop.left > 0)
+                                        ? `inset(${underObj.crop.top}% ${underObj.crop.right}% ${underObj.crop.bottom}% ${underObj.crop.left}%)`
+                                        : undefined,
+                                  }}
+                                >
+                                  <VectorAssetRenderer
+                                    assetId={underObj.assetId}
+                                    color={underObj.color}
+                                    secondaryColor={underObj.secondaryColor}
+                                    strokeWidth={underObj.strokeWidth}
+                                    text={underObj.text}
+                                    fontSize={underObj.fontSize}
+                                    fontFamily={underObj.fontFamily}
+                                    textRevealRatio={uAnim.textRevealRatio}
+                                    drawProgress={uAnim.drawProgress}
+                                    characterConfig={underObj.characterConfig}
+                                    imageUrl={underObj.imageUrl}
+                                    mediaKind={underObj.mediaKind}
+                                    objectStartTime={underObj.startTime}
+                                    isPlaying={isPlaying}
+                                    videoLoop={underObj.videoLoop ?? true}
+                                    videoMuted={true}
+                                    animTime={currentTime}
+                                    chartData={underObj.chartData}
+                                    chartPalette={underObj.chartPalette}
+                                    tableData={underObj.tableData}
+                                    mathState={uAnim.mathState}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   <VectorAssetRenderer
                     assetId={obj.assetId}
                     color={obj.color}

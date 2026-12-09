@@ -83,6 +83,17 @@ export const LIBRARY_ITEMS: LibraryAssetItem[] = [
     defaultSecondaryColor: '#1E293B',
     trackColor: '#7C3AED',
   },
+  {
+    id: 'el-anim-magnifying-glass',
+    name: 'Canlı Büyüteç (2.6x)',
+    subtitle: 'Altındaki Görseli 2.6x Büyüten Mercek (SVG)',
+    category: 'objects',
+    defaultWidth: 185,
+    defaultHeight: 185,
+    defaultColor: '#334155',
+    defaultSecondaryColor: '#d97706',
+    trackColor: '#0ea5e9',
+  },
   // ============================================================================
   // 1. SLENDER PRO CHARACTER GROUP (MATCHING UPLOADED IMAGE 3: MAN WITH CLIPBOARD, WOMAN, SENIOR, YOUTH, CHILD)
   // ============================================================================
@@ -625,7 +636,402 @@ export const LIBRARY_ITEMS: LibraryAssetItem[] = [
     },
   },
 
-  // EDUCATIONAL & SCIENCE OBJECTS
+  // EDUCATIONAL & SCIENCE OBJECTS (SVG)
+  {
+    id: 'obj-geometrik-cisimler',
+    name: 'Geometrik Cisimler Seti',
+    subtitle: 'Koni, Silindir, Küp, Piramit, Küre',
+    category: 'objects',
+    defaultWidth: 240,
+    defaultHeight: 106,
+    defaultColor: '#f59e0b',
+    defaultSecondaryColor: '#3b82f6',
+    imageUrl: './objects/geometrik-cisimler.svg',
+    trackColor: '#f59e0b',
+  },
+  {
+    id: 'obj-cetvel-gonye-pergel',
+    name: 'Cetvel, Gönye ve Pergel',
+    subtitle: 'Geometri Çizim Takımı',
+    category: 'objects',
+    defaultWidth: 170,
+    defaultHeight: 190,
+    defaultColor: '#d97706',
+    defaultSecondaryColor: '#92400e',
+    imageUrl: './objects/cetvel-gonye-pergel.svg',
+    trackColor: '#d97706',
+  },
+  {
+    id: 'obj-ogretmen-masasi',
+    name: 'Öğretmen Masası',
+    subtitle: 'Bilgisayarlı Sınıf Masası',
+    category: 'objects',
+    defaultWidth: 260,
+    defaultHeight: 162,
+    defaultColor: '#d97706',
+    defaultSecondaryColor: '#64748b',
+    imageUrl: './objects/ogretmen-masasi.svg',
+    trackColor: '#b45309',
+  },
+  {
+    id: 'obj-robotik-kol',
+    name: 'Robotik Kol',
+    subtitle: 'STEM & Kodlama Atölyesi',
+    category: 'objects',
+    defaultWidth: 165,
+    defaultHeight: 214,
+    defaultColor: '#f97316',
+    defaultSecondaryColor: '#3b82f6',
+    imageUrl: './objects/robotik-kol.svg',
+    trackColor: '#f97316',
+  },
+  {
+    id: 'obj-3d-yazici',
+    name: '3D Yazıcı',
+    subtitle: 'Üç Boyutlu Üretim Cihazı',
+    category: 'objects',
+    defaultWidth: 175,
+    defaultHeight: 218,
+    defaultColor: '#334155',
+    defaultSecondaryColor: '#3b82f6',
+    imageUrl: './objects/3d-yazici.svg',
+    trackColor: '#334155',
+  },
+  {
+    id: 'obj-mikroskop-pro',
+    name: 'Laboratuvar Mikroskobu',
+    subtitle: 'Fen Bilimleri İnceleme Cihazı',
+    category: 'objects',
+    defaultWidth: 135,
+    defaultHeight: 224,
+    defaultColor: '#0d9488',
+    defaultSecondaryColor: '#334155',
+    imageUrl: './objects/mikroskop-pro.svg',
+    trackColor: '#0d9488',
+  },
+  {
+    id: 'obj-deney-tupleri-pro',
+    name: 'Deney Tüpleri ve Beherler',
+    subtitle: 'Kimya Laboratuvar Seti',
+    category: 'objects',
+    defaultWidth: 230,
+    defaultHeight: 111,
+    defaultColor: '#0ea5e9',
+    defaultSecondaryColor: '#10b981',
+    imageUrl: './objects/deney-tupleri-pro.svg',
+    trackColor: '#0ea5e9',
+  },
+  {
+    id: 'obj-dna-modeli-pro',
+    name: 'DNA Sarmal Modeli',
+    subtitle: 'Biyoloji & Genetik Modeli',
+    category: 'objects',
+    defaultWidth: 105,
+    defaultHeight: 250,
+    defaultColor: '#0284c7',
+    defaultSecondaryColor: '#ef4444',
+    imageUrl: './objects/dna-modeli-pro.svg',
+    trackColor: '#0284c7',
+  },
+  {
+    id: 'obj-cami-maketi',
+    name: 'Cami Maketi',
+    subtitle: 'Mimari & Kültürel Model',
+    category: 'objects',
+    defaultWidth: 220,
+    defaultHeight: 182,
+    defaultColor: '#0d9488',
+    defaultSecondaryColor: '#b45309',
+    imageUrl: './objects/cami-maketi.svg',
+    trackColor: '#0f766e',
+  },
+  {
+    id: 'obj-rahle-kitap',
+    name: 'Rahle ve Açık Kitap',
+    subtitle: 'Ahşap Oymalı Rahle',
+    category: 'objects',
+    defaultWidth: 200,
+    defaultHeight: 163,
+    defaultColor: '#92400e',
+    defaultSecondaryColor: '#fef3c7',
+    imageUrl: './objects/rahle-kitap.svg',
+    trackColor: '#92400e',
+  },
+  // FRAKTALLER (MATEMATİK & DOĞA)
+  {
+    id: 'obj-fraktal-koch-kar-tanesi',
+    name: 'Koch Kar Tanesi Fraktalı',
+    subtitle: 'Kendine Benzer Geometri',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 192,
+    defaultHeight: 220,
+    defaultColor: '#3b82f6',
+    defaultSecondaryColor: '#38bdf8',
+    imageUrl: './objects/fraktal-koch-kar-tanesi.png',
+    trackColor: '#3b82f6',
+  },
+  {
+    id: 'obj-fraktal-sierpinski-ucgeni',
+    name: 'Sierpinski Üçgeni Fraktalı',
+    subtitle: 'Üçgen Özyinelemeli Fraktal',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 220,
+    defaultHeight: 194,
+    defaultColor: '#0d9488',
+    defaultSecondaryColor: '#eab308',
+    imageUrl: './objects/fraktal-sierpinski-ucgeni.png',
+    trackColor: '#0d9488',
+  },
+  {
+    id: 'obj-fraktal-sierpinski-halisi',
+    name: 'Sierpinski Halısı Fraktalı',
+    subtitle: 'Kare Özyinelemeli Fraktal',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 200,
+    defaultHeight: 200,
+    defaultColor: '#f97316',
+    defaultSecondaryColor: '#2563eb',
+    imageUrl: './objects/fraktal-sierpinski-halisi.png',
+    trackColor: '#f97316',
+  },
+  {
+    id: 'obj-fraktal-cantor-kumesi',
+    name: 'Cantor Kümesi Fraktalı',
+    subtitle: 'Adım Adım Bölünme (n=1..4)',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 240,
+    defaultHeight: 113,
+    defaultColor: '#1d4ed8',
+    defaultSecondaryColor: '#60a5fa',
+    imageUrl: './objects/fraktal-cantor-kumesi.png',
+    trackColor: '#1d4ed8',
+  },
+  {
+    id: 'obj-fraktal-pisagor-agaci',
+    name: 'Pisagor Ağacı Fraktalı',
+    subtitle: 'Dik Üçgen ve Kareler Fraktalı',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 230,
+    defaultHeight: 158,
+    defaultColor: '#15803d',
+    defaultSecondaryColor: '#9a3412',
+    imageUrl: './objects/fraktal-pisagor-agaci.png',
+    trackColor: '#15803d',
+  },
+  {
+    id: 'obj-fraktal-mandelbrot',
+    name: 'Mandelbrot Kümesi Fraktalı',
+    subtitle: 'Karmaşık Düzlem Fraktalı',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 210,
+    defaultHeight: 201,
+    defaultColor: '#7e22ce',
+    defaultSecondaryColor: '#f97316',
+    imageUrl: './objects/fraktal-mandelbrot.png',
+    trackColor: '#7e22ce',
+  },
+  {
+    id: 'obj-fraktal-julia-kumesi',
+    name: 'Julia Kümesi Fraktalı',
+    subtitle: 'Spiral Karmaşık Fraktal',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 230,
+    defaultHeight: 173,
+    defaultColor: '#ec4899',
+    defaultSecondaryColor: '#facc15',
+    imageUrl: './objects/fraktal-julia-kumesi.png',
+    trackColor: '#ec4899',
+  },
+  {
+    id: 'obj-fraktal-ejderha-egrisi',
+    name: 'Ejderha Eğrisi Fraktalı',
+    subtitle: 'Heighway Dragon Eğrisi',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 235,
+    defaultHeight: 143,
+    defaultColor: '#06b6d4',
+    defaultSecondaryColor: '#ec4899',
+    imageUrl: './objects/fraktal-ejderha-egrisi.png',
+    trackColor: '#06b6d4',
+  },
+  {
+    id: 'obj-fraktal-romanesco',
+    name: 'Romanesco Brokoli Fraktalı',
+    subtitle: 'Doğadaki Fibonacci Fraktalı',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 205,
+    defaultHeight: 196,
+    defaultColor: '#65a30d',
+    defaultSecondaryColor: '#84cc16',
+    imageUrl: './objects/fraktal-romanesco.png',
+    trackColor: '#65a30d',
+  },
+  {
+    id: 'obj-fraktal-barnsley-egrelti',
+    name: 'Barnsley Eğrelti Otu Fraktalı',
+    subtitle: 'Doğadaki Yaprak Fraktalı',
+    category: 'objects',
+    topic: 'geometry',
+    defaultWidth: 148,
+    defaultHeight: 230,
+    defaultColor: '#166534',
+    defaultSecondaryColor: '#22c55e',
+    imageUrl: './objects/fraktal-barnsley-egrelti.png',
+    trackColor: '#166534',
+  },
+  // SANDALYELER (30 VEKTÖREL SVG - ÖN / ÇAPRAZ / YAN)
+  ...(
+    [
+      {
+        slug: 'sandalye-ofis',
+        name: 'Ofis Sandalyesi',
+        color: '#1e3a5f',
+        sec: '#0f172a',
+        dims: { on: [126, 180], capraz: [122, 180], yan: [121, 180] },
+      },
+      {
+        slug: 'sandalye-misafir',
+        name: 'Misafir Sandalyesi',
+        color: '#334155',
+        sec: '#1e293b',
+        dims: { on: [130, 180], capraz: [145, 180], yan: [126, 180] },
+      },
+      {
+        slug: 'sandalye-okul-mavi',
+        name: 'Mavi Okul Sandalyesi',
+        color: '#2563eb',
+        sec: '#94a3b8',
+        dims: { on: [121, 180], capraz: [141, 180], yan: [120, 180] },
+      },
+      {
+        slug: 'sandalye-yazitablali-ahsap',
+        name: 'Yazı Tablalı Sıra',
+        color: '#d97706',
+        sec: '#64748b',
+        dims: { on: [135, 180], capraz: [134, 180], yan: [154, 180] },
+      },
+      {
+        slug: 'sandalye-ahsap-ogrenci',
+        name: 'Ahşap Öğrenci Sandalyesi',
+        color: '#d97706',
+        sec: '#64748b',
+        dims: { on: [114, 180], capraz: [134, 180], yan: [120, 180] },
+      },
+      {
+        slug: 'sandalye-ergonomik-kirmizi',
+        name: 'Kırmızı Ergonomik Sandalye',
+        color: '#ef4444',
+        sec: '#94a3b8',
+        dims: { on: [118, 180], capraz: [138, 180], yan: [117, 180] },
+      },
+      {
+        slug: 'sandalye-citali-ahsap',
+        name: 'Ahşap Çıtalı Sandalye',
+        color: '#d97706',
+        sec: '#334155',
+        dims: { on: [115, 180], capraz: [133, 180], yan: [119, 180] },
+      },
+      {
+        slug: 'sandalye-laboratuvar-tabure',
+        name: 'Laboratuvar Taburesi',
+        color: '#d97706',
+        sec: '#64748b',
+        dims: { on: [94, 190], capraz: [111, 190], yan: [105, 190] },
+      },
+      {
+        slug: 'sandalye-katlanir-tablali',
+        name: 'Katlanır Tablalı Sandalye',
+        color: '#1e3a5f',
+        sec: '#64748b',
+        dims: { on: [130, 180], capraz: [134, 180], yan: [148, 180] },
+      },
+      {
+        slug: 'sandalye-konferans-yesil',
+        name: 'Yeşil Konferans Sandalyesi',
+        color: '#16a34a',
+        sec: '#94a3b8',
+        dims: { on: [115, 180], capraz: [133, 180], yan: [122, 180] },
+      },
+    ] as const
+  ).flatMap((chair) =>
+    (
+      [
+        { key: 'on', label: 'Ön' },
+        { key: 'capraz', label: 'Çapraz' },
+        { key: 'yan', label: 'Yan' },
+      ] as const
+    ).map((angle): LibraryAssetItem => ({
+      id: `obj-${chair.slug}-${angle.key}` as VectorAssetId,
+      name: `${chair.name} (${angle.label})`,
+      subtitle: `Sandalye — ${angle.label} Açı (SVG)`,
+      category: 'objects',
+      defaultWidth: chair.dims[angle.key][0],
+      defaultHeight: chair.dims[angle.key][1],
+      defaultColor: chair.color,
+      defaultSecondaryColor: chair.sec,
+      imageUrl: `./objects/${chair.slug}-${angle.key}.svg`,
+      trackColor: chair.color,
+    }))
+  ),
+  // KALEMLER (9 VEKTÖREL SVG)
+  ...(
+    [
+      { slug: 'kalem-kursun-sari', name: 'Kurşun Kalem (Silgili)', sub: 'Klasik Sarı Kalem (SVG)', color: '#f59e0b', sec: '#f43f5e' },
+      { slug: 'kalem-tukenmez-mavi', name: 'Tükenmez Kalem (Mavi)', sub: 'Basmalı Kalem (SVG)', color: '#1d4ed8', sec: '#cbd5e1' },
+      { slug: 'kalem-uclu-yesil', name: 'Uçlu Kalem (Yeşil)', sub: 'Mekanik Kalem (SVG)', color: '#14532d', sec: '#94a3b8' },
+      { slug: 'kalem-dolma-lacivert', name: 'Dolma Kalem (Lacivert)', sub: 'Altın Uçlu Kalem (SVG)', color: '#1e293b', sec: '#eab308' },
+      { slug: 'kalem-tahta-mavi', name: 'Tahta Kalemi (Mavi)', sub: 'Beyaz Tahta Marker (SVG)', color: '#2563eb', sec: '#e2e8f0' },
+      { slug: 'kalem-fosforlu-sari', name: 'Fosforlu Kalem (Sarı)', sub: 'İşaretleme Kalemi (SVG)', color: '#d9f99d', sec: '#64748b' },
+      { slug: 'kalem-keceli-turkuaz', name: 'Keçeli Kalem (Turkuaz)', sub: 'Çizim & Boyama Kalemi (SVG)', color: '#14b8a6', sec: '#0f766e' },
+      { slug: 'kalem-pastel-mor', name: 'Pastel Boya (Mor)', sub: 'Sanat & Boyama Kalemi (SVG)', color: '#9333ea', sec: '#d8b4fe' },
+      { slug: 'kalem-kuru-boya-kirmizi', name: 'Kırmızı Kuru Boya', sub: 'Renkli Boya Kalemi (SVG)', color: '#dc2626', sec: '#fde68a' },
+    ] as const
+  ).map((pen): LibraryAssetItem => ({
+    id: `obj-${pen.slug}` as VectorAssetId,
+    name: pen.name,
+    subtitle: pen.sub,
+    category: 'objects',
+    defaultWidth: 140,
+    defaultHeight: 140,
+    defaultColor: pen.color,
+    defaultSecondaryColor: pen.sec,
+    imageUrl: `./objects/${pen.slug}.svg`,
+    trackColor: pen.color,
+  })),
+  // TEKNOLOJİ & ÇERÇEVELER (8 ŞEFFAF EKRAN ÇERÇEVESİ)
+  ...(
+    [
+      { slug: 'cerceve-laptop', name: 'Dizüstü Bilgisayar Çerçevesi', sub: 'Teknoloji Çerçevesi (Şeffaf Ekran)', w: 380, h: 220, color: '#334155' },
+      { slug: 'cerceve-monitor', name: 'Masaüstü Monitör Çerçevesi', sub: 'Teknoloji Çerçevesi (Şeffaf Ekran)', w: 340, h: 250, color: '#1e293b' },
+      { slug: 'cerceve-tablet', name: 'Tablet Ekran Çerçevesi', sub: 'Teknoloji Çerçevesi (Şeffaf Ekran)', w: 340, h: 240, color: '#1e293b' },
+      { slug: 'cerceve-telefon', name: 'Akıllı Telefon Çerçevesi', sub: 'Teknoloji Çerçevesi (Şeffaf Ekran)', w: 170, h: 352, color: '#0f172a' },
+      { slug: 'cerceve-tarayici', name: 'Web Tarayıcı Penceresi', sub: 'Teknoloji Çerçevesi (Şeffaf Ekran)', w: 390, h: 250, color: '#64748b' },
+      { slug: 'cerceve-video-oynatici', name: 'Video Oynatıcı Çerçevesi', sub: 'YouTube / Video Arayüzü', w: 390, h: 221, color: '#dc2626' },
+      { slug: 'cerceve-sosyal-gonderi', name: 'Sosyal Medya Gönderi Çerçevesi', sub: 'Kare Gönderi Arayüzü', w: 230, h: 321, color: '#ec4899' },
+      { slug: 'cerceve-dikey-reels', name: 'Dikey Video / Reels Çerçevesi', sub: 'Mobil Dikey Video Arayüzü', w: 185, h: 344, color: '#475569' },
+    ] as const
+  ).map((fr): LibraryAssetItem => ({
+    id: `obj-${fr.slug}` as VectorAssetId,
+    name: fr.name,
+    subtitle: fr.sub,
+    category: 'objects',
+    topic: 'tech-frames',
+    defaultWidth: fr.w,
+    defaultHeight: fr.h,
+    defaultColor: fr.color,
+    defaultSecondaryColor: '#e2e8f0',
+    imageUrl: `./objects/${fr.slug}.png`,
+    trackColor: fr.color,
+  })),
   {
     id: 'obj-planet-saturn',
     name: 'Gezegen (Satürn)',
@@ -1245,6 +1651,62 @@ export const SCENE_BACKGROUNDS: SceneBackground[] = [
     darkCanvas: false,
   },
   {
+    id: 'bg-modern-mavi-sinif',
+    name: 'Modern Mavi Sınıf',
+    imageUrl: './backgrounds/modern-mavi-sinif.jpg',
+    style: 'url("./backgrounds/modern-mavi-sinif.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-bilisim-robotik-atolyesi',
+    name: 'Bilişim ve Robotik Atölyesi',
+    imageUrl: './backgrounds/bilisim-robotik-atolyesi.jpg',
+    style: 'url("./backgrounds/bilisim-robotik-atolyesi.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-genis-krem-derslik',
+    name: 'Geniş Krem Derslik',
+    imageUrl: './backgrounds/genis-krem-derslik.jpg',
+    style: 'url("./backgrounds/genis-krem-derslik.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-matematik-sinifi',
+    name: 'Matematik Sınıfı',
+    imageUrl: './backgrounds/matematik-sinifi.jpg',
+    style: 'url("./backgrounds/matematik-sinifi.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-tarih-cografya-sinifi',
+    name: 'Tarih ve Coğrafya Sınıfı',
+    imageUrl: './backgrounds/tarih-cografya-sinifi.jpg',
+    style: 'url("./backgrounds/tarih-cografya-sinifi.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-fen-bilimleri-laboratuvari',
+    name: 'Fen Bilimleri Laboratuvarı',
+    imageUrl: './backgrounds/fen-bilimleri-laboratuvari.jpg',
+    style: 'url("./backgrounds/fen-bilimleri-laboratuvari.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-aydinlik-mavi-tahta-sinif',
+    name: 'Aydınlık Sınıf (Mavi Tahta)',
+    imageUrl: './backgrounds/aydinlik-mavi-tahta-sinif.jpg',
+    style: 'url("./backgrounds/aydinlik-mavi-tahta-sinif.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
+    id: 'bg-din-kulturu-sinifi',
+    name: 'Din Kültürü ve Değerler Sınıfı',
+    imageUrl: './backgrounds/din-kulturu-sinifi.jpg',
+    style: 'url("./backgrounds/din-kulturu-sinifi.jpg") center / cover no-repeat',
+    darkCanvas: false,
+  },
+  {
     id: 'bg-kanyon-seyir-terasi',
     name: 'Kanyon Seyir Terası',
     imageUrl: './backgrounds/kanyon-seyir-terasi.jpg',
@@ -1624,7 +2086,8 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
     if (
       assetId.startsWith('el-') &&
       assetId !== 'el-anim-compass-square' &&
-      assetId !== 'el-anim-square-equilateral'
+      assetId !== 'el-anim-square-equilateral' &&
+      assetId !== 'el-anim-magnifying-glass'
     ) {
       return (
         <ElementsSvgRenderer
@@ -2427,6 +2890,119 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
                 <circle cx={px} cy={py} r="2.6" fill={sqColor} />
               </g>
             )}
+          </svg>
+        );
+      }
+
+      case 'el-anim-magnifying-glass': {
+        // Subtle animated specular glint sweeping across the circular lens
+        const glintPhase = ((animTime ?? 0) * 0.55) % 1;
+        const glintShift = -60 + glintPhase * 150;
+        const frameColor = color || '#334155';
+        const handleColor = secondaryColor || '#b45309';
+        return (
+          <svg
+            viewBox="0 0 200 200"
+            className="w-full h-full overflow-visible"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <clipPath id="mag-lens-clip">
+                <circle cx="84" cy="84" r="60" />
+              </clipPath>
+              <linearGradient id="mag-glass-tint" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.22" />
+                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.06" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.16" />
+              </linearGradient>
+              <linearGradient id="mag-handle-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor={handleColor} />
+                <stop offset="100%" stopColor="#1e293b" />
+              </linearGradient>
+            </defs>
+
+            {/* Handle collar & ergonomic grip */}
+            <g transform="rotate(45 128 128)">
+              <rect
+                x="120"
+                y="116"
+                width="16"
+                height="24"
+                rx="3"
+                fill="#94a3b8"
+                stroke="#475569"
+                strokeWidth="2"
+              />
+              <rect
+                x="118"
+                y="136"
+                width="20"
+                height="58"
+                rx="10"
+                fill="url(#mag-handle-grad)"
+                stroke="#0f172a"
+                strokeWidth="2.5"
+              />
+              <rect
+                x="123"
+                y="144"
+                width="4"
+                height="40"
+                rx="2"
+                fill="#ffffff"
+                opacity="0.28"
+              />
+            </g>
+
+            {/* Subtle glass tint & animated reflection inside lens */}
+            <g clipPath="url(#mag-lens-clip)">
+              <circle cx="84" cy="84" r="60" fill="url(#mag-glass-tint)" />
+              <path
+                d="M 40 62 A 50 50 0 0 1 105 38"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="6"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+              <rect
+                x={glintShift}
+                y="10"
+                width="18"
+                height="160"
+                fill="#ffffff"
+                opacity="0.18"
+                transform="rotate(28 84 84)"
+              />
+            </g>
+
+            {/* Outer metallic bezel */}
+            <circle
+              cx="84"
+              cy="84"
+              r="62"
+              fill="none"
+              stroke={frameColor}
+              strokeWidth="10"
+            />
+            <circle
+              cx="84"
+              cy="84"
+              r="67"
+              fill="none"
+              stroke="#0f172a"
+              strokeWidth="2"
+              opacity="0.65"
+            />
+            <circle
+              cx="84"
+              cy="84"
+              r="57"
+              fill="none"
+              stroke="#e2e8f0"
+              strokeWidth="2"
+              opacity="0.85"
+            />
           </svg>
         );
       }

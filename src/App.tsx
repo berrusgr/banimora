@@ -3026,6 +3026,121 @@ function App() {
     [busyProjectId, getSyncCoordinator, refreshCombinedProjects, showProjectNotice]
   );
 
+  const handleExportVideoFromDashboard = useCallback(
+    async (entry: CombinedProjectEntry) => {
+      await handleOpenProjectFromModal(entry);
+      setIsExportOpen(true);
+    },
+    [handleOpenProjectFromModal]
+  );
+
+  const handlePreviewProjectFromDashboard = useCallback(
+    async (entry: CombinedProjectEntry) => {
+      await handleOpenProjectFromModal(entry);
+      setCurrentTime(0);
+      setIsPlaying(true);
+    },
+    [handleOpenProjectFromModal]
+  );
+
+  const handleDownloadJsonFromDashboard = useCallback(
+    async (entry: CombinedProjectEntry) => {
+      if (busyProjectId) return;
+      setBusyProjectId(entry.projectId);
+      setProjectModalError(null);
+      try {
+        let doc: BanimoraProjectFileV2 | null = null;
+        if (entry.source === 'local' || entry.source === 'both') {
+          try {
+            doc = await getProjectRepository().loadProject(entry.projectId);
+          } catch {
+            doc = null;
+          }
+        }
+        if (!doc) {
+          doc = await getCloudRepository().loadProject(entry.projectId);
+        }
+        if (!doc) {
+          setProjectModalError('Proje dosyası indirilemedi.');
+          return;
+        }
+        downloadProjectJson({
+          projectName: doc.projectName || entry.projectName,
+          activeSceneId: doc.activeSceneId || doc.scenes[0]?.id || 'scene-1',
+          scenes: doc.scenes,
+          customCharacters: doc.customCharacters ?? [],
+          uploadedObjects: doc.uploadedObjects ?? [],
+          customBackgrounds: doc.customBackgrounds ?? [],
+          customAudioClips: doc.customAudioClips ?? [],
+          zoom: doc.zoom ?? 100,
+          showGrid: doc.showGrid ?? false,
+          loopPlayback: doc.loopPlayback ?? true,
+          fps: doc.fps ?? 30,
+          educationalMetadata: doc.educationalMetadata,
+        });
+        showProjectNotice('success', `"${entry.projectName}" JSON olarak indirildi.`);
+      } catch (err) {
+        setProjectModalError(
+          err instanceof Error ? err.message : 'Proje JSON olarak indirilemedi.'
+        );
+      } finally {
+        setBusyProjectId(null);
+      }
+    },
+    [busyProjectId, getCloudRepository, getProjectRepository, showProjectNotice]
+  );
+
+  const handleDuplicateProjectFromDashboard = useCallback(
+    async (entry: CombinedProjectEntry) => {
+      if (busyProjectId) return;
+      setBusyProjectId(entry.projectId);
+      setProjectModalError(null);
+      try {
+        let doc: BanimoraProjectFileV2 | null = null;
+        if (entry.source === 'local' || entry.source === 'both') {
+          try {
+            doc = await getProjectRepository().loadProject(entry.projectId);
+          } catch {
+            doc = null;
+          }
+        }
+        if (!doc) {
+          doc = await getCloudRepository().loadProject(entry.projectId);
+        }
+        if (!doc) {
+          setProjectModalError('Proje kopyalanamadı.');
+          return;
+        }
+        const nowIso = new Date().toISOString();
+        const copyId = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const copyName = `${doc.projectName || entry.projectName} (Kopya)`;
+        const clonedDoc: BanimoraProjectFileV2 = {
+          ...doc,
+          projectId: copyId,
+          projectName: copyName,
+          savedAt: nowIso,
+          cloudMeta: undefined,
+        };
+        await getProjectRepository().saveProject(clonedDoc);
+        await refreshCombinedProjects();
+        showProjectNotice('success', `"${copyName}" oluşturuldu.`);
+      } catch (err) {
+        setProjectModalError(
+          err instanceof Error ? err.message : 'Proje kopyalanamadı.'
+        );
+      } finally {
+        setBusyProjectId(null);
+      }
+    },
+    [
+      busyProjectId,
+      getCloudRepository,
+      getProjectRepository,
+      refreshCombinedProjects,
+      showProjectNotice,
+    ]
+  );
+
   const handleDeleteCompleteFromDashboard = useCallback(
     async (entry: CombinedProjectEntry) => {
       if (busyProjectId) return;
@@ -3451,6 +3566,18 @@ function App() {
           onNewProject={handleCreateNewProjectFromDashboard}
           onOpenProject={(entry) => {
             void handleOpenProjectFromModal(entry);
+          }}
+          onPreviewProject={(entry) => {
+            void handlePreviewProjectFromDashboard(entry);
+          }}
+          onExportVideo={(entry) => {
+            void handleExportVideoFromDashboard(entry);
+          }}
+          onDownloadJson={(entry) => {
+            void handleDownloadJsonFromDashboard(entry);
+          }}
+          onDuplicateProject={(entry) => {
+            void handleDuplicateProjectFromDashboard(entry);
           }}
           onSaveToCloud={(entry) => {
             void handleSaveEntryToCloud(entry.projectId, entry.projectName);

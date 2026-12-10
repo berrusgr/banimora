@@ -1274,6 +1274,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
       {/* 16:9 Aspect Ratio Active Canvas */}
       <div
         ref={stageContainerRef}
+        data-tour-id="stage-canvas"
         onDragOver={playerMode ? undefined : handleDragOver}
         onDragLeave={playerMode ? undefined : handleDragLeave}
         onDrop={playerMode ? undefined : handleDrop}

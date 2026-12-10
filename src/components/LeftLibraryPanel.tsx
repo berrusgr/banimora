@@ -82,6 +82,7 @@ interface LeftLibraryPanelProps {
   widthPx?: number;
   onResizeWidth?: (width: number) => void;
   usedAssetIds?: string[];
+  tourTabCommand?: { category: AssetCategory; mathTopic?: MathTopicCategory; nonce: number } | null;
 }
 
 const DOCK_TABS: {
@@ -120,10 +121,19 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
   widthPx = 272,
   onResizeWidth,
   usedAssetIds = [],
+  tourTabCommand = null,
 }) => {
   const [activeCategory, setActiveCategory] = useState<AssetCategory>('characters');
   const [activeMathClass, setActiveMathClass] = useState<MathAssetClass>('static');
   const [activeMathTopic, setActiveMathTopic] = useState<MathTopicCategory>('all');
+
+  React.useEffect(() => {
+    if (!tourTabCommand) return;
+    setActiveCategory(tourTabCommand.category);
+    if (tourTabCommand.mathTopic !== undefined) {
+      setActiveMathTopic(tourTabCommand.mathTopic);
+    }
+  }, [tourTabCommand]);
   const [activeElementGroup, setActiveElementGroup] = useState<ElementSubCategory>('all');
   const [activeChartGroup, setActiveChartGroup] = useState<ChartTableGroup>('all');
   const [characterGroup, setCharacterGroup] = useState<'all' | 'professions'>('all');
@@ -428,6 +438,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
   return (
     <aside
       data-testid="left-library-panel"
+      data-tour-id="left-library-panel"
       style={!collapsed ? { width: `${widthPx}px` } : undefined}
       className={`${
         collapsed ? 'w-14' : ''
@@ -475,6 +486,7 @@ export const LeftLibraryPanel: React.FC<LeftLibraryPanelProps> = ({
           return (
             <button
               key={tab.id}
+              data-tour-id={`left-tab-${tab.id}`}
               onClick={() => {
                 setActiveCategory(tab.id);
                 setIsSearchFocused(false);

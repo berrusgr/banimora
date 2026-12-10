@@ -62,6 +62,7 @@ interface TopHeaderProps {
   onOpenStudentPlayer?: () => void;
   onOpenPlayerSettings?: () => void;
   isDemoMode?: boolean;
+  helpSlot?: React.ReactNode;
   assureSlot?: React.ReactNode;
   authSlot?: React.ReactNode;
 }
@@ -92,6 +93,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenStudentPlayer,
   onOpenPlayerSettings,
   isDemoMode = false,
+  helpSlot,
   assureSlot,
   authSlot,
 }) => {
@@ -348,34 +350,39 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         <div className="h-5 w-px bg-slate-200 mx-0.5" />
 
-        <button
-          onClick={onTogglePlay}
-          className={`p-2 rounded-lg border transition-all cursor-pointer ${
-            isPlaying
-              ? 'bg-violet-50 border-violet-400 text-violet-700'
-              : 'bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-800'
-          }`}
-          title={isPlaying ? 'Duraklat' : 'Oynat'}
-        >
-          {isPlaying ? (
-            <Pause className="w-4 h-4 fill-current text-violet-600" />
-          ) : (
-            <Play className="w-4 h-4 fill-current text-indigo-600" />
-          )}
-        </button>
+        <div data-tour-id="header-playback-save" className="flex items-center gap-1.5">
+          <button
+            onClick={onTogglePlay}
+            className={`p-2 rounded-lg border transition-all cursor-pointer ${
+              isPlaying
+                ? 'bg-violet-50 border-violet-400 text-violet-700'
+                : 'bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-800'
+            }`}
+            title={isPlaying ? 'Duraklat' : 'Oynat'}
+          >
+            {isPlaying ? (
+              <Pause className="w-4 h-4 fill-current text-violet-600" />
+            ) : (
+              <Play className="w-4 h-4 fill-current text-indigo-600" />
+            )}
+          </button>
 
-        <input
-          ref={jsonInputRef}
-          type="file"
-          accept=".json,application/json"
-          onChange={handleFileChange}
-          className="hidden"
-        />
+          {helpSlot}
 
-        {authSlot}
+          <input
+            ref={jsonInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChange}
+            className="hidden"
+          />
 
-        {!isDemoMode && (
-          <div ref={exportMenuRef} className="relative">
+          <div data-tour-id={isDemoMode ? 'header-export-mp4' : undefined} className="flex items-center">
+            {authSlot}
+          </div>
+
+          {!isDemoMode && (
+            <div ref={exportMenuRef} data-tour-id="header-export-mp4" className="relative">
             <button
               type="button"
               data-testid="export-menu-trigger"
@@ -560,7 +567,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               </div>
             )}
           </div>
-        )}
+          )}
+        </div>
       </div>
     </header>
   );

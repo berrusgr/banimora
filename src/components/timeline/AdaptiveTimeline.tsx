@@ -1032,6 +1032,7 @@ export const AdaptiveTimeline: React.FC<AdaptiveTimelineProps> = ({
   return (
     <section
       data-testid="timeline-expanded-panel"
+      data-tour-id="timeline-panel"
       style={{ height: `${heightPx}px` }}
       className="bg-white flex flex-col shrink-0 select-none z-20"
     >

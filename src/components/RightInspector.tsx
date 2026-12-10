@@ -229,6 +229,7 @@ interface RightInspectorProps {
   onToggleCollapsed?: () => void;
   widthPx?: number;
   onChangeWidthPx?: (width: number) => void;
+  tourTabCommand?: { tab: 'design' | 'animate'; nonce: number } | null;
 }
 
 const SCENE_TRANSITION_OPTIONS: {
@@ -512,8 +513,14 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   onToggleCollapsed,
   widthPx = 276,
   onChangeWidthPx,
+  tourTabCommand = null,
 }) => {
   const [activeTab, setActiveTab] = useState<'design' | 'animate'>('design');
+
+  useEffect(() => {
+    if (!tourTabCommand) return;
+    setActiveTab(tourTabCommand.tab);
+  }, [tourTabCommand]);
   const [actionCat, setActionCat] = useState<'basic' | 'work' | 'emotion'>('basic');
   const [rigJointGroup, setRigJointGroup] = useState<'upper' | 'lower'>('upper');
   const [rigPoseSlot, setRigPoseSlot] = useState<'start' | 'target'>('start');
@@ -690,6 +697,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
     return (
       <aside
         data-testid="right-inspector-collapsed"
+        data-tour-id="right-inspector-panel"
         className="w-10 border-l border-slate-200 bg-slate-50 flex flex-col items-center py-2.5 gap-3 shrink-0 select-none z-20 relative"
       >
         {renderRightEdgeToggle()}
@@ -723,6 +731,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
         {renderRightEdgeToggle()}
         <aside
           data-testid="right-inspector-panel"
+        data-tour-id="right-inspector-panel"
           style={{ width: `${widthPx}px` }}
           className="border-l border-slate-200 bg-white p-2.5 overflow-y-auto shrink-0 select-none z-20 space-y-2.5 relative"
         >
@@ -1410,6 +1419,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
       {renderRightEdgeToggle()}
       <aside
         data-testid="right-inspector-panel"
+        data-tour-id="right-inspector-panel"
         style={{ width: `${widthPx}px` }}
         className="border-l border-slate-200 bg-white p-2.5 overflow-y-auto shrink-0 select-none z-20 relative"
       >

@@ -96,6 +96,8 @@ export const LIBRARY_ITEMS: LibraryAssetItem[] = [
     name: 'Canlı Büyüteç (2.6x)',
     subtitle: 'Altındaki Görseli 2.6x Büyüten Mercek (SVG)',
     category: 'objects',
+    assetClass: 'animated',
+    topic: 'tools',
     defaultWidth: 185,
     defaultHeight: 185,
     defaultColor: '#334155',
@@ -2013,7 +2015,7 @@ const SyncedStageVideo: React.FC<{
           el.currentTime = target;
         }
         if (el.paused) {
-          void el.play().catch(() => {});
+          void el.play().catch(() => { });
         }
       }
     } else {
@@ -2126,9 +2128,9 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
 
   const drawWrapperStyle: React.CSSProperties = isDrawing
     ? {
-        clipPath: `inset(0 ${Math.round((1 - drawProgress) * 100)}% 0 0)`,
-        filter: 'drop-shadow(0 0 6px rgba(99, 102, 241, 0.45))',
-      }
+      clipPath: `inset(0 ${Math.round((1 - drawProgress) * 100)}% 0 0)`,
+      filter: 'drop-shadow(0 0 6px rgba(99, 102, 241, 0.45))',
+    }
     : {};
 
   const fallbackCharConfig = DEFAULT_CHARACTER_CONFIGS[assetId];
@@ -2184,16 +2186,16 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
     if (resolvedCharConfig && assetId !== 'char-robot-mira') {
       const effectivePose =
         timelineRig?.hasMotionClips &&
-        (!timelineRig.hasActiveMotionClip ||
-          !['sit', 'typing', 'clipboard', 'phone-call', 'surgery', 'idea-bulb'].includes(
-            resolvedCharConfig.pose
-          ))
+          (!timelineRig.hasActiveMotionClip ||
+            !['sit', 'typing', 'clipboard', 'phone-call', 'surgery', 'idea-bulb'].includes(
+              resolvedCharConfig.pose
+            ))
           ? 'idle'
           : resolvedCharConfig.pose;
       const effectiveHeadDirection =
         timelineRig?.lookDirectionOverride ??
         ((effectivePose === 'walk' || effectivePose === 'run') &&
-        (!resolvedCharConfig.headDirection || resolvedCharConfig.headDirection === 'center')
+          (!resolvedCharConfig.headDirection || resolvedCharConfig.headDirection === 'center')
           ? 'right'
           : resolvedCharConfig.headDirection);
 
@@ -3004,33 +3006,33 @@ export const VectorAssetRenderer: React.FC<VectorRendererProps> = ({
               </linearGradient>
             </defs>
 
-            {/* Handle collar & ergonomic grip */}
-            <g transform="rotate(45 128 128)">
+            {/* Handle collar & ergonomic grip (radially perpendicular to circular lens) */}
+            <g transform="translate(84 84) rotate(-45)">
               <rect
-                x="120"
-                y="116"
-                width="16"
-                height="24"
+                x="-7"
+                y="63"
+                width="14"
+                height="16"
                 rx="3"
                 fill="#94a3b8"
                 stroke="#475569"
                 strokeWidth="2"
               />
               <rect
-                x="118"
-                y="136"
+                x="-10"
+                y="76"
                 width="20"
-                height="58"
+                height="56"
                 rx="10"
                 fill="url(#mag-handle-grad)"
                 stroke="#0f172a"
                 strokeWidth="2.5"
               />
               <rect
-                x="123"
-                y="144"
+                x="-5"
+                y="84"
                 width="4"
-                height="40"
+                height="38"
                 rx="2"
                 fill="#ffffff"
                 opacity="0.28"

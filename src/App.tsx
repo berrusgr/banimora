@@ -30,6 +30,9 @@ import {
 } from './utils/characterContinuity';
 import { DEFAULT_CHARACTER_CONFIGS } from './components/ArticulatedCharacterRig';
 import { TopHeader } from './components/TopHeader';
+import { useStudioOnboarding } from './onboarding/OnboardingManager';
+import type { StudioUiBridge, TourLeftTab, TourRightTab } from './onboarding/types';
+import type { AssetCategory, MathTopicCategory } from './types/studio';
 import { LeftLibraryPanel } from './components/LeftLibraryPanel';
 import { CenterCanvas } from './components/CenterCanvas';
 import { RightInspector } from './components/RightInspector';
@@ -329,6 +332,15 @@ function App() {
   const [cloudAvailable, setCloudAvailable] = useState(true);
   const [busyProjectId, setBusyProjectId] = useState<string | null>(null);
   const [isHeaderCloudSaving, setIsHeaderCloudSaving] = useState(false);
+  const [leftTourTabCmd, setLeftTourTabCmd] = useState<{
+    category: AssetCategory;
+    mathTopic?: MathTopicCategory;
+    nonce: number;
+  } | null>(null);
+  const [rightTourTabCmd, setRightTourTabCmd] = useState<{
+    tab: 'design' | 'animate';
+    nonce: number;
+  } | null>(null);
   const [projectModalError, setProjectModalError] = useState<string | null>(null);
   const [projectModalWarning, setProjectModalWarning] = useState<string | null>(null);
   const [projectNotice, setProjectNotice] = useState<{
@@ -3486,6 +3498,56 @@ function App() {
     );
   }
 
+  const studioUiBridge = useMemo<StudioUiBridge>(
+    () => ({
+      getSnapshot: () => ({
+        leftCollapsed: workspaceLayout.leftCollapsed,
+        rightCollapsed: workspaceLayout.rightCollapsed,
+        selectedObjectId,
+      }),
+      restoreSnapshot: (snap) => {
+        setWorkspaceLayout((prev) => ({
+          ...prev,
+          leftCollapsed: snap.leftCollapsed,
+          rightCollapsed: snap.rightCollapsed,
+        }));
+        setSelectedObjectId(snap.selectedObjectId);
+        setSelectedObjectIds(snap.selectedObjectId ? [snap.selectedObjectId] : []);
+      },
+      ensurePanelOpen: (panel) => {
+        if (panel === 'left') {
+          setWorkspaceLayout((prev) => (prev.leftCollapsed ? { ...prev, leftCollapsed: false } : prev));
+        } else if (panel === 'right') {
+          setWorkspaceLayout((prev) => (prev.rightCollapsed ? { ...prev, rightCollapsed: false } : prev));
+        }
+      },
+      activateLeftTab: (tab: TourLeftTab) => {
+        const nonce = Date.now();
+        if (tab === 'objects:3d-models') {
+          setLeftTourTabCmd({ category: 'objects', mathTopic: '3d-models', nonce });
+        } else if (tab === 'objects:tech-frames') {
+          setLeftTourTabCmd({ category: 'objects', mathTopic: 'tech-frames', nonce });
+        } else if (tab === 'objects') {
+          setLeftTourTabCmd({ category: 'objects', mathTopic: 'all', nonce });
+        } else {
+          setLeftTourTabCmd({ category: tab as AssetCategory, nonce });
+        }
+      },
+      activateRightTab: (tab: TourRightTab) => {
+        setRightTourTabCmd({ tab, nonce: Date.now() });
+      },
+    }),
+    [workspaceLayout.leftCollapsed, workspaceLayout.rightCollapsed, selectedObjectId]
+  );
+
+  const { helpCenterSlot, onboardingOverlays } = useStudioOnboarding({
+    isStudioActive: entryState.view === 'studio',
+    isDemoMode,
+    userId: authUser?.id ?? null,
+    hasExistingProjects: combinedProjects.length > 0,
+    uiBridge: studioUiBridge,
+  });
+
   if (entryState.view === 'landing') {
     return (
       <>
@@ -3898,6 +3960,7 @@ function App() {
         }}
         onOpenWatchShare={isDemoMode ? undefined : handleOpenWatchShare}
         isDemoMode={isDemoMode}
+        helpSlot={helpCenterSlot}
         onSaveProjectJson={handleSaveProjectJson}
         onLoadProjectJson={handleLoadProjectJson}
         projectMode={educationalMetadata.mode}
@@ -4026,6 +4089,7 @@ function App() {
           usedAssetIds={Array.from(
             new Set(scenes.flatMap((s) => s.objects.map((o) => o.assetId)))
           )}
+          tourTabCommand={leftTourTabCmd}
         />
 
         {/* 3. CENTER 16:9 CANVAS WORKSPACE */}
@@ -4201,6 +4265,7 @@ function App() {
               rightWidthPx: clampRightPanelWidth(w),
             }))
           }
+          tourTabCommand={rightTourTabCmd}
         />
       </div>
 
@@ -4492,6 +4557,8 @@ function App() {
           }
         }}
       />
+      {/* 8. SPOTLIGHT ONBOARDING & PRODUCT TOUR OVERLAYS */}
+      {onboardingOverlays}
     </div>
   );
 }

@@ -3489,15 +3489,6 @@ function App() {
       ? studentReviewQueue[studentReviewIndex]
       : null;
 
-  if (entryState.view === 'loading') {
-    return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 text-slate-700 gap-3">
-        <div className="h-8 w-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
-        <p className="text-xs font-medium text-slate-500">Banimora yükleniyor...</p>
-      </div>
-    );
-  }
-
   const studioUiBridge = useMemo<StudioUiBridge>(
     () => ({
       getSnapshot: () => ({
@@ -3547,6 +3538,15 @@ function App() {
     hasExistingProjects: combinedProjects.length > 0,
     uiBridge: studioUiBridge,
   });
+
+  if (entryState.view === 'loading') {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 text-slate-700 gap-3">
+        <div className="h-8 w-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+        <p className="text-xs font-medium text-slate-500">Banimora yükleniyor...</p>
+      </div>
+    );
+  }
 
   if (entryState.view === 'landing') {
     return (

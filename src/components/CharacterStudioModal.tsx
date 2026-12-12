@@ -3,9 +3,6 @@ import {
   X,
   Sparkles,
   UserPlus,
-  Shuffle,
-  Play,
-  Pause,
   ZoomIn,
   Smile,
   Eye,
@@ -25,10 +22,6 @@ import {
   MessageSquare,
   Plus,
 } from 'lucide-react';
-import {
-  analyzePhotoForCharacter,
-  PhotoAnalysisResult,
-} from '../utils/photoToCharacterAI';
 import {
   DICEBEAR_TOP_OPTIONS,
   DICEBEAR_EYE_OPTIONS,
@@ -106,7 +99,6 @@ interface CharacterStudioModalProps {
 
 type StudioTab =
   | 'templates'
-  | 'ai-photo'
   | 'face-hair'
   | 'features'
   | 'accessories'
@@ -119,63 +111,63 @@ const SLENDER_PRO_TEMPLATES: {
   ageBadge: string;
   config: CharacterConfig;
 }[] = [
-  {
-    key: 'char-pro-sinan',
-    name: 'Sinan Bey (Panolu)',
-    subtitle: 'Kurumsal Eğitmen (Görseldeki Stil)',
-    ageBadge: '1. Erkek (Panolu)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-sinan'],
-  },
-  {
-    key: 'char-pro-elvan',
-    name: 'Elvan Öğretmen',
-    subtitle: 'Kurumsal Kadın Uzman',
-    ageBadge: '2. Kadın (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-elvan'],
-  },
-  {
-    key: 'char-pro-haluk',
-    name: 'Prof. Haluk Bey',
-    subtitle: 'Kıdemli / Yaşlı Uzman',
-    ageBadge: '3. Yaşlı (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-haluk'],
-  },
-  {
-    key: 'char-pro-kaan',
-    name: 'Kaan',
-    subtitle: 'Genç / Üniversiteli',
-    ageBadge: '4. Genç (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-kaan'],
-  },
-  {
-    key: 'char-pro-efe',
-    name: 'Küçük Efe',
-    subtitle: 'İlkokul Öğrencisi',
-    ageBadge: '5. Çocuk (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-efe'],
-  },
-  {
-    key: 'char-pro-selma',
-    name: 'Prof. Selma Hanım',
-    subtitle: 'Kıdemli Kadın Akademisyen',
-    ageBadge: '6. Prof. Kadın (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-selma'],
-  },
-  {
-    key: 'char-pro-defne',
-    name: 'Ressam Pınar',
-    subtitle: 'Ressam / Sanatçı',
-    ageBadge: '7. Ressam Pınar (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-defne'],
-  },
-  {
-    key: 'char-pro-zeynep',
-    name: 'Küçük Zeynep',
-    subtitle: 'İlkokul Kız Öğrencisi',
-    ageBadge: '8. Kız Çocuk (Pro)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-pro-zeynep'],
-  },
-];
+    {
+      key: 'char-pro-sinan',
+      name: 'Sinan Bey (Panolu)',
+      subtitle: 'Kurumsal Eğitmen (Görseldeki Stil)',
+      ageBadge: '1. Erkek (Panolu)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-sinan'],
+    },
+    {
+      key: 'char-pro-elvan',
+      name: 'Elvan Öğretmen',
+      subtitle: 'Kurumsal Kadın Uzman',
+      ageBadge: '2. Kadın (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-elvan'],
+    },
+    {
+      key: 'char-pro-haluk',
+      name: 'Prof. Haluk Bey',
+      subtitle: 'Kıdemli / Yaşlı Uzman',
+      ageBadge: '3. Yaşlı (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-haluk'],
+    },
+    {
+      key: 'char-pro-kaan',
+      name: 'Kaan',
+      subtitle: 'Genç / Üniversiteli',
+      ageBadge: '4. Genç (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-kaan'],
+    },
+    {
+      key: 'char-pro-efe',
+      name: 'Küçük Efe',
+      subtitle: 'İlkokul Öğrencisi',
+      ageBadge: '5. Çocuk (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-efe'],
+    },
+    {
+      key: 'char-pro-selma',
+      name: 'Prof. Selma Hanım',
+      subtitle: 'Kıdemli Kadın Akademisyen',
+      ageBadge: '6. Prof. Kadın (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-selma'],
+    },
+    {
+      key: 'char-pro-defne',
+      name: 'Ressam Pınar',
+      subtitle: 'Ressam / Sanatçı',
+      ageBadge: '7. Ressam Pınar (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-defne'],
+    },
+    {
+      key: 'char-pro-zeynep',
+      name: 'Küçük Zeynep',
+      subtitle: 'İlkokul Kız Öğrencisi',
+      ageBadge: '8. Kız Çocuk (Pro)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-pro-zeynep'],
+    },
+  ];
 
 const LINEUP_TEMPLATES: {
   key: string;
@@ -184,75 +176,75 @@ const LINEUP_TEMPLATES: {
   ageBadge: string;
   config: CharacterConfig;
 }[] = [
-  {
-    key: 'char-kid-can',
-    name: 'Küçük Can',
-    subtitle: 'İlkokul Öğrencisi',
-    ageBadge: 'Çocuk (7 Yaş)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-kid-can'],
-  },
-  {
-    key: 'char-astro-leo',
-    name: 'Mert',
-    subtitle: 'Ortaokul Öğrencisi',
-    ageBadge: 'Çocuk (11 Yaş)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-astro-leo'],
-  },
-  {
-    key: 'char-teen-ege',
-    name: 'Ege',
-    subtitle: 'Genç / Lise-Üniversite',
-    ageBadge: 'Genç (17 Yaş)',
-    config: DEFAULT_CHARACTER_CONFIGS['char-teen-ege'],
-  },
-  {
-    key: 'char-coach-emre',
-    name: 'Emre Hoca',
-    subtitle: 'Tasarım & Kodlama Eğitmeni',
-    ageBadge: 'Yetişkin',
-    config: DEFAULT_CHARACTER_CONFIGS['char-coach-emre'],
-  },
-  {
-    key: 'char-exec-kemal',
-    name: 'Doç. Dr. Kemal',
-    subtitle: 'Kıdemli Akademisyen',
-    ageBadge: 'Kıdemli',
-    config: DEFAULT_CHARACTER_CONFIGS['char-exec-kemal'],
-  },
-  {
-    key: 'char-prof-atlas',
-    name: 'Prof. Dr. İlhan',
-    subtitle: 'Bilge Profesör',
-    ageBadge: 'Profesör',
-    config: DEFAULT_CHARACTER_CONFIGS['char-prof-atlas'],
-  },
-  {
-    key: 'char-dr-ada',
-    name: 'Dr. Ada Bilgin',
-    subtitle: 'Biyokimya Uzmanı',
-    ageBadge: 'Kadın Uzman',
-    config: DEFAULT_CHARACTER_CONFIGS['char-dr-ada'],
-  },
-  {
-    key: 'char-student-zeynep',
-    name: 'Zeynep',
-    subtitle: 'Üniversite Öğrencisi',
-    ageBadge: 'Genç Kız',
-    config: DEFAULT_CHARACTER_CONFIGS['char-student-zeynep'],
-  },
-];
+    {
+      key: 'char-kid-can',
+      name: 'Küçük Can',
+      subtitle: 'İlkokul Öğrencisi',
+      ageBadge: 'Çocuk (7 Yaş)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-kid-can'],
+    },
+    {
+      key: 'char-astro-leo',
+      name: 'Mert',
+      subtitle: 'Ortaokul Öğrencisi',
+      ageBadge: 'Çocuk (11 Yaş)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-astro-leo'],
+    },
+    {
+      key: 'char-teen-ege',
+      name: 'Ege',
+      subtitle: 'Genç / Lise-Üniversite',
+      ageBadge: 'Genç (17 Yaş)',
+      config: DEFAULT_CHARACTER_CONFIGS['char-teen-ege'],
+    },
+    {
+      key: 'char-coach-emre',
+      name: 'Emre Hoca',
+      subtitle: 'Tasarım & Kodlama Eğitmeni',
+      ageBadge: 'Yetişkin',
+      config: DEFAULT_CHARACTER_CONFIGS['char-coach-emre'],
+    },
+    {
+      key: 'char-exec-kemal',
+      name: 'Doç. Dr. Kemal',
+      subtitle: 'Kıdemli Akademisyen',
+      ageBadge: 'Kıdemli',
+      config: DEFAULT_CHARACTER_CONFIGS['char-exec-kemal'],
+    },
+    {
+      key: 'char-prof-atlas',
+      name: 'Prof. Dr. İlhan',
+      subtitle: 'Bilge Profesör',
+      ageBadge: 'Profesör',
+      config: DEFAULT_CHARACTER_CONFIGS['char-prof-atlas'],
+    },
+    {
+      key: 'char-dr-ada',
+      name: 'Dr. Ada Bilgin',
+      subtitle: 'Biyokimya Uzmanı',
+      ageBadge: 'Kadın Uzman',
+      config: DEFAULT_CHARACTER_CONFIGS['char-dr-ada'],
+    },
+    {
+      key: 'char-student-zeynep',
+      name: 'Zeynep',
+      subtitle: 'Üniversite Öğrencisi',
+      ageBadge: 'Genç Kız',
+      config: DEFAULT_CHARACTER_CONFIGS['char-student-zeynep'],
+    },
+  ];
 
 const GENDER_AGE_OPTIONS: {
   id: CharacterGenderAge;
   label: string;
   desc: string;
 }[] = [
-  { id: 'child', label: 'Çocuk', desc: 'İlkokul / Ortaokul Boy Oranı' },
-  { id: 'youth', label: 'Genç', desc: 'Lise / Üniversite Genç Oranı' },
-  { id: 'male', label: 'Erkek (Yetişkin)', desc: 'Eğitmen / Uzman Oranı' },
-  { id: 'female', label: 'Kadın (Yetişkin)', desc: 'Eğitmen / Uzman Oranı' },
-  { id: 'senior', label: 'Kıdemli / Profesör', desc: 'Olgun Karakter Oranı' },
-];
+    { id: 'child', label: 'Çocuk', desc: 'İlkokul / Ortaokul Boy Oranı' },
+    { id: 'youth', label: 'Genç', desc: 'Lise / Üniversite Genç Oranı' },
+    { id: 'male', label: 'Erkek (Yetişkin)', desc: 'Eğitmen / Uzman Oranı' },
+    { id: 'female', label: 'Kadın (Yetişkin)', desc: 'Eğitmen / Uzman Oranı' },
+    { id: 'senior', label: 'Kıdemli / Profesör', desc: 'Olgun Karakter Oranı' },
+  ];
 
 const FACE_SHAPES: { id: FaceShapeType; label: string }[] = [
   { id: 'oval', label: 'Oval Klasik' },
@@ -381,30 +373,30 @@ const HAND_PROP_OPTIONS: {
   label: string;
   category: HandPropCategoryFilter | 'none';
 }[] = [
-  { id: 'none', label: 'Yok', category: 'none' },
-  { id: 'pointer', label: 'İşaret Çubuğu (Pointer)', category: 'sunum' },
-  { id: 'mic', label: 'Kablosuz Mikrofon', category: 'sunum' },
-  { id: 'board_marker', label: 'Tahta Kalemi', category: 'sunum' },
-  { id: 'book', label: 'Kitap / Not Defteri', category: 'sunum' },
-  { id: 'tablet', label: 'Tablet / iPad', category: 'sunum' },
-  { id: 'pen', label: 'Kalem', category: 'sunum' },
-  { id: 'smart_watch', label: 'Akıllı Saat (Bilekte)', category: 'sunum' },
-  { id: 'paint_brush', label: 'Boya Fırçası', category: 'sanat' },
-  { id: 'paint_palette', label: 'Boya Paleti', category: 'sanat' },
-  { id: 'protractor', label: 'İletki / Gönye', category: 'matematik' },
-  { id: 'cube_3d', label: '3B Geometrik Küp', category: 'matematik' },
-  { id: 'beaker', label: 'Beher / Erlenmayer', category: 'fen' },
-  { id: 'magnifier', label: 'Büyüteç', category: 'fen' },
-  { id: 'magnet', label: 'U Mıknatıs', category: 'fen' },
-  { id: 'globe', label: 'Dünya Küresi', category: 'fen' },
-  { id: 'plant_pot', label: 'Saksı Bitkisi', category: 'fen' },
-  { id: 'flashlight', label: 'El Feneri', category: 'fen' },
-  { id: 'circuit_board', label: 'Kodlama Kartı', category: 'fen' },
-  { id: 'sign_true', label: 'Doğru Tabelası', category: 'degerlendirme' },
-  { id: 'sign_false', label: 'Yanlış Tabelası', category: 'degerlendirme' },
-  { id: 'trophy', label: 'Başarı Kupası', category: 'degerlendirme' },
-  { id: 'coffee_mug', label: 'Kahve Kupası', category: 'degerlendirme' },
-];
+    { id: 'none', label: 'Yok', category: 'none' },
+    { id: 'pointer', label: 'İşaret Çubuğu (Pointer)', category: 'sunum' },
+    { id: 'mic', label: 'Kablosuz Mikrofon', category: 'sunum' },
+    { id: 'board_marker', label: 'Tahta Kalemi', category: 'sunum' },
+    { id: 'book', label: 'Kitap / Not Defteri', category: 'sunum' },
+    { id: 'tablet', label: 'Tablet / iPad', category: 'sunum' },
+    { id: 'pen', label: 'Kalem', category: 'sunum' },
+    { id: 'smart_watch', label: 'Akıllı Saat (Bilekte)', category: 'sunum' },
+    { id: 'paint_brush', label: 'Boya Fırçası', category: 'sanat' },
+    { id: 'paint_palette', label: 'Boya Paleti', category: 'sanat' },
+    { id: 'protractor', label: 'İletki / Gönye', category: 'matematik' },
+    { id: 'cube_3d', label: '3B Geometrik Küp', category: 'matematik' },
+    { id: 'beaker', label: 'Beher / Erlenmayer', category: 'fen' },
+    { id: 'magnifier', label: 'Büyüteç', category: 'fen' },
+    { id: 'magnet', label: 'U Mıknatıs', category: 'fen' },
+    { id: 'globe', label: 'Dünya Küresi', category: 'fen' },
+    { id: 'plant_pot', label: 'Saksı Bitkisi', category: 'fen' },
+    { id: 'flashlight', label: 'El Feneri', category: 'fen' },
+    { id: 'circuit_board', label: 'Kodlama Kartı', category: 'fen' },
+    { id: 'sign_true', label: 'Doğru Tabelası', category: 'degerlendirme' },
+    { id: 'sign_false', label: 'Yanlış Tabelası', category: 'degerlendirme' },
+    { id: 'trophy', label: 'Başarı Kupası', category: 'degerlendirme' },
+    { id: 'coffee_mug', label: 'Kahve Kupası', category: 'degerlendirme' },
+  ];
 
 const OUTFIT_OPTIONS: { id: OutfitStyleType; label: string }[] = [
   { id: 'collared-belted-shirt', label: 'Yakalı Gömlek & Kemer (Pro Stil)' },
@@ -508,44 +500,7 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
   const [calibrationTick, setCalibrationTick] = useState(0);
   const [copiedConfigFeedback, setCopiedConfigFeedback] = useState(false);
   const [portraitZoom, setPortraitZoom] = useState(false);
-  const [animatePreview, setAnimatePreview] = useState(true);
-  const [lipSyncTest, setLipSyncTest] = useState(false);
   const [previewClock, setPreviewClock] = useState(0);
-  const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
-  const [photoAnalysis, setPhotoAnalysis] = useState<PhotoAnalysisResult | null>(null);
-  const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null);
-  const [studioBoneRigMode, setStudioBoneRigMode] = useState(false);
-  const [studioSelectedJoint, setStudioSelectedJoint] = useState<RigJointKey | null>(null);
-
-  const handlePhotoFileUpload = async (file: File) => {
-    setIsAnalyzingPhoto(true);
-    try {
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const dataUrl = ev.target?.result as string;
-        if (!dataUrl) {
-          setIsAnalyzingPhoto(false);
-          return;
-        }
-        setUploadedPhotoPreview(dataUrl);
-        const result = await analyzePhotoForCharacter(dataUrl);
-        setPhotoAnalysis(result);
-        const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 22) || 'AI Avatar';
-        setName(`AI ${cleanName}`);
-        setSubtitle('Fotoğraftan Üretilen AI Karakter');
-        setConfig({
-          ...result.generatedConfig,
-          photoAvatarUrl: result.croppedPortraitDataUrl,
-          photoAvatarMode: config.photoAvatarMode || 'vector',
-          lipSyncEnabled: true,
-        });
-        setIsAnalyzingPhoto(false);
-      };
-      reader.readAsDataURL(file);
-    } catch {
-      setIsAnalyzingPhoto(false);
-    }
-  };
 
   useEffect(() => {
     if (isOpen) {
@@ -558,7 +513,7 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
   }, [isOpen, initialName, initialSubtitle, initialConfig]);
 
   useEffect(() => {
-    if (!isOpen || (!animatePreview && !lipSyncTest)) return;
+    if (!isOpen) return;
     let rafId: number;
     const start = performance.now();
     const tick = (now: number) => {
@@ -567,7 +522,7 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isOpen, animatePreview, lipSyncTest]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -575,206 +530,9 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
     setConfig((prev) => ({ ...prev, ...patch }));
   };
 
-  const handleRandomize = () => {
-    const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
-    const genderAge = pick(GENDER_AGE_OPTIONS).id;
-    // Determine semantic gender for unisex age brackets ('child', 'youth', 'senior')
-    const isFemale =
-      genderAge === 'female' ||
-      ((genderAge === 'child' || genderAge === 'youth') && Math.random() < 0.5) ||
-      (genderAge === 'senior' && Math.random() < 0.35);
-    const isChild = genderAge === 'child';
-
-    // 1. Hair styles separated by gender & age
-    const femaleHairPool: HairStyleType[] = isChild
-      ? [
-          'twin-pigtails',
-          'double-buns',
-          'ribbon-double-buns',
-          'messy-bangs-bun',
-          'high-ponytail',
-          'long-wavy',
-          'bob-cut',
-          'braided-crown',
-          'curly-afro',
-        ]
-      : [
-          'long-wavy',
-          'sleek-center-part',
-          'princess-long-waves',
-          'half-up-bun',
-          'layered-bob-bangs',
-          'pixie-swept',
-          'asym-side-braid',
-          'afro-loc-bun',
-          'curly-locs-bob',
-          'ribbon-double-buns',
-          'messy-bangs-bun',
-          'bun-ponytail',
-          'high-ponytail',
-          'twin-pigtails',
-          'double-buns',
-          'braided-crown',
-          'side-swept-bun',
-          'bob-cut',
-          'emo-streaks',
-          'curly-afro',
-          'dreadlocks',
-          'parted-wavy',
-        ];
-    const maleHairPool: HairStyleType[] = isChild
-      ? [
-          'messy-kid',
-          'spiky-youth',
-          'short-modern',
-          'male-tousled-bangs',
-          'male-curly-taper',
-          'male-buzz-fade',
-          'curly-afro',
-          'parted-wavy',
-        ]
-      : genderAge === 'senior'
-      ? [
-          'senior-silver',
-          'executive-side',
-          'short-modern',
-          'male-slick-back',
-          'male-widow-peak',
-          'parted-wavy',
-          'bald',
-        ]
-      : [
-          'parted-wavy',
-          'executive-side',
-          'spiky-youth',
-          'short-modern',
-          'male-pompadour',
-          'male-tousled-bangs',
-          'male-curly-taper',
-          'male-side-swept',
-          'male-slick-back',
-          'male-buzz-fade',
-          'male-man-bun',
-          'male-undercut-quiff',
-          'male-widow-peak',
-          'male-layered-shag',
-          'curly-afro',
-          'dreadlocks',
-        ];
-
-    // 2. Mouth & facial hair (strictly NO beard/mustache for females or children!)
-    const mouthPool: MouthStyleType[] =
-      isFemale || isChild
-        ? isFemale && !isChild
-          ? ['full-lips', 'smile', 'gentle-smirk', 'open-laugh', 'surprised-o']
-          : ['smile', 'gentle-smirk', 'open-laugh', 'surprised-o']
-        : genderAge === 'youth'
-        ? ['gentle-smirk', 'smile', 'open-laugh', 'goatee-smile']
-        : ['full-beard', 'beard-smile', 'goatee-smile', 'mustache-smile', 'gentle-smirk', 'smile', 'open-laugh'];
-
-    // 3. Eyes (lashed for female, non-lashed for male)
-    const eyePool: EyeStyleType[] = isFemale
-      ? ['lashed', 'curious-big', 'relaxed', 'normal', 'happy-arc', 'wink']
-      : ['relaxed', 'normal', 'focused', 'curious-big', 'happy-arc', 'wink'];
-
-    // 4. Eyebrows (soft-thin/natural for female, thick/confident/natural for male)
-    const eyebrowPool: EyebrowStyleType[] = isFemale
-      ? ['soft-thin', 'natural', 'raised']
-      : ['thick', 'confident', 'natural', 'raised'];
-
-    // 5. Face shape
-    const facePool: FaceShapeType[] = isFemale
-      ? ['oval', 'heart', 'round', 'diamond']
-      : ['oval', 'square', 'diamond', 'round'];
-
-    // 6. Accessories appropriate for age
-    const accessoryPool: AccessoryType[] = isChild
-      ? ['none', 'none', 'round-glasses', 'wire-glasses', 'square-glasses', 'cap-hat', 'headphones']
-      : [
-          'none',
-          'none',
-          'tortoise-glasses',
-          'wire-glasses',
-          'round-glasses',
-          'square-glasses',
-          'sunglasses',
-          'science-goggles',
-          'headphones',
-          'grad-cap',
-          'cap-hat',
-          'stethoscope',
-          'name-badge',
-        ];
-
-    // 7. Bottom & Shoe styles separated by gender & age
-    const bottomPool: BottomStyleType[] = isFemale
-      ? ['trousers', 'jeans', 'skirt', 'shorts', 'joggers']
-      : ['trousers', 'jeans', 'shorts', 'joggers'];
-    const shoePool: ShoeStyleType[] = isFemale
-      ? isChild
-        ? ['sneakers', 'loafers', 'boots', 'dress']
-        : ['heels', 'loafers', 'sneakers', 'boots', 'dress']
-      : ['dress', 'sneakers', 'boots', 'loafers'];
-
-    // 8. Lip color (natural tones for male/child, full palette for adult female)
-    const lipPool = isFemale && !isChild ? LIP_COLOR_PRESETS : LIP_COLOR_PRESETS.slice(0, 2);
-
-    // 9. Hair color (silver/grey allowed for senior, natural/vibrant for others)
-    const hairColorPool =
-      genderAge === 'senior'
-        ? HAIR_COLOR_PRESETS
-        : HAIR_COLOR_PRESETS.filter((h) => h.id !== '#a1a1aa' && h.id !== '#d4d4d8');
-
-    const dicebearTopPool = DICEBEAR_TOP_OPTIONS.filter(
-      (t) => t.gender === (isFemale ? 'female' : 'male') || t.gender === 'unisex'
-    );
-    const pickedDbTop = pick(dicebearTopPool).id;
-    const pickedDbEyes = pick(
-      DICEBEAR_EYE_OPTIONS.filter((e) => e.group !== 'decal' && e.id !== 'closed' && e.id !== 'xDizzy')
-    ).id;
-    const pickedDbBrows = pick(DICEBEAR_EYEBROW_OPTIONS).id;
-    const pickedDbMouth = pick(['smile', 'default', 'twinkle', 'serious']);
-    const pickedDbAcc = Math.random() < 0.3 ? pick(DICEBEAR_ACCESSORIES_OPTIONS).id : 'none';
-    const pickedDbFacialHair =
-      !isFemale && !isChild && Math.random() < 0.35
-        ? pick(DICEBEAR_FACIAL_HAIR_OPTIONS.filter((f) => f.id !== 'none')).id
-        : 'none';
-
-    setConfig({
-      bodyStyle: config.bodyStyle || 'slender-pro',
-      genderAge,
-      skinTone: pick(SKIN_TONE_PRESETS).id,
-      faceShape: pick(facePool),
-      hairStyle: pick(isFemale ? femaleHairPool : maleHairPool),
-      hairColor: pick(hairColorPool.length > 0 ? hairColorPool : HAIR_COLOR_PRESETS).id,
-      eyeStyle: pick(eyePool),
-      eyeColor: pick(EYE_COLOR_PRESETS).id,
-      eyebrowStyle: pick(eyebrowPool),
-      noseStyle: pick(NOSE_STYLES).id,
-      mouthStyle: pick(mouthPool),
-      lipColor: pick(lipPool).id,
-      accessory: pick(accessoryPool),
-      useDicebearHead: true,
-      dicebearTop: pickedDbTop,
-      dicebearEyes: pickedDbEyes,
-      dicebearEyebrows: pickedDbBrows,
-      dicebearMouth: pickedDbMouth,
-      dicebearAccessories: pickedDbAcc,
-      dicebearFacialHair: pickedDbFacialHair,
-      outfitStyle: pick(OUTFIT_OPTIONS).id,
-      topColor: pick(CLOTH_COLORS),
-      secondaryTopColor: pick(CLOTH_COLORS),
-      bottomColor: pick(['#1e293b', '#27272a', '#18181b', '#3f3f46', '#c56b62', '#334155']),
-      bottomStyle: pick(bottomPool),
-      shoeColor: pick(['#18181b', '#3f3f46', '#52525b', '#d6a87c', '#1e293b']),
-      shoeStyle: pick(shoePool),
-      pose: pick(POSE_OPTIONS).id,
-    });
-  };
-
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 select-none">
-      <div className="w-full max-w-5xl h-[88vh] max-h-[760px] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-6 sm:p-8 select-none">
+      <div className="w-full max-w-5xl h-[86vh] max-h-[760px] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
         {/* TOP STUDIO HEADER */}
         <div className="h-14 px-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -784,11 +542,8 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-900">
-                  Karakter Stüdyosu — Çizgisiz (Lineless) Flat Vektör Tasarım
+                  Karakter Stüdyosu
                 </h2>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Siyah Çizgisiz • Görünmez Eklemli
-                </span>
               </div>
               <p className="text-[11px] text-slate-500">
                 Hazır yaş şablonlarından seçin veya yüz, saç, göz, kaş, burun, dudak, sakal ve kıyafetleri özelleştirin.
@@ -797,24 +552,6 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setActiveTab('ai-photo')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border shadow-xs transition-colors cursor-pointer ${
-                activeTab === 'ai-photo'
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
-              }`}
-            >
-              <Wand2 className="w-3.5 h-3.5" />
-              <span>AI Fotoğraftan Avatar</span>
-            </button>
-            <button
-              onClick={handleRandomize}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200 shadow-xs transition-colors cursor-pointer"
-            >
-              <Shuffle className="w-3.5 h-3.5 text-violet-600" />
-              <span>Rastgele Karakter</span>
-            </button>
             <button
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -833,329 +570,37 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
               <div className="grid grid-cols-2 gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-xs">
                 <button
                   onClick={() => setPortraitZoom(false)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                    !portraitZoom
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${!portraitZoom
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   Tam Boy Görünüm
                 </button>
                 <button
                   onClick={() => setPortraitZoom(true)}
-                  className={`flex items-center justify-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                    portraitZoom
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`flex items-center justify-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${portraitZoom
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   <ZoomIn className="w-3 h-3 shrink-0" />
                   <span>Yüz Yakın Çekim</span>
                 </button>
               </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                <button
-                  onClick={() => {
-                    const next = !studioBoneRigMode;
-                    setStudioBoneRigMode(next);
-                    if (next) {
-                      setPortraitZoom(false);
-                      if (!config.rigMode || config.rigMode === 'preset') {
-                        updateConfig({ rigMode: 'hybrid' });
-                      }
-                    }
-                  }}
-                  className={`flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    studioBoneRigMode
-                      ? 'bg-pink-600 border-pink-600 text-white shadow-2xs'
-                      : 'bg-pink-50 border-pink-200 text-pink-700 hover:bg-pink-100'
-                  }`}
-                  title="2D İskelet (Bone Rigging) — Karakterin eklemlerini fareyle tutup döndürün"
-                >
-                  <Bone className="w-3 h-3 shrink-0" />
-                  <span>2D İskelet</span>
-                </button>
-
-                <button
-                  onClick={() => setAnimatePreview((v) => !v)}
-                  className={`flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    animatePreview
-                      ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                      : 'bg-white border-slate-200 text-slate-600'
-                  }`}
-                  title="Hareketi Test Et"
-                >
-                  {animatePreview ? (
-                    <>
-                      <Pause className="w-3 h-3 shrink-0" />
-                      <span>Canlı</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3 h-3 shrink-0" />
-                      <span>Sabit</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => {
-                    const next = !lipSyncTest;
-                    setLipSyncTest(next);
-                    if (next) setAnimatePreview(true);
-                  }}
-                  className={`flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    lipSyncTest
-                      ? 'bg-violet-600 border-violet-600 text-white shadow-2xs'
-                      : 'bg-violet-50 border-violet-200 text-violet-700 hover:bg-violet-100'
-                  }`}
-                  title="Konuşma (Lip-Sync) ve Göz Kırpma Testi"
-                >
-                  <MessageSquare className="w-3 h-3 shrink-0" />
-                  <span>Konuşma Testi</span>
-                </button>
-              </div>
             </div>
 
-            {/* Clean Light Studio Backdrop so lineless character colors pop */}
-            <div className="h-[310px] shrink-0 flex items-center justify-center my-2.5 relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-slate-100 border border-slate-200 p-3 shadow-inner">
-              {studioBoneRigMode && !portraitZoom && (
-                <div className="absolute top-2 left-2 right-2 flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-900/90 text-white text-[10px] z-20">
-                  <span className="font-semibold text-pink-300">
-                    🦴 Eklemleri fareyle sürükleyip döndürün
-                  </span>
-                  <button
-                    onClick={() =>
-                      updateConfig({ customJointAngles: {}, targetJointAngles: {} })
-                    }
-                    className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1 cursor-pointer"
-                  >
-                    <RotateCcw className="w-2.5 h-2.5" />
-                    <span>Sıfırla</span>
-                  </button>
-                </div>
-              )}
-              <div className="w-60 h-80 flex items-center justify-center">
+            {/* Clean Light Studio Backdrop filling the full left stage for a large, spacious preview */}
+            <div className="flex-1 min-h-0 flex items-center justify-center mt-3 relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-slate-100/90 border border-slate-200 px-6 py-6 shadow-inner">
+              <div className="w-full h-full max-w-[290px] max-h-[480px] flex items-center justify-center">
                 <ArticulatedCharacterRig
-                  config={
-                    lipSyncTest
-                      ? { ...config, lipSyncEnabled: true }
-                      : config
-                  }
-                  animTime={animatePreview || lipSyncTest ? previewClock : 0}
+                  config={config}
+                  animTime={previewClock}
                   portraitMode={portraitZoom}
-                  showJointPins={studioBoneRigMode && !portraitZoom}
-                  selectedJoint={studioSelectedJoint}
-                  onSelectJoint={setStudioSelectedJoint}
                   calibrationDebug={calibrationOpen}
                   calibrationTick={calibrationTick}
-                  onChangeJointAngles={(patch: Partial<CustomJointAngles>) => {
-                    updateConfig({
-                      rigMode:
-                        !config.rigMode || config.rigMode === 'preset'
-                          ? 'hybrid'
-                          : config.rigMode,
-                      customJointAngles: {
-                        ...(config.customJointAngles || {}),
-                        ...patch,
-                      },
-                    });
-                  }}
                 />
               </div>
-            </div>
-
-            {/* Scrollable Settings below Fixed Preview */}
-            <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
-              {/* Kafa Hizalama & Boyut İnce Ayar */}
-              <div className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Kafa Hizalama &amp; Boyut
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateConfig({ headScale: 1, headOffsetY: 0, neckScale: 1 })}
-                  className="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-semibold text-slate-600 cursor-pointer"
-                >
-                  Sıfırla
-                </button>
-              </div>
-              <div className="space-y-1.5 text-[10px]">
-                <label className="flex items-center gap-2">
-                  <span className="w-24 text-slate-600 font-medium shrink-0">Kafa Boyutu</span>
-                  <input
-                    type="range"
-                    min={0.6}
-                    max={1.4}
-                    step={0.02}
-                    value={config.headScale ?? 1}
-                    onChange={(e) => updateConfig({ headScale: parseFloat(e.target.value) })}
-                    className="flex-1 accent-indigo-600 h-1.5"
-                  />
-                  <span className="w-10 text-right font-mono text-slate-700">
-                    {(config.headScale ?? 1).toFixed(2)}x
-                  </span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <span className="w-24 text-slate-600 font-medium shrink-0">Dikey Konum (Y)</span>
-                  <input
-                    type="range"
-                    min={-60}
-                    max={40}
-                    step={1}
-                    value={config.headOffsetY ?? 0}
-                    onChange={(e) => updateConfig({ headOffsetY: parseInt(e.target.value, 10) })}
-                    className="flex-1 accent-indigo-600 h-1.5"
-                  />
-                  <span className="w-10 text-right font-mono text-slate-700">
-                    {(config.headOffsetY ?? 0) > 0 ? `+${config.headOffsetY}` : config.headOffsetY ?? 0}px
-                  </span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <span className="w-24 text-slate-600 font-medium shrink-0">Boyun Boyu/Kalınlık</span>
-                  <input
-                    type="range"
-                    min={0.6}
-                    max={1.5}
-                    step={0.05}
-                    value={config.neckScale ?? 1}
-                    onChange={(e) => updateConfig({ neckScale: parseFloat(e.target.value) })}
-                    className="flex-1 accent-indigo-600 h-1.5"
-                  />
-                  <span className="w-10 text-right font-mono text-slate-700">
-                    {(config.neckScale ?? 1).toFixed(2)}x
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            {config.accessory && config.accessory !== 'none' && (
-              <div className="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">
-                    Aksesuar Boyut &amp; Konum
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => updateConfig({ accessoryScale: 1, accessoryOffsetY: 0 })}
-                    className="px-2 py-0.5 rounded-md border border-indigo-200 bg-white hover:bg-indigo-50 text-[10px] font-semibold text-indigo-700 cursor-pointer"
-                  >
-                    Sıfırla
-                  </button>
-                </div>
-                <div className="space-y-1.5 text-[10px]">
-                  <label className="flex items-center gap-2">
-                    <span className="w-24 text-slate-700 font-medium shrink-0">Boyut (Ölçek)</span>
-                    <input
-                      type="range"
-                      min={0.5}
-                      max={1.8}
-                      step={0.05}
-                      value={config.accessoryScale ?? 1}
-                      onChange={(e) =>
-                        updateConfig({ accessoryScale: parseFloat(e.target.value) })
-                      }
-                      className="flex-1 accent-indigo-600 h-1.5"
-                    />
-                    <span className="w-10 text-right font-mono text-slate-700">
-                      {(config.accessoryScale ?? 1).toFixed(2)}x
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <span className="w-24 text-slate-700 font-medium shrink-0">Yukarı / Aşağı</span>
-                    <input
-                      type="range"
-                      min={-40}
-                      max={40}
-                      step={1}
-                      value={config.accessoryOffsetY ?? 0}
-                      onChange={(e) =>
-                        updateConfig({ accessoryOffsetY: parseInt(e.target.value, 10) })
-                      }
-                      className="flex-1 accent-indigo-600 h-1.5"
-                    />
-                    <span className="w-10 text-right font-mono text-slate-700">
-                      {(config.accessoryOffsetY ?? 0) > 0
-                        ? `+${config.accessoryOffsetY}`
-                        : config.accessoryOffsetY ?? 0}
-                      px
-                    </span>
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {/* View Angle / Direction & Horizontal Flip Controls */}
-            <div className="p-2 rounded-xl bg-white border border-slate-200 space-y-1.5">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Bakış Açısı / Yön
-                </span>
-                <button
-                  onClick={() => updateConfig({ flipHorizontal: !config.flipHorizontal })}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-all cursor-pointer ${
-                    config.flipHorizontal
-                      ? 'bg-indigo-600 border-indigo-600 text-white'
-                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
-                  }`}
-                  title="Karakteri Yatay Çevir (Flip)"
-                >
-                  <FlipHorizontal2 className="w-3 h-3" />
-                  <span>Yatay Çevir</span>
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {(
-                  [
-                    { id: 'left', label: 'Sol Profil (3/4)' },
-                    { id: 'center', label: 'Cephe (Ön)' },
-                    { id: 'right', label: 'Sağ Profil (3/4)' },
-                  ] as const
-                ).map((dir) => {
-                  const isActive = (config.headDirection || 'center') === dir.id;
-                  return (
-                    <button
-                      key={dir.id}
-                      onClick={() => updateConfig({ headDirection: dir.id })}
-                      className={`px-1.5 py-1 rounded-md text-[10px] font-semibold border transition-all cursor-pointer truncate ${
-                        isActive
-                          ? 'bg-indigo-50 border-indigo-500 text-indigo-700'
-                          : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {dir.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Quick Pose Switcher below Preview */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-500 font-medium">Karakter Pozu:</span>
-                <span className="text-indigo-600 font-semibold">
-                  {POSE_OPTIONS.find((p) => p.id === config.pose)?.label}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                {POSE_OPTIONS.slice(0, 4).map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => updateConfig({ pose: p.id })}
-                    className={`px-2 py-1 rounded-md text-[10px] font-medium truncate border transition-all cursor-pointer ${
-                      config.pose === p.id
-                        ? 'bg-indigo-50 border-indigo-400 text-indigo-700 font-semibold'
-                        : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {p.label.split(' ')[0]}
-                  </button>
-                ))}
-              </div>
-            </div>
             </div>
           </div>
 
@@ -1178,11 +623,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200'
-                    }`}
+                    className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg transition-all cursor-pointer ${isActive
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200'
+                      }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span>{tab.label}</span>
@@ -1193,170 +637,6 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
 
             {/* Scrollable Options Area */}
             <div className="flex-1 overflow-y-auto p-5 pb-24 space-y-5">
-              {/* TAB AI: PHOTO TO CHARACTER / REALISTIC TALKING AI AVATAR */}
-              {activeTab === 'ai-photo' && (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50 via-violet-50 to-fuchsia-50 border border-indigo-200">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Wand2 className="w-4 h-4 text-indigo-600" />
-                          <h3 className="text-sm font-bold text-slate-900">
-                            Yapay Zeka Destekli Photo to Character / Konuşan AI Avatar
-                          </h3>
-                        </div>
-                        <p className="text-xs text-slate-600 mt-1">
-                          Herhangi bir fotoğraf yükleyin; yapay zeka yüz hatlarını, ten rengini, saç/sakal ve gözlüğü analiz ederek otomatik 2D animasyon karakteri veya konuşan gerçekçi AI avatarı üretsin.
-                        </p>
-                      </div>
-                      <label className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/20 cursor-pointer transition-all">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>{isAnalyzingPhoto ? 'Analiz Ediliyor...' : 'Fotoğraf Yükle'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handlePhotoFileUpload(f);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                    </div>
-
-                    {/* Photo Analysis Result & Preview */}
-                    {uploadedPhotoPreview && (
-                      <div className="mt-4 pt-3 border-t border-indigo-200/70 flex items-center gap-4">
-                        <img
-                          src={photoAnalysis?.croppedPortraitDataUrl || uploadedPhotoPreview}
-                          alt="Yüklenen Fotoğraf"
-                          className="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-500 shadow-sm shrink-0"
-                        />
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900">
-                              AI Yüz & Renk Analizi Tamamlandı
-                            </span>
-                            {photoAnalysis && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                %{photoAnalysis.confidenceScore} Eşleşme
-                              </span>
-                            )}
-                          </div>
-                          {photoAnalysis && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {photoAnalysis.summaryLabels.map((lbl, idx) => (
-                                <span
-                                  key={idx}
-                                  className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-slate-700"
-                                >
-                                  {lbl}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 3 AI GENERATION MODES */}
-                  <div>
-                    <label className="text-xs font-bold text-slate-900 block mb-2">
-                      1. Üretim Modu Seçin (2D Vektör Karakter / Hibrit / Gerçekçi Konuşan AI Avatar)
-                    </label>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {(
-                        [
-                          {
-                            id: 'vector',
-                            title: '🎨 2D Animasyon Karakteri',
-                            desc: 'Fotoğraftaki yüz, saç, sakal, gözlük ve kıyafet renklerinden tam eklemli 2D karakter üretir.',
-                          },
-                          {
-                            id: 'hybrid-head',
-                            title: '🧑 Hibrit Foto-Karakter',
-                            desc: 'Kırpılan gerçek fotoğraf portresini hareketli 2D animasyon gövdesi ve dudak senkronuyla birleştirir.',
-                          },
-                          {
-                            id: 'realistic-avatar',
-                            title: '🎙️ Gerçekçi Konuşan AI Avatar',
-                            desc: 'Fotoğrafı nefes alan, baş hareketi yapan ve ses dalgalarıyla konuşan gerçekçi AI sunucuya dönüştürür.',
-                          },
-                        ] as const
-                      ).map((mode) => {
-                        const isSelected = (config.photoAvatarMode || 'vector') === mode.id;
-                        return (
-                          <button
-                            key={mode.id}
-                            onClick={() => updateConfig({ photoAvatarMode: mode.id })}
-                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-500/20'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
-                            }`}
-                          >
-                            <div className="text-xs font-bold text-slate-900">{mode.title}</div>
-                            <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                              {mode.desc}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-
-                  {/* AUTOMATIC LIP-SYNC & VOICE SCRIPT FOR AI AVATAR */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Volume2 className="w-4 h-4 text-violet-600" />
-                        <div>
-                          <span className="text-xs font-bold text-slate-900 block">
-                            2. Otomatik Dudak Senkronizasyonu (Lip-Sync) & Konuşma
-                          </span>
-                          <span className="text-[10px] text-slate-500">
-                            Aktif edildiğinde karakter veya gerçekçi AI avatar sahnede konuşurken ağzını otomatik hareket ettirir.
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() =>
-                          updateConfig({ lipSyncEnabled: !config.lipSyncEnabled })
-                        }
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                          config.lipSyncEnabled
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'bg-white border-slate-300 text-slate-700'
-                        }`}
-                      >
-                        {config.lipSyncEnabled ? 'Lip-Sync Açık ✓' : 'Lip-Sync Kapalı'}
-                      </button>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-700 block mb-1">
-                        AI Avatar Konuşma Metni (İsteğe Bağlı Senaryo Notu)
-                      </label>
-                      <input
-                        type="text"
-                        value={config.ttsScript || ''}
-                        onChange={(e) =>
-                          updateConfig({
-                            ttsScript: e.target.value,
-                            lipSyncEnabled: Boolean(e.target.value.trim()) || config.lipSyncEnabled,
-                          })
-                        }
-                        placeholder="Örn: Merhaba, bugünkü eğitimimizde yeni projemizi inceleyeceğiz..."
-                        className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {/* TAB 1: CHARACTER LINEUP TEMPLATES, NAME, BODY STYLE, AGE/GENDER & SKIN TONE */}
               {activeTab === 'templates' && (
                 <div className="space-y-5">
@@ -1411,11 +691,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                         onClick={() =>
                           updateConfig({ bodyStyle: 'slender-pro', faceShape: 'square' })
                         }
-                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
-                          config.bodyStyle === 'slender-pro'
-                            ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-bold'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                        }`}
+                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${config.bodyStyle === 'slender-pro'
+                          ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-bold'
+                          : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                          }`}
                       >
                         <div>
                           <span className="text-xs block font-bold">
@@ -1432,11 +711,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
 
                       <button
                         onClick={() => updateConfig({ bodyStyle: 'classic' })}
-                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
-                          config.bodyStyle !== 'slender-pro'
-                            ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-bold'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                        }`}
+                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${config.bodyStyle !== 'slender-pro'
+                          ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-bold'
+                          : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                          }`}
                       >
                         <div>
                           <span className="text-xs block font-bold">
@@ -1493,11 +771,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={item.id}
                             onClick={() => updateConfig({ genderAge: item.id })}
-                            className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div>
                               <p className="text-xs font-bold text-slate-900">
@@ -1532,11 +809,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={tone.id}
                             onClick={() => updateConfig({ skinTone: tone.id })}
-                            className={`p-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <span
                               className="w-6 h-6 rounded-full shadow-xs border border-slate-300 shrink-0"
@@ -1585,11 +861,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={shape.id}
                             onClick={() => updateConfig({ faceShape: shape.id })}
-                            className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <svg viewBox="60 28 100 96" className="w-14 h-14">
                               <g fill={config.skinTone}>
@@ -1627,11 +902,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                 dicebearTop: hair.id,
                               })
                             }
-                            className={`p-2 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
                               <img
@@ -1662,11 +936,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={hc.id}
                             onClick={() => updateConfig({ hairColor: hc.id })}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                : 'bg-slate-50 border-slate-200 text-slate-700'
-                            }`}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <span
                               className="w-4 h-4 rounded-full border border-slate-300"
@@ -1711,11 +984,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={ec.id}
                             onClick={() => updateConfig({ eyeColor: ec.id })}
                             style={{ backgroundColor: ec.id }}
-                            className={`w-4 h-4 rounded-full border cursor-pointer ${
-                              config.eyeColor === ec.id
-                                ? 'ring-2 ring-indigo-500 border-white scale-110'
-                                : 'border-slate-300'
-                            }`}
+                            className={`w-4 h-4 rounded-full border cursor-pointer ${config.eyeColor === ec.id
+                              ? 'ring-2 ring-indigo-500 border-white scale-110'
+                              : 'border-slate-300'
+                              }`}
                             title={ec.name}
                           />
                         ))}
@@ -1766,11 +1038,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                 onClick={() =>
                                   updateConfig({ useDicebearHead: true, dicebearEyes: eye.id })
                                 }
-                                className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                                }`}
+                                className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${isSelected
+                                  ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                                  : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                                  }`}
                               >
                                 <div className="w-full h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
                                   <img src={thumbUri} alt={eye.label} className="w-14 h-14 object-contain" />
@@ -1803,11 +1074,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             onClick={() =>
                               updateConfig({ useDicebearHead: true, dicebearEyebrows: brow.id })
                             }
-                            className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-full h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
                               <img src={thumbUri} alt={brow.label} className="w-14 h-14 object-contain" />
@@ -1833,11 +1103,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={nose.id}
                             onClick={() => updateConfig({ noseStyle: nose.id })}
-                            className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-full h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center">
                               <svg viewBox="95 66 30 26" className="w-10 h-9">
@@ -1881,11 +1150,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             onClick={() =>
                               updateConfig({ useDicebearHead: true, dicebearFacialHair: fh.id })
                             }
-                            className={`p-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
                               <img src={thumbUri} alt={fh.label} className="w-12 h-12 object-contain" />
@@ -1928,11 +1196,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                               type="button"
                               title={sw.name}
                               onClick={() => updateConfig({ dicebearAccessoriesColor: sw.hex })}
-                              className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
-                                isColorActive
-                                  ? 'border-indigo-600 ring-2 ring-indigo-300 scale-110'
-                                  : 'border-slate-300 hover:scale-105'
-                              }`}
+                              className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${isColorActive
+                                ? 'border-indigo-600 ring-2 ring-indigo-300 scale-110'
+                                : 'border-slate-300 hover:scale-105'
+                                }`}
                               style={{ backgroundColor: sw.hex }}
                             />
                           );
@@ -1964,11 +1231,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                 dicebearAccessories: acc.id,
                               })
                             }
-                            className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-full h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
                               <img src={thumbUri} alt={acc.label} className="w-14 h-14 object-contain" />
@@ -1991,11 +1257,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={acc.id}
                             onClick={() => updateConfig({ accessory: acc.id })}
-                            className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-full h-16 rounded-lg bg-white border border-slate-200 flex items-center justify-center">
                               <svg viewBox="55 12 110 155" className="w-16 h-14">
@@ -2022,11 +1287,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setCalibrationOpen((v) => !v)}
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all cursor-pointer ${
-                            calibrationOpen
-                              ? 'bg-amber-100 border-amber-400 text-amber-900'
-                              : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
-                          }`}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all cursor-pointer ${calibrationOpen
+                            ? 'bg-amber-100 border-amber-400 text-amber-900'
+                            : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+                            }`}
                         >
                           ⚙️ Kalibre Et
                         </button>
@@ -2043,11 +1307,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             <button
                               key={side.id}
                               onClick={() => updateConfig({ handPropSide: side.id })}
-                              className={`px-2.5 py-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
-                                isSide
-                                  ? 'bg-indigo-600 text-white shadow-2xs'
-                                  : 'text-slate-600 hover:text-slate-900'
-                              }`}
+                              className={`px-2.5 py-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${isSide
+                                ? 'bg-indigo-600 text-white shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                                }`}
                             >
                               {side.label}
                             </button>
@@ -2074,11 +1337,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={cat.id}
                             type="button"
                             onClick={() => setHandPropFilter(cat.id)}
-                            className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
-                              isAct
-                                ? 'bg-indigo-100 border-indigo-300 text-indigo-800'
-                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                            }`}
+                            className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${isAct
+                              ? 'bg-indigo-100 border-indigo-300 text-indigo-800'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                              }`}
                           >
                             {cat.label}
                           </button>
@@ -2098,11 +1360,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                           <button
                             key={propItem.id}
                             onClick={() => updateConfig({ handProp: propItem.id })}
-                            className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                            }`}
+                            className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 text-slate-900 font-semibold shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
                           >
                             <div className="w-full h-14 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
                               {propItem.id === 'none' ? (
@@ -2286,11 +1547,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={out.id}
                             onClick={() => updateConfig({ outfitStyle: out.id })}
                             title={out.label}
-                            className={`p-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/30 shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/30 shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                              }`}
                           >
                             <svg
                               viewBox="0 0 80 76"
@@ -2303,8 +1563,8 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                   out.id === 'raglan-tee' || out.id === 'engineer-vest'
                                     ? secCol
                                     : out.id === 'school-uniform'
-                                    ? '#ffffff'
-                                    : mainCol
+                                      ? '#ffffff'
+                                      : mainCol
                                 }
                                 stroke="#94a3b8"
                                 strokeWidth="1"
@@ -2315,8 +1575,8 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                   out.id === 'raglan-tee' || out.id === 'engineer-vest'
                                     ? secCol
                                     : out.id === 'school-uniform'
-                                    ? '#ffffff'
-                                    : mainCol
+                                      ? '#ffffff'
+                                      : mainCol
                                 }
                                 stroke="#94a3b8"
                                 strokeWidth="1"
@@ -2463,11 +1723,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={bot.id}
                             onClick={() => updateConfig({ bottomStyle: bot.id })}
                             title={bot.label}
-                            className={`p-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/30 shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/30 shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                              }`}
                           >
                             <svg viewBox="0 0 70 70" className="w-14 h-12 overflow-visible">
                               {bot.id === 'skirt' ? (
@@ -2527,11 +1786,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={sh.id}
                             onClick={() => updateConfig({ shoeStyle: sh.id })}
                             title={sh.label}
-                            className={`p-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/30 shadow-xs'
-                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
-                            }`}
+                            className={`p-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${isSelected
+                              ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/30 shadow-xs'
+                              : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                              }`}
                           >
                             <svg viewBox="0 0 60 40" className="w-14 h-9 overflow-visible">
                               {sh.id === 'sneakers' && (
@@ -2588,11 +1846,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={c}
                             onClick={() => updateConfig({ topColor: c })}
                             style={{ backgroundColor: c }}
-                            className={`w-5 h-5 rounded-md border cursor-pointer ${
-                              config.topColor === c
-                                ? 'ring-2 ring-indigo-500 border-white scale-110'
-                                : 'border-slate-300'
-                            }`}
+                            className={`w-5 h-5 rounded-md border cursor-pointer ${config.topColor === c
+                              ? 'ring-2 ring-indigo-500 border-white scale-110'
+                              : 'border-slate-300'
+                              }`}
                           />
                         ))}
                         <label
@@ -2620,11 +1877,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                 key={pat.id}
                                 type="button"
                                 onClick={() => updateConfig({ topPattern: pat.id })}
-                                className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border cursor-pointer transition-colors ${
-                                  active
-                                    ? 'bg-indigo-600 text-white border-indigo-600'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                                }`}
+                                className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border cursor-pointer transition-colors ${active
+                                  ? 'bg-indigo-600 text-white border-indigo-600'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                  }`}
                               >
                                 {pat.label}
                               </button>
@@ -2644,11 +1900,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={c}
                             onClick={() => updateConfig({ secondaryTopColor: c })}
                             style={{ backgroundColor: c }}
-                            className={`w-5 h-5 rounded-md border cursor-pointer ${
-                              (config.secondaryTopColor || '#f8fafc') === c
-                                ? 'ring-2 ring-indigo-500 border-white scale-110'
-                                : 'border-slate-300'
-                            }`}
+                            className={`w-5 h-5 rounded-md border cursor-pointer ${(config.secondaryTopColor || '#f8fafc') === c
+                              ? 'ring-2 ring-indigo-500 border-white scale-110'
+                              : 'border-slate-300'
+                              }`}
                           />
                         ))}
                         <label
@@ -2676,11 +1931,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={c}
                             onClick={() => updateConfig({ bottomColor: c })}
                             style={{ backgroundColor: c }}
-                            className={`w-5 h-5 rounded-md border cursor-pointer ${
-                              config.bottomColor === c
-                                ? 'ring-2 ring-indigo-500 border-white scale-110'
-                                : 'border-slate-300'
-                            }`}
+                            className={`w-5 h-5 rounded-md border cursor-pointer ${config.bottomColor === c
+                              ? 'ring-2 ring-indigo-500 border-white scale-110'
+                              : 'border-slate-300'
+                              }`}
                           />
                         ))}
                         <label
@@ -2708,11 +1962,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                                 key={pat.id}
                                 type="button"
                                 onClick={() => updateConfig({ bottomPattern: pat.id })}
-                                className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border cursor-pointer transition-colors ${
-                                  active
-                                    ? 'bg-indigo-600 text-white border-indigo-600'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                                }`}
+                                className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border cursor-pointer transition-colors ${active
+                                  ? 'bg-indigo-600 text-white border-indigo-600'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                  }`}
                               >
                                 {pat.label}
                               </button>
@@ -2732,11 +1985,10 @@ export const CharacterStudioModal: React.FC<CharacterStudioModalProps> = ({
                             key={c}
                             onClick={() => updateConfig({ shoeColor: c })}
                             style={{ backgroundColor: c }}
-                            className={`w-5 h-5 rounded-md border cursor-pointer ${
-                              config.shoeColor === c
-                                ? 'ring-2 ring-indigo-500 border-white scale-110'
-                                : 'border-slate-300'
-                            }`}
+                            className={`w-5 h-5 rounded-md border cursor-pointer ${config.shoeColor === c
+                              ? 'ring-2 ring-indigo-500 border-white scale-110'
+                              : 'border-slate-300'
+                              }`}
                           />
                         ))}
                         <label
